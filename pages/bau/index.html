@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#09090c">
+    <meta
+      name="description"
+      content="Explore the interview, oral history, and Gawai Oran simulation of Singai, Bau."
+    >
+    <title>Bau — Adat Gawai Bidayuh</title>
+    <link rel="stylesheet" href="./bau.css">
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="site-name" href="/index.html">
+        <span>Adat Gawai Bidayuh</span>
+        <span class="site-tagline">Samah Jaga Adat Jah</span>
+      </a>
+      <a class="back-link" href="/pages/home/index.html" aria-label="Back to the homepage">← Back to homepage</a>
+    </header>
+
+    <main class="info-page" aria-labelledby="page-title">
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">Singai · Bau · Sarawak</p>
+          <h1 id="page-title">Adat Gawai Bidayuh</h1>
+        </div>
+        <p class="page-intro">Local knowledge, shared across generations.</p>
+      </section>
+
+      <!-- Tabs keep each information section within this single, non-scrolling page. -->
+      <div class="section-tabs" role="tablist" aria-label="Bau information sections">
+        <button class="section-tab" id="tab-overview" type="button" role="tab"
+          aria-selected="true" aria-controls="panel-overview" tabindex="0">Overview</button>
+        <button class="section-tab" id="tab-origins" type="button" role="tab"
+          aria-selected="false" aria-controls="panel-origins" tabindex="-1">Origins</button>
+        <button class="section-tab" id="tab-gawai" type="button" role="tab"
+          aria-selected="false" aria-controls="panel-gawai" tabindex="-1">Gawia</button>
+      </div>
+
+      <section class="tab-panel overview-panel" id="panel-overview" role="tabpanel"
+        aria-labelledby="tab-overview" tabindex="0">
+        <article class="info-card interview-card">
+          <div class="card-heading">
+            <p class="card-label">Field interview</p>
+            <h2>Encik Rayer Anak Dogep</h2>
+            <p class="role">Ketua Adat · Singai, Bau</p>
+          </div>
+          <figure class="interview-photo">
+            <img
+              src="/images/bau/bauInterview.png"
+              alt="Interview participants at Kampung Barieng, Singai, Bau"
+            >
+            <figcaption>Interview at Kampung Barieng, Singai, Bau</figcaption>
+          </figure>
+          <div class="interview-details">
+            <dl class="profile-facts">
+              <div>
+                <dt>Location</dt>
+                <dd>Kampung Barieng, Singai, Bau</dd>
+              </div>
+              <div>
+                <dt>Involvement</dt>
+                <dd>Involved in Adat Gawai since 2011</dd>
+              </div>
+              <div>
+                <dt>Family tradition</dt>
+                <dd>Fifth generation</dd>
+              </div>
+              <div>
+                <dt>Personal interest</dt>
+                <dd>Interested in Adat Bidayuh since childhood, from 1971</dd>
+              </div>
+            </dl>
+            <p class="interview-note">Interview documentation and community knowledge shared with respect.</p>
+          </div>
+        </article>
+
+        <article class="info-card introduction-card">
+          <p class="card-label">About the tradition</p>
+          <h2>Gawai and community life</h2>
+          <p>
+            Gawai Bidayuh is an important part of Bidayuh cultural heritage. Rooted
+            in traditional customs, beliefs and agricultural practices, these
+            ceremonies reflect the community’s relationship with the land, rice
+            cultivation, nature and spiritual traditions.
+          </p>
+          <p>
+            Passed down through generations, Adat Gawai represents cultural identity,
+            community values and ancestral knowledge.
+          </p>
+        </article>
+      </section>
+
+      <section class="tab-panel origins-panel" id="panel-origins" role="tabpanel"
+        aria-labelledby="tab-origins" tabindex="0" hidden>
+        <article class="info-card account-card">
+          <p class="card-label">Traditional oral accounts</p>
+          <h2>The Origins of Adat Bidayuh</h2>
+          <p>
+            Oral traditions connect the transmission of Adat Bidayuh with Bitang
+            Sikora and spiritual figures who brought customs and knowledge to the
+            Bidayuh community.
+          </p>
+        </article>
+      </section>
+
+      <section class="tab-panel gawai-panel" id="panel-gawai" role="tabpanel"
+        aria-labelledby="tab-gawai" tabindex="0" hidden>
+        <div class="gawai-heading">
+          <div>
+            <p class="card-label">Interactive experience</p>
+            <h2>Gawai Oran</h2>
+          </div>
+          <p>Explore Gawai Poris Oran, the first Gawai of the farming year.</p>
+        </div>
+
+        <div class="gawai-details">
+          <article class="gawai-detail" aria-labelledby="gawai-oran-title">
+            <h3 id="gawai-oran-title">Gawia Poris Oran</h3>
+            <p>
+              The first Gawia of the farming year, celebrated before farmers begin clearing their land.
+            </p>
+            <p class="stage-label">Land preparation</p>
+            <div class="oran-actions">
+              <a class="simulation-link" href="/pages/information/oran/index.html">Read about Gawia Poris Oran</a>
+              <a class="simulation-link" href="/simulation/ui/oran/index.html">Explore the Gawia Poris Oran simulation</a>
+            </div>
+          </article>
+          <article class="gawai-detail papau-detail" aria-labelledby="gawai-papau-title">
+            <h3 id="gawai-papau-title">Gawia Papau</h3>
+            <p>A separate Gawia held after the land has been cleared for farming. Explore the post-clearing village in the Gawia Papau simulation, distinct from the Poris Oran ceremony.</p>
+            <p class="stage-label">After land clearing · Three.js</p>
+            <div class="oran-actions">
+              <a class="simulation-link" href="/pages/information/papau/index.html">Read about Gawia Papau</a>
+              <a class="simulation-link" href="/simulation/ui/papau/index.html">Explore the Gawia Papau simulation</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <p class="page-note">
+        <strong>Preserving Adat, Celebrating Heritage.</strong>
+        Adat Gawai Bidayuh — Singai, Bau, Sarawak. · Local knowledge, shared across generations.
+      </p>
+    </main>
+
+    <!-- Tab behavior stays separate from the page structure and visual design. -->
+    <script type="module" src="./bau.js"></script>
+      <script src="/scripts/minimum-font-size.js"></script>
+  </body>
+</html>

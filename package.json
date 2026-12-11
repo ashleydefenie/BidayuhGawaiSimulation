@@ -1,0 +1,20 @@
+{
+  "name": "adat-gawai-bidayuh",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test",
+    "evaluate": "node simulation/evaluation/evaluate.js"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "gltfpack": "^1.3.0",
+    "vite": "^7.1.7"
+  }
+}

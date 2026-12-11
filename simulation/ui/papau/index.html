@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17221c">
+    <meta name="description" content="Explore the Gawia Papau post-clearing landscape in a first-person Three.js simulation.">
+    <title>Gawia Papau Simulation — Three.js Post-Clearing Landscape</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main id="game-shell" class="game-shell" aria-label="Gawia Papau cultural landscape simulation">
+      <div id="papau-scene" class="village-scene"></div>
+      <div class="scene-grade" aria-hidden="true"></div>
+      <div class="scene-grain" aria-hidden="true"></div>
+      <div id="scene-loading" class="scene-loading" role="status">
+        <span class="loading-symbol" aria-hidden="true"></span>
+        <p>Preparing Gawia Papau</p>
+        <small>Building the post-clearing village in Three.js</small>
+      </div>
+
+      <section id="main-menu" class="screen main-menu" aria-labelledby="game-title">
+        <header class="menu-header">
+          <a class="site-link" href="/pages/bau/index.html" aria-label="Return to Bau cultural information"><span class="brand-mark" aria-hidden="true">GP</span><span>Adat Gawai Bidayuh<small>Bau · Sarawak</small></span></a>
+          <span class="menu-edition">A distinct ritual in the farming year</span>
+        </header>
+        <div class="menu-layout">
+          <div class="menu-title-block">
+            <p class="eyebrow"><span></span> After the farmland is cleared</p>
+            <h1 id="game-title"><span>Gawia</span> Papau</h1>
+            <p class="menu-intro">Complete a guided, ten-stage Gawia Papau journey through the village, offering place, cleared fields and the four-day Poris observance.</p>
+            <nav class="menu-actions" aria-label="Main menu">
+              <button id="begin-papau" class="primary-button" type="button"><span>Explore the Gawia Papau simulation</span><span aria-hidden="true">→</span></button>
+              <button id="open-scope-menu" class="secondary-button" type="button">About this experience</button>
+            </nav>
+          </div>
+        </div>
+        <footer class="menu-footer"><span>WASD to move · Drag to look · Esc to pause</span><span>Gawia Papau simulation · Community validation pending</span></footer>
+      </section>
+
+      <section id="game-hud" class="game-hud" aria-label="Papau exploration interface" hidden>
+        <header class="hud-header">
+          <div class="stage-lockup"><span>GAWIA PAPAU</span><h2>Gawia Papau simulation</h2></div>
+          <div class="hud-tools"><button id="pause-button" type="button">Pause <kbd>Esc</kbd></button></div>
+        </header>
+        <section class="objective-card" aria-labelledby="objective-heading">
+          <div class="objective-heading-row"><p>Papau exploration</p><span id="objective-count" aria-live="polite">0 / 4</span></div>
+          <h3 id="objective-heading">Visit all four places</h3>
+          <ul class="objective-list">
+            <li data-objective="papau-timing"><input class="auto-check" type="checkbox" disabled aria-label="Visit a cleared farming area"><span>Observe a cleared farming area</span></li>
+            <li data-objective="botang-romin"><input class="auto-check" type="checkbox" disabled aria-label="Visit the Gawia hut"><span>Visit the Gawia hut</span></li>
+            <li data-objective="woven-artifacts"><input class="auto-check" type="checkbox" disabled aria-label="Inspect the jumuo simongi and sadis"><span>Inspect the jumuo simongi and sadis</span></li>
+            <li data-objective="papau-validation"><input class="auto-check" type="checkbox" disabled aria-label="Read about the Poris period"><span>Read about the Poris period</span></li>
+          </ul>
+          <p id="objective-status" class="objective-status" role="status" aria-live="polite">Hint: Walk close to each labelled place. Its note opens and its checkbox ticks automatically.</p>
+          <p id="stage-next-hint" class="journey-status" role="status" aria-live="polite"></p>
+        </section>
+        <div class="reticle" aria-hidden="true"><span></span></div>
+        <div class="interaction-prompt"><span class="mouse-icon" aria-hidden="true"></span><span>Drag to look · WASD to move</span></div>
+        <div id="symbolic-visual-caption" class="symbolic-visual-caption" hidden>
+          <p>Symbolic presentation</p>
+          <span id="symbolic-visual-caption-text" role="status" aria-live="polite">The performer displays the sina atuk. The animal remains off-screen; no contact, wound or blood is shown.</span>
+          <button id="symbolic-continue" class="objective-action" type="button" hidden>Continue to next stage</button>
+        </div>
+        <aside id="object-card" class="object-card papau-object-card centered-info" aria-live="polite" hidden>
+          <button id="object-card-close" class="panel-close" type="button" aria-label="Close location information">×</button>
+          <p class="object-card-kicker">Papau field note</p>
+          <h3 id="object-card-title" class="object-card-title"></h3>
+          <p id="object-card-description" class="object-card-description"></p>
+          <section class="papau-journey-summary" aria-labelledby="journey-step">
+            <p id="journey-step" class="journey-step">Stage 1 of 10</p>
+            <p id="journey-summary" class="journey-summary"></p>
+          </section>
+          <section class="papau-journey" aria-label="Current ceremony stage">
+            <p id="journey-title" class="journey-title"></p>
+            <p id="journey-description" class="journey-description"></p>
+            <p id="journey-status" class="journey-status" role="status" aria-live="polite"></p>
+            <details id="journey-materials" class="journey-materials" hidden>
+              <summary>Review the nine ritual items</summary>
+              <ul id="journey-items"></ul>
+            </details>
+          </section>
+          <button id="journey-continue" class="objective-action" type="button" disabled>Visit the Gawia hut</button>
+          <div id="journey-outcomes" class="journey-outcomes" hidden>
+            <button class="journey-outcome" type="button" data-outcome="bad-omen" aria-label="A bad omen is found">Bad omen</button>
+            <button class="journey-outcome" type="button" data-outcome="no-bad-omen" aria-label="No bad omen is found">No bad omen</button>
+          </div>
+          <div id="journey-completion" class="journey-completion" hidden>
+            <p id="journey-outcome-description"></p>
+            <button id="journey-restart" class="objective-action" type="button">Restart journey</button>
+          </div>
+        </aside>
+        <section class="narrative-bar" aria-label="Papau context">
+          <span class="narrative-mark" aria-hidden="true">i</span>
+          <div><p>Gawia Papau</p><p>The procession visits cleared areas, offerings are blessed, and the ceremony closes with a four-day Poris period.</p></div>
+          <button id="open-scope" type="button">Cultural scope</button>
+        </section>
+        <div class="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span><kbd>Mouse</kbd> Drag to look</span><span><kbd>Esc</kbd> Pause</span></div>
+        <div class="touch-controls" aria-label="Touch movement controls">
+          <button type="button" data-direction="up" aria-label="Move forward">↑</button>
+          <button type="button" data-direction="left" aria-label="Move left">←</button>
+          <button type="button" data-direction="down" aria-label="Move backward">↓</button>
+          <button type="button" data-direction="right" aria-label="Move right">→</button>
+        </div>
+      </section>
+
+      <section id="pause-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="modal-card pause-card">
+          <p class="eyebrow">Exploration paused</p><h2 id="pause-title">Gawia Papau</h2>
+          <p>The post-clearing landscape will wait.</p>
+          <button id="resume-button" class="primary-button" type="button">Resume</button>
+          <label class="setting-row" for="render-quality"><span>Render quality</span></label>
+          <select id="render-quality"><option value="high">High</option><option value="balanced" selected>Balanced</option><option value="low">Low (smoothest)</option></select>
+          <button id="return-menu" class="secondary-button" type="button">Return to main menu</button>
+        </div>
+      </section>
+
+      <section id="scope-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="scope-title" hidden>
+        <div class="modal-card information-card">
+          <p class="eyebrow">Cultural scope</p><h2 id="scope-title">About this experience</h2>
+          <p>This experience draws on the account shared for this project: blessing the fields, observing signs connected to the podi crop, the procession, family offerings and the four-day Poris period.</p>
+          <p>The 3D village is illustrative. The slaughter step is presented symbolically with a performer and sina atuk; the animal remains off-screen, with no contact, wound or blood shown. The available animal model is a wild boar and is not used as a substitute.</p>
+          <div class="placeholder-note"><strong>Respecting the account</strong><span>Spellings and interpretations are presented as provided. Bidayuh communities and knowledge holders remain the authorities on their adat.</span></div>
+          <button id="close-scope" class="primary-button" type="button">Close</button>
+        </div>
+      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+    <script type="module" src="./app.js"></script>
+      <script src="/scripts/minimum-font-size.js"></script>
+  </body>
+</html>

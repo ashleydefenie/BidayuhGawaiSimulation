@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17221c">
+    <meta name="description" content="Experience the fifteen-scene Gawia Poris Oran storyboard in a realistic first-person Three.js cultural simulation.">
+    <title>Gawia Poris Oran — Realistic First-Person Cultural Simulation</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main id="game-shell" class="game-shell" aria-label="Gawia Poris Oran cultural simulation">
+      <div id="village-scene" class="village-scene"></div>
+      <div class="scene-grade" aria-hidden="true"></div>
+      <div class="scene-grain" aria-hidden="true"></div>
+
+      <div id="scene-loading" class="scene-loading" role="status">
+        <span class="loading-symbol" aria-hidden="true"></span>
+        <p>Preparing the farming landscape</p>
+        <small>Loading high-detail Three.js assets</small>
+      </div>
+
+      <section id="main-menu" class="screen main-menu" aria-labelledby="game-title">
+        <header class="menu-header">
+          <a class="site-link" href="/pages/bau/index.html" aria-label="Return to Bau cultural information">
+            <span class="brand-mark" aria-hidden="true">GO</span>
+            <span>Adat Gawai Bidayuh<small>Bau · Sarawak</small></span>
+          </a>
+          <span class="menu-edition">An interactive cultural heritage simulation</span>
+        </header>
+        <div class="menu-layout">
+          <div class="menu-title-block">
+            <p class="eyebrow"><span></span> The first Gawia of the farming year</p>
+            <h1 id="game-title"><span>Gawia</span> Poris Oran</h1>
+            <p class="menu-intro">Walk the farming land before it is cleared. Prepare the offerings and witness the Poris Oran ceremony in its correct sequence.</p>
+            <nav class="menu-actions" aria-label="Main menu">
+              <button id="new-game" class="primary-button" type="button"><span>Start simulation</span><span aria-hidden="true">→</span></button>
+              <button id="continue-game" class="secondary-button" type="button" disabled>
+                <span>Continue journey</span><small id="continue-detail">No saved progress</small>
+              </button>
+              <div class="menu-text-actions">
+                <button id="open-instructions" type="button">How to play</button>
+                <button id="open-about" type="button">About the simulation</button>
+              </div>
+            </nav>
+          </div>
+        </div>
+        <footer class="menu-footer"><span>WASD to move · Drag to look · Approach labels for automatic interaction</span><span>Cultural information follows the supplied storyboard.</span></footer>
+      </section>
+
+      <section id="story-screen" class="screen story-screen" aria-labelledby="story-title" hidden>
+        <article class="story-card">
+          <div class="story-number" aria-hidden="true">01</div>
+          <p class="eyebrow">Scene 01 · Introduction</p>
+          <h2 id="story-title">Before the land is cleared</h2>
+          <p id="story-text"></p>
+          <blockquote>Offerings to Ieng Sumuk Ieng Babai.<br>Blessings for an abundance of podi fields.</blockquote>
+          <button id="story-continue" class="primary-button" type="button"><span>Begin Ngawah</span><span aria-hidden="true">→</span></button>
+        </article>
+      </section>
+
+      <section id="game-hud" class="game-hud" aria-label="Simulation interface" hidden>
+        <div class="journey-track" aria-hidden="true"><span id="journey-progress"></span></div>
+        <header class="hud-header">
+          <div class="stage-lockup">
+            <span id="stage-number">SCENE 01 / 15</span>
+            <h2 id="stage-title">Introduction</h2>
+          </div>
+          <div class="hud-tools">
+            <button id="inventory-open" type="button" title="Open inventory (I)"><span>Inventory</span><b id="inventory-count">0</b><kbd>I</kbd></button>
+            <button id="audio-toggle" type="button" aria-pressed="false" title="Procedural placeholder audio">Sound off</button>
+            <button id="pause-button" type="button" title="Pause (Escape)">Pause <kbd>Esc</kbd></button>
+          </div>
+        </header>
+
+        <section class="objective-card" aria-labelledby="objective-heading">
+          <div class="objective-heading-row">
+            <p id="objective-kicker">Current objective</p>
+            <span id="objective-fraction">0 / 3</span>
+          </div>
+          <h3 id="objective-heading">Observe the farming area</h3>
+          <ul id="objective-list" class="objective-list"></ul>
+          <div class="objective-progress" aria-hidden="true"><span id="objective-progress-fill"></span></div>
+          <p id="objective-status" class="objective-status"></p>
+          <button id="stage-action" class="objective-action" type="button" hidden></button>
+          <button id="objective-read-notes" class="objective-action objective-read-notes" type="button">Read notes</button>
+        </section>
+
+        <div id="dance-counter" class="dance-counter" hidden>
+          <p>Gondang Oguong</p>
+          <strong id="dance-round-label">Round 1 <span>/ 4</span></strong>
+          <div class="round-marks" aria-label="Four dance rounds">
+            <i></i><i></i><i></i><i></i>
+          </div>
+          <div class="round-progress"><span id="round-progress-fill"></span></div>
+          <small>Nyigar · Ngirindang</small>
+        </div>
+
+        <div id="reticle" class="reticle" aria-hidden="true"><span></span></div>
+        <div id="interaction-prompt" class="interaction-prompt" aria-live="polite">
+          <span class="mouse-icon" aria-hidden="true"></span>
+          <span>Drag to look · WASD to move</span>
+        </div>
+
+        <aside id="object-card" class="object-card centered-info" aria-live="polite" hidden>
+          <button id="object-card-close" class="panel-close" type="button" aria-label="Close object information">×</button>
+          <p id="object-card-kicker" class="object-card-kicker">Object identification</p>
+          <h3 id="object-card-title" class="object-card-title">Object</h3>
+          <p id="object-card-description" class="object-card-description"></p>
+          <p id="object-card-status" class="object-card-status"></p>
+        </aside>
+
+        <section id="context-panel" class="context-panel" aria-labelledby="context-title" hidden>
+          <button id="context-close" class="panel-close" type="button" aria-label="Close information panel">×</button>
+          <p id="context-kicker" class="context-kicker">Object identification</p>
+          <h3 id="context-title">Object</h3>
+          <p id="context-description"></p>
+          <ol id="context-steps" class="context-steps" hidden></ol>
+          <p id="context-status" class="context-status"></p>
+          <button id="context-action" class="primary-button compact" type="button" hidden></button>
+          <p id="context-controls" class="context-controls">Scroll to read · Close to return to the first-person view</p>
+        </section>
+
+        <section class="narrative-bar" aria-label="Current scene information">
+          <span class="narrative-mark" aria-hidden="true">i</span>
+          <div><p id="narrative-kicker">Stage note</p><p id="narrative-text"></p></div>
+          <button id="open-stage-notes" type="button">Read notes</button>
+        </section>
+
+        <div class="controls-hint" aria-label="Controls">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+          <span><kbd>Mouse</kbd> Drag to look</span>
+          <span>Approach labels to inspect automatically</span>
+          <span><kbd>I</kbd> Inventory</span>
+        </div>
+
+        <div class="touch-controls" aria-label="Touch movement controls">
+          <button type="button" data-direction="up" aria-label="Move forward">↑</button>
+          <button type="button" data-direction="left" aria-label="Move left">←</button>
+          <button type="button" data-direction="down" aria-label="Move backward">↓</button>
+          <button type="button" data-direction="right" aria-label="Move right">→</button>
+        </div>
+      </section>
+
+      <section id="poris-screen" class="screen poris-screen" aria-labelledby="poris-title" hidden>
+        <article class="poris-card">
+          <p class="eyebrow">Scene 15 · Final declaration</p>
+          <span class="poris-symbol" aria-hidden="true"></span>
+          <h2 id="poris-title">Poris</h2>
+          <p class="poris-duration">Four days</p>
+          <p>The taboo period or Poris is declared for four days counting from the Gawia day.</p>
+          <div class="poris-rule"><span>Within that period</span><strong>No one is allowed to leave the Kupuo.</strong></div>
+          <button id="accept-poris" class="primary-button" type="button"><span>Complete the simulation</span><span aria-hidden="true">→</span></button>
+        </article>
+      </section>
+
+      <section id="completion-screen" class="screen completion-screen" aria-labelledby="completion-title" hidden>
+        <article class="completion-card">
+          <p class="eyebrow">Journey complete · Ngawah to Poris</p>
+          <h2 id="completion-title">Gawia Poris Oran</h2>
+          <p class="completion-subtitle">Simulation completed</p>
+          <div class="completion-line" aria-hidden="true"></div>
+          <p>You have experienced all fifteen scenes in the supplied order, including the four complete dance rounds and the final declaration of Poris.</p>
+          <dl><div><dt>Poris period</dt><dd>Four days from the Gawia day</dd></div><div><dt>Restriction</dt><dd>No one is allowed to leave the Kupuo</dd></div></dl>
+          <div class="completion-actions">
+            <button id="return-menu" class="primary-button" type="button"><span>Return to main menu</span></button>
+            <button id="replay-story" class="secondary-button" type="button">Replay simulation</button>
+          </div>
+        </article>
+      </section>
+
+      <section id="pause-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="modal-card pause-card">
+          <p class="eyebrow">Simulation paused</p>
+          <h2 id="pause-title">The ritual will wait.</h2>
+          <p>Your current stage and objectives are saved in this browser.</p>
+          <button id="resume-simulation" class="primary-button" type="button">Resume</button>
+          <label class="setting-row" for="look-sensitivity"><span>Look sensitivity</span><output id="sensitivity-value">1.0</output></label>
+          <input id="look-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1">
+          <label class="setting-row" for="render-quality"><span>Render quality</span></label>
+          <select id="render-quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low" selected>Low (smoothest)</option></select>
+          <button id="pause-menu" class="secondary-button" type="button">Save &amp; return to menu</button>
+          <button id="restart-game" class="text-button" type="button">Restart simulation</button>
+        </div>
+      </section>
+
+      <section id="inventory-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
+        <div class="modal-card inventory-card">
+          <div class="modal-heading"><div><p class="eyebrow">Collected ritual items</p><h2 id="inventory-title">Inventory</h2></div><span id="inventory-modal-count">0 / 6</span></div>
+          <div id="inventory-list" class="inventory-list"></div>
+          <p class="modal-note">Items are collected during Scene 05. Walk close to each labelled item to inspect and collect it automatically.</p>
+          <button id="close-inventory" class="primary-button" type="button">Return to the simulation</button>
+        </div>
+      </section>
+
+      <section id="instructions-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="instructions-title" hidden>
+        <div class="modal-card information-card">
+          <p class="eyebrow">First-person controls</p>
+          <h2 id="instructions-title">How to play</h2>
+          <div class="instruction-grid">
+            <div><kbd>W A S D</kbd><span>Move through the farming area</span></div>
+            <div><kbd>Mouse</kbd><span>Drag to look around; the pointer stays visible</span></div>
+            <div><kbd>Near</kbd><span>Walk close to labelled objects to inspect, collect, give Ajang, or open a food station automatically</span></div>
+            <div><kbd>I</kbd><span>Open the ritual item inventory</span></div>
+            <div><kbd>Esc</kbd><span>Pause and save your progress</span></div>
+          </div>
+          <p>Follow the objective list and its Next hint. Walk within about 1.6 m of a required object to inspect or use it automatically; no key press is needed. Every required object displays a floating label, and the nearest one gets a gold outline. Use the objective button for ceremony actions and to continue to the next stage.</p>
+          <button id="close-instructions" class="primary-button" type="button">Understood</button>
+        </div>
+      </section>
+
+      <section id="about-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="about-title" hidden>
+        <div class="modal-card information-card">
+          <p class="eyebrow">About this learning experience</p>
+          <h2 id="about-title">Gawia Poris Oran</h2>
+          <p>This first-person simulation follows only the supplied fifteen-scene cultural storyboard, from Ngawah through the declaration of the four-day Poris period.</p>
+          <p>The sacrificial offering is presented as non-graphic narrative and scripted staging. It is not combat gameplay.</p>
+          <div class="placeholder-note"><strong>Asset production status</strong><span>Local GLB/GLTF assets are used throughout the scene. Local high-detail GLB cultural models, textured MakeHuman CC0 performers with skeletal clips, Poly Haven photogrammetry vegetation, PBR terrain and HDRI lighting replace the former procedural stand-ins. Audio remains synthesized.</span></div>
+          <button id="close-about" class="primary-button" type="button">Close</button>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+    <script type="module" src="./app.js"></script>
+      <script src="/scripts/minimum-font-size.js"></script>
+  </body>
+</html>

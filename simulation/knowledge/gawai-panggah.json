@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0.0",
+  "ritualId": "gawai-panggah-annah-rais",
+  "name": "Gawai Panggah",
+  "community": "Bidayuh",
+  "location": "Kampung Annah Rais, Padawan",
+  "readiness": {
+    "allowedMonths": [7, 8],
+    "minimumIntervalYears": 5,
+    "padiMayBePresent": false,
+    "requiresQualifiedDukun": true,
+    "lastRecordedCelebrationYear": 1990
+  },
+  "timing": {
+    "perihDurationDays": 4,
+    "pakBiyaApproximateHour": 4,
+    "nyaruokDaysAfterPakBiya": 1
+  },
+  "beliefs": [
+    {
+      "id": "sejuk-panas",
+      "classification": "traditional-belief",
+      "text": "White padi is considered sejuk and Gawai Panggah is considered panas; the associated spirits cannot coexist."
+    },
+    {
+      "id": "village-protection",
+      "classification": "traditional-belief",
+      "text": "Offerings to Tengkorak Panggah seek village protection, a good harvest and protection from calamities."
+    },
+    {
+      "id": "kemang-geyu",
+      "classification": "traditional-belief",
+      "text": "Kemang and Geyu are believed to follow the dukun after the offering at Guna."
+    },
+    {
+      "id": "nyaruok-spirits",
+      "classification": "traditional-belief",
+      "text": "Evil spirits are believed to be released along the Nyaruok journey."
+    }
+  ],
+  "sacredExpressions": [
+    {
+      "term": "Tra Tra Tra",
+      "classification": "traditional-belief",
+      "context": "Associated with inviting spirits to partake in the offering.",
+      "restriction": "In Kampung Annah Rais, it must not be spoken casually outside its appropriate ritual context; the supplied account warns that doing so could bring undesirable consequences to the village.",
+      "simulationUse": "Educational narration only; never a player command, soundboard effect or repeatable dialogue."
+    }
+  ],
+  "materials": [
+    { "id": "yellow-bamboo", "name": "Yellow bamboo", "description": "A type of yellow bamboo found in the forest." },
+    { "id": "daun-kik", "name": "Daun Kik", "description": "Daun kelupis." },
+    { "id": "pogang", "name": "Pogang", "description": "Coloured yellow using turmeric." },
+    { "id": "pulut", "name": "Pulut", "description": "Coloured yellow using turmeric." },
+    { "id": "pekasam-babi", "name": "Pekasam babi", "description": "Fermented pork." },
+    { "id": "pekasam-ikan", "name": "Pekasam ikan", "description": "Fermented fish." },
+    { "id": "beras-pulut", "name": "Beras pulut", "description": "Glutinous rice." },
+    { "id": "beras-biasa", "name": "Beras biasa", "description": "Ordinary rice." },
+    { "id": "telur", "name": "Telur", "description": "Egg." },
+    { "id": "sirih", "name": "Sirih", "description": "Betel leaf." },
+    { "id": "buah-pinang", "name": "Buah pinang", "description": "Areca nut." },
+    { "id": "kapur", "name": "Kapur", "description": "Lime used in the offering." }
+  ],
+  "musicCues": [
+    { "id": "sebbang-sarang", "name": "Sebbang Sarang", "context": "Dukun return procession", "category": "music", "supplied": false },
+    { "id": "sebbang-berkit", "name": "Sebbang Berkit", "context": "Pak Biya entertainment", "category": "music", "supplied": false }
+  ],
+  "interactables": [
+    { "id": "panggah", "name": "Panggah · Baruk", "description": "The Panggah (Baruk) is the place of the main ceremony." },
+    { "id": "guna", "name": "Guna learning stop", "description": "Guna is described as batu jadian associated with ikan semah. Its appearance and exact location are not reconstructed." },
+    { "id": "dukun-briefing", "name": "Qualified dukun", "description": "The ritual requires qualified dukun. They present offerings at Guna before returning to Panggah." },
+    { "id": "procession", "name": "Return procession", "description": "Villagers remain at the sides and do not enter the central procession path." },
+    { "id": "home", "name": "Residential area", "description": "Villagers remain in their houses during Perih." },
+    { "id": "biya", "name": "Biya", "description": "Biya marks the end of the taboo period." },
+    { "id": "pak-biya", "name": "Pak Biya", "description": "Pak Biya takes place at approximately 4:00 a.m. after Perih." },
+    { "id": "nyaruok", "name": "Nyaruok route", "description": "The community visits another village to strengthen relationships. The destination is not specified." }
+  ],
+  "pantang": [
+    { "id": "clothesline", "action": "walk-under-clothesline", "actor": "dukun", "allowed": false, "description": "Dukun cannot walk underneath clotheslines." },
+    { "id": "feed-animals", "action": "feed-pigs-chickens-ducks", "actor": "dukun", "allowed": false, "description": "Dukun cannot feed pigs, chickens or ducks because these animals are considered unclean in this ritual context." },
+    { "id": "eat-rebung", "action": "eat-rebung", "actor": "dukun", "allowed": false, "description": "Dukun cannot eat rebung." },
+    { "id": "eat-paku", "action": "eat-paku", "actor": "dukun", "allowed": false, "description": "Dukun cannot eat paku." }
+  ],
+  "villageRestrictions": [
+    { "id": "villager-leave-village", "action": "leave-village", "actor": "villager", "during": ["perih"], "allowed": false, "description": "Villagers cannot leave the village during Perih." },
+    { "id": "visitor-entry", "action": "visitor-enter-village", "actor": "visitor", "during": ["perih"], "allowed": false, "description": "Visitors cannot enter the village during Perih." },
+    { "id": "villager-leave-house", "action": "leave-house", "actor": "villager", "during": ["perih"], "allowed": false, "description": "Villagers cannot leave their houses during Perih." },
+    { "id": "river-bathing", "action": "bathe-in-river", "actor": "villager", "during": ["perih"], "allowed": false, "description": "Villagers cannot bathe in the river during Perih." }
+  ],
+  "movementRules": {
+    "processionSideBoundary": { "minX": -2.25, "maxX": 2.25, "minZ": -13.5, "maxZ": 8.5 },
+    "perihResidentialBoundary": { "minX": -3.1, "maxX": 3.1, "minZ": 2.1, "maxZ": 7.1 }
+  },
+  "glossary": [
+    { "term": "Guna", "definition": "Batu jadian associated with ikan semah." },
+    { "term": "Panggah", "definition": "The Baruk where the main ceremony takes place." },
+    { "term": "Kemang and Geyu", "definition": "According to traditional belief, they follow the dukun after the offering at Guna." },
+    { "term": "Sebbang Sarang", "definition": "Gong accompaniment for the dukun return procession; a music cue, not an offering ingredient." },
+    { "term": "Duang", "definition": "Name of the ceremonial implement in the supplied glossary." },
+    { "term": "Perih", "definition": "Four-day period of restrictions following the main ceremony." },
+    { "term": "Began Sandek", "definition": "A hill ceremony during Perih to call back the spirits of warriors who died in battle." },
+    { "term": "Biya", "definition": "Marks the end of the taboo period." },
+    { "term": "Pak Biya", "definition": "Takes place at approximately 4:00 a.m. after Perih; Sebbang Berkit is associated with entertainment." },
+    { "term": "Nyaruok", "definition": "A visit to another village to strengthen relationships between villages." }
+  ],
+  "visualConstraints": [
+    { "id": "guna-appearance", "action": "reconstruct-appearance", "allowed": false, "reason": "Exact appearance and location require a verified cultural reference." },
+    { "id": "spirits", "action": "show-spirit-characters", "allowed": false, "reason": "Kemang and Geyu must not receive invented physical appearances." },
+    { "id": "graphic-ceremony", "action": "show-graphic-ceremony", "allowed": false, "reason": "The ceremony uses a respectful off-screen transition without graphic action." },
+    { "id": "nyaruok-destination", "action": "invent-destination-village", "allowed": false, "reason": "The destination village is not specified in the supplied account." }
+  ],
+  "stages": [
+    { "id": "arrival", "title": "Arrive at Kampung Annah Rais", "objective": "Cross the shared bamboo courtyard and enter Panggah (Baruk) at the longhouse's front end.", "narrative": "Gawai Panggah seeks protection for the village. It is performed once every five years in July or August, when padi is no longer present. In the supplied belief, padi is sejuk and Gawai Panggah is panas. The Baruk stands at the courtyard-facing end of the longhouse; enter through its front doorway to continue.", "target": "panggah", "requiredTargets": ["panggah"], "next": "preparation" },
+    { "id": "preparation", "title": "Inspect the ritual materials", "objective": "Inspect all 12 labelled materials. Do not infer quantities.", "narrative": "Sebbang Sarang is a musical element for the procession, not an offering ingredient.", "target": "materials", "requiredTargets": ["yellow-bamboo", "daun-kik", "pogang", "pulut", "pekasam-babi", "pekasam-ikan", "beras-pulut", "beras-biasa", "telur", "sirih", "buah-pinang", "kapur"], "next": "guna" },
+    { "id": "guna", "title": "Journey to Guna", "objective": "Walk to the forest learning stop and learn about Guna.", "narrative": "The dukun present offerings at Guna before returning to Panggah. Guna is described as batu jadian associated with ikan semah; exact appearance and location are not reconstructed.", "target": "guna", "requiredTargets": ["guna"], "next": "procession" },
+    { "id": "procession", "title": "Observe the return procession", "objective": "Remain at the side while the dukun return to Panggah.", "narrative": "According to traditional belief, Kemang and Geyu follow the dukun after the Guna offering. Their appearances are not invented.", "target": "procession", "requiredTargets": [], "event": "procession-complete", "next": "panggah" },
+    { "id": "panggah", "title": "Observe the ceremony inside Panggah (Baruk)", "objective": "From inside the Baruk, observe the respectful off-screen ceremony transition.", "narrative": "After returning from Guna, the dukun conduct the main ceremony inside Panggah (Baruk), around the Sanggar placed in the center of the Baruk. The account describes a historical association with enemy heads and a later symbolic replacement with a pig's head. “Tra Tra Tra” is associated with inviting spirits to partake in the offering. In Kampung Annah Rais it must not be spoken casually outside its ritual context; the supplied account warns this could bring undesirable consequences. It appears here as educational text only, never as a player command, sound effect or repeatable dialogue.", "target": "panggah", "requiredTargets": [], "event": "ceremony-observed", "next": "perih" },
+    { "id": "perih", "title": "Observe Perih", "objective": "Observe four days of restrictions, Began Sandek and Dukun Pantang.", "narrative": "Villagers cannot leave the village or their houses, visitors cannot enter, and villagers cannot bathe in the river. Began Sandek is observed from inside the permitted residential area.", "target": "home", "requiredTargets": [], "event": "perih-restrictions-complete", "next": "biya" },
+    { "id": "biya", "title": "Reach Biya", "objective": "Mark the end of the taboo period.", "narrative": "Movement restrictions lift only when Biya is reached.", "target": "biya", "requiredTargets": [], "event": "biya-complete", "next": "pak-biya" },
+    { "id": "pak-biya", "title": "Observe Pak Biya", "objective": "Observe Pak Biya at approximately 4:00 a.m.", "narrative": "Sebbang Berkit is associated with entertainment. No authentic recording was supplied, so no substitute is played.", "target": "pak-biya", "requiredTargets": [], "event": "pak-biya-complete", "next": "nyaruok" },
+    { "id": "nyaruok", "title": "Travel for Nyaruok", "objective": "Learn about strengthening relationships through a village visit.", "narrative": "The day after Pak Biya, the community visits another village to strengthen relationships. According to traditional belief, evil spirits are released along the journey. The destination village is not named, so the scene ends at the forest edge.", "target": "nyaruok", "requiredTargets": ["nyaruok"], "next": "complete" },
+    { "id": "complete", "title": "Gawai Panggah complete", "objective": "Conclude the supplied learning journey.", "narrative": "Review the protective purpose, restrictions, dukun responsibilities and role of Nyaruok.", "target": "", "requiredTargets": [], "next": null }
+  ]
+}

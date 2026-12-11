@@ -1,0 +1,463 @@
+{
+  "schemaVersion": "2.0.0",
+  "ritualId": "gawia-poris-oran",
+  "name": "Gawia Poris Oran",
+  "community": "Bidayuh",
+  "requiredItemIds": ["cooked-rice", "purut", "pogang", "sukoi", "live-chicken", "boar"],
+  "foodPreparations": [
+    {
+      "id": "purut-station",
+      "name": "Purut",
+      "description": "Glutinous rice in small smaller soft bamboo.",
+      "steps": [
+        "Prepare the glutinous rice.",
+        "Place the glutinous rice in small smaller soft bamboo."
+      ]
+    },
+    {
+      "id": "pogang-station",
+      "name": "Pogang",
+      "description": "Ordinary rice cooked in abu variety of bamboo using very little water. Used as offering.",
+      "steps": [
+        "Prepare ordinary rice and abu variety bamboo.",
+        "Add very little water to the rice in the bamboo.",
+        "Cook the ordinary rice in the abu bamboo for the offering."
+      ]
+    },
+    {
+      "id": "sukoi-station",
+      "name": "Sukoi",
+      "description": "Ordinary rice soaked for an hour or two, spread onto manah leaves, wrapped into long thin packets, carefully placed into abu bamboo with more water, and cooked over wood fire. Used for the ritual as well.",
+      "steps": [
+        "Soak ordinary rice for an hour or two.",
+        "Spread the rice onto manah leaves and wrap it into long thin packets.",
+        "Carefully place the packets into abu bamboo and add more water.",
+        "Cook the bamboo over a wood fire."
+      ]
+    },
+    {
+      "id": "skuud-station",
+      "name": "Skuud",
+      "description": "Unpeeled pogang and peeled purut tied together in the middle using manah leaves.",
+      "steps": [
+        "Keep the pogang unpeeled and peel the purut.",
+        "Place the unpeeled pogang and peeled purut together.",
+        "Tie them together in the middle using manah leaves."
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "cooked-rice",
+      "name": "Cooked rice pack",
+      "description": "Cooked rice pack on buan or manah leaves.",
+      "category": "collection",
+      "collectible": true,
+      "position": [13.4, 1.05, 8.3]
+    },
+    {
+      "id": "purut",
+      "name": "Bamboo containers of Purut",
+      "description": "A number of bamboo containers of purut: glutinous rice in small smaller soft bamboo.",
+      "category": "collection",
+      "collectible": true,
+      "position": [15.1, 1.05, 8.1]
+    },
+    {
+      "id": "pogang",
+      "name": "Bamboo container of Pogang",
+      "description": "At least one bamboo container of pogang, ordinary rice cooked in abu bamboo using very little water and used as offering.",
+      "category": "collection",
+      "collectible": true,
+      "position": [16.8, 1.05, 8.5]
+    },
+    {
+      "id": "sukoi",
+      "name": "Bamboo container of Sukoi",
+      "description": "One bamboo container of sukoi, prepared with ordinary rice, manah leaves and abu bamboo, and cooked over wood fire.",
+      "category": "collection",
+      "collectible": true,
+      "position": [18.1, 1.05, 6.9]
+    },
+    {
+      "id": "live-chicken",
+      "name": "Live chicken (hen)",
+      "description": "One or more live chickens are required for the ritual.",
+      "category": "collection",
+      "collectible": true,
+      "position": [-11.5, 0, 8.5]
+    },
+    {
+      "id": "boar",
+      "name": "Boar for the offering sacrifice",
+      "description": "Boar for the offering sacrifice, slaughtered in the morning.",
+      "category": "collection",
+      "collectible": true,
+      "position": [-15.5, 0, 5.5]
+    },
+    {
+      "id": "land-observation",
+      "name": "Farming area",
+      "description": "Ngawah is a day trip to the area where farmers intend to plant paddy, before clearing the land. The purpose is to observe good or bad omens."
+    },
+    {
+      "id": "dead-snake",
+      "name": "Dead snake",
+      "description": "A dead snake is one of the supplied examples of a bad omen observed during Ngawah."
+    },
+    {
+      "id": "griak-bird",
+      "name": "Sound of a griak bird",
+      "description": "The sound of a griak bird is one of the supplied examples of a bad omen observed during Ngawah."
+    },
+    {
+      "id": "bori-oran",
+      "name": "Bori Oran",
+      "description": "Bori Oran is the Gawia hut."
+    },
+    {
+      "id": "sanggar",
+      "name": "Sanggar",
+      "description": "Offering platform constructed for placing baskets of offering. During Paad Sadis, all Sadis offerings are placed on the long stretch or Sanggar platform."
+    },
+    {
+      "id": "bawar",
+      "name": "Bawar",
+      "description": "A square offering platform with each side measuring 60 cm. Its three tiers are formed from split bamboo and wrapped with white cloth. It is decorated with tall, freshly cut pisa bamboo with leaves intact, nyok palm leaves and coloured cloth. It is built for welcoming spirits and gods coming from heaven."
+    },
+    {
+      "id": "depan-bori-oran",
+      "name": "Depan Bori Oran",
+      "description": "The path is covered with logs. Carved statues with human faces welcome Gods and Ieng Sumuk Ieng Babai. Sanar leaning supports symbolise seats for the spirits."
+    },
+    {
+      "id": "tajur",
+      "name": "Two Tajur bamboo poles",
+      "description": "Two tajur bamboo poles are constructed by the Gawia elders early in the morning."
+    },
+    {
+      "id": "sina-atuk",
+      "name": "Sina atuk",
+      "description": "A sina atuk is a long steel knife named in the supplied sacrificial offering account. The simulation presents the event without graphic animation."
+    },
+    {
+      "id": "wood-fire",
+      "name": "Wood fire",
+      "description": "A wood fire is used in the supplied food preparation and sacrificial offering accounts."
+    },
+    {
+      "id": "juah",
+      "name": "Juah basket",
+      "description": "The Gawia elder carries a Juah basket whenever moving around. The basket ensures that any gift from heaven is not refused or neglected."
+    },
+    {
+      "id": "boris-swing",
+      "name": "Boris swing",
+      "description": "Dayung Boris arrive, sit on a special Boris swing and sing a few Boris songs."
+    },
+    {
+      "id": "taya",
+      "name": "Taya",
+      "description": "Taya hangs on the Bawar offering stand."
+    },
+    {
+      "id": "descent-vessel",
+      "name": "Vessel on the Bawar",
+      "description": "A vessel on which Ngoma and Gonuot had descended from the heavens."
+    },
+    {
+      "id": "bawar-sadis",
+      "name": "Sadis on the Bawar floor",
+      "description": "Sadis offering rests on the floor of the Bawar."
+    },
+    {
+      "id": "gondang-oguong",
+      "name": "Gondang Oguong",
+      "description": "Gondang Oguong music accompanies the ritual performance."
+    },
+    {
+      "id": "sanang-gong",
+      "name": "Sanang gong",
+      "description": "Pinyimong is the person who beats the Sanang gong during ritual performance."
+    },
+    {
+      "id": "biraranh",
+      "name": "Biraranh bells",
+      "description": "Pinyigar rings Biraranh bells on the right hand during the four-round dance."
+    },
+    {
+      "id": "ajang",
+      "name": "Ajang",
+      "description": "Ajang are ritual gifts from the offering. After feasting, Gawia elders prepare many Ajang and each person gives another person one Ajang each."
+    },
+    {
+      "id": "pakuob",
+      "name": "Pakuob",
+      "description": "Pakuob is set up by Pinyigar after the Gawia hut and surrounding area are cleared."
+    }
+  ],
+  "interactables": [
+    {
+      "id": "pinyigar",
+      "name": "Pinyigar",
+      "description": "Pinyigar leads the dance, holds the Sadis offering basket on the left hand against the left hip, and rings Biraranh bells on the right hand. Pinyigar performs Nyigar steps with Pinyimong and sets up Pakuob."
+    },
+    {
+      "id": "pinotog",
+      "name": "Pinotog",
+      "description": "Pinotog is one of the Gawia elders who may construct the Bawar offering stand, Sanggar offering platform and two tajur bamboo poles."
+    },
+    {
+      "id": "nyoma",
+      "name": "Nyoma tukang nai sirangan",
+      "description": "Nyoma tukang nai sirangan is one of the Gawia elders who may construct the Bawar offering stand, Sanggar offering platform and two tajur bamboo poles."
+    },
+    {
+      "id": "pinyimong",
+      "name": "Pinyimong",
+      "description": "Pinyimong follows Pinyigar, beats the Sanang gong during ritual performance, and performs Nyigar steps with Pinyigar."
+    },
+    {
+      "id": "dayung-boris",
+      "name": "Dayung Boris",
+      "description": "Dayung Boris sit on the special Boris swing and sing Boris songs. During Gondang Oguong they line up behind Pinyimong and perform Ngirindang dance."
+    }
+  ],
+  "stages": [
+    {
+      "id": "START",
+      "key": "START",
+      "scene": 0,
+      "title": "Main Menu",
+      "kicker": "A first-person cultural simulation",
+      "objective": "Start or continue the simulation.",
+      "narrative": "Experience Gawia Poris Oran from Ngawah through the declaration of Poris.",
+      "requiredTargets": [],
+      "next": "INTRODUCTION"
+    },
+    {
+      "id": "INTRODUCTION",
+      "key": "INTRODUCTION",
+      "scene": 1,
+      "title": "Introduction",
+      "kicker": "Scene 01 · The first Gawia of the farming year",
+      "objective": "Learn the purpose of Gawia Poris Oran.",
+      "narrative": "Gawia Poris Oran is the first Gawia of the farming year as revealed by Saya. It is celebrated each year before farmers begin clearing their land. Its intention is to give offerings to the spirit of the ancestors, Ieng Sumuk Ieng Babai, and seek blessings for an abundance of podi fields.",
+      "requiredTargets": [],
+      "next": "NGAWAH"
+    },
+    {
+      "id": "NGAWAH",
+      "key": "NGAWAH",
+      "scene": 2,
+      "title": "Ngawah",
+      "kicker": "Scene 02 · Observe the land",
+      "objective": "Explore the farming area and identify both supplied examples of bad omens.",
+      "narrative": "Ngawah is a day trip to the area where farmers intend to plant paddy, before clearing the land. The purpose is to observe good or bad omens. A dead snake and the sound of a griak bird are examples of bad omens. Gawia Poris Oran is only celebrated when there is going to be a big Gawia festival at the end of the farming year.",
+      "requiredTargets": ["land-observation", "dead-snake", "griak-bird"],
+      "next": "BORI_ORAN_EXPLORATION"
+    },
+    {
+      "id": "BORI_ORAN_EXPLORATION",
+      "key": "BORI_ORAN_EXPLORATION",
+      "scene": 3,
+      "title": "Discovering Bori Oran",
+      "kicker": "Scene 03 · The Gawia hut",
+      "objective": "Inspect Bori Oran, Sanggar, Bawar and Depan Bori Oran.",
+      "narrative": "Discover the Gawia hut and the structures around it. Approach each marked object and inspect its supplied cultural description.",
+      "requiredTargets": ["bori-oran", "sanggar", "bawar", "depan-bori-oran"],
+      "next": "FOOD_PREPARATION"
+    },
+    {
+      "id": "FOOD_PREPARATION",
+      "key": "FOOD_PREPARATION",
+      "scene": 4,
+      "title": "Preparation of Ritual Food",
+      "kicker": "Scene 04 · Purut, Pogang, Sukoi and Skuud",
+      "objective": "Complete each interactive preparation station in the cooking shelter.",
+      "narrative": "Prepare the ritual foods in the supplied sequence. Each station lets you perform its preparation steps and inspect the ingredients and bamboo containers.",
+      "requiredTargets": ["purut-station", "pogang-station", "sukoi-station", "skuud-station"],
+      "next": "ITEM_COLLECTION"
+    },
+    {
+      "id": "ITEM_COLLECTION",
+      "key": "ITEM_COLLECTION",
+      "scene": 5,
+      "title": "Collecting Ritual Items",
+      "kicker": "Scene 05 · Gather what is required",
+      "objective": "Find and collect all six required ritual items around the farming area and cooking shelter.",
+      "narrative": "Explore to find the cooked rice pack, bamboo containers of purut, pogang and sukoi, a live chicken, and the boar for the offering sacrifice. Collected objects appear in your inventory.",
+      "requiredTargets": ["cooked-rice", "purut", "pogang", "sukoi", "live-chicken", "boar"],
+      "next": "ELDER_ARRIVAL"
+    },
+    {
+      "id": "ELDER_ARRIVAL",
+      "key": "ELDER_ARRIVAL",
+      "scene": 6,
+      "title": "Arrival of Gawia Elders",
+      "kicker": "Scene 06 · Early in the morning",
+      "objective": "Meet Pinyigar and witness the arrival of the Gawia elders.",
+      "narrative": "Gawia elders arrive early in the morning. Only Gawia elders such as Pinyigar, Pinotog and Nyoma tukang nai sirangan construct the Bawar offering stand, Sanggar offering platform and two tajur bamboo poles.",
+      "requiredTargets": ["pinyigar"],
+      "event": "arrival",
+      "next": "STRUCTURE_CONSTRUCTION"
+    },
+    {
+      "id": "STRUCTURE_CONSTRUCTION",
+      "key": "STRUCTURE_CONSTRUCTION",
+      "scene": 6,
+      "title": "Constructing the Ritual Structures",
+      "kicker": "Scene 06 · Bawar, Sanggar and Tajur",
+      "objective": "Observe the Gawia elders construct the Bawar, Sanggar and two Tajur bamboo poles.",
+      "narrative": "Pinyigar, Pinotog and Nyoma tukang nai sirangan construct the ritual structures. The construction is presented as a scripted low-poly animation.",
+      "requiredTargets": ["bawar"],
+      "event": "construction",
+      "next": "SACRIFICIAL_OFFERING"
+    },
+    {
+      "id": "SACRIFICIAL_OFFERING",
+      "key": "SACRIFICIAL_OFFERING",
+      "scene": 7,
+      "title": "Sacrificial Offering",
+      "kicker": "Scene 07 · A non-graphic scripted cultural event",
+      "objective": "Read the complete supplied sequence and observe the non-graphic event.",
+      "narrative": "The pig is slaughtered using a sina atuk, a long steel knife, by piercing it through the heart. It is washed and burnt over a wood fire beside the oran hut. Its skin is scraped of all hairs. The pig is cut open from the front. Organs are taken out and roasted until half-cooked. Pork is chopped into small cubes and distributed to each family. Each family buries the pork on their farmland four days after Gawia Poris Oran has ended. The purpose is an offering to the spirit to bring a good podi harvest.",
+      "requiredTargets": ["wood-fire"],
+      "event": "offering",
+      "next": "SADIS_PREPARATION"
+    },
+    {
+      "id": "SADIS_PREPARATION",
+      "key": "SADIS_PREPARATION",
+      "scene": 8,
+      "title": "Sadis Preparation",
+      "kicker": "Scene 08 · Juah and Boris songs",
+      "objective": "Observe the elder's preparation and the arrival of Dayung Boris.",
+      "narrative": "The Gawia elder wears a piece of white cloth as headgear and carries a Juah basket whenever moving around. The basket ensures that any gift from heaven is not refused or neglected. Dayung Boris arrive, sit on a special Boris swing and sing a few Boris songs.",
+      "requiredTargets": ["juah"],
+      "event": "sadis",
+      "next": "PAAD_SADIS"
+    },
+    {
+      "id": "PAAD_SADIS",
+      "key": "PAAD_SADIS",
+      "scene": 9,
+      "title": "Paad Sadis",
+      "kicker": "Scene 09 · Offerings and blessings",
+      "objective": "Complete the four scripted Paad Sadis actions in order at the Sanggar.",
+      "narrative": "All Sadis offerings are placed on the long stretch or Sanggar platform. This ritual is called Paad Sadis.",
+      "requiredTargets": ["sanggar"],
+      "steps": [
+        "Place Sadis offerings on the Sanggar.",
+        "Bless Sadis using a live chicken.",
+        "The Gawia elder blesses the people.",
+        "The Gawia elder blesses himself using the live chicken."
+      ],
+      "next": "NGOPAK_BAWAR"
+    },
+    {
+      "id": "NGOPAK_BAWAR",
+      "key": "NGOPAK_BAWAR",
+      "scene": 10,
+      "title": "Ngopak Bawar",
+      "kicker": "Scene 10 · Dancing around the Bawar",
+      "objective": "Inspect the Bawar, Taya, vessel and Sadis offering.",
+      "narrative": "Ngopak Bawar consists of dancing around the Bawar offering stand. The Bawar contains Taya hanging on it, a vessel on which Ngoma and Gonuot had descended from the heavens, and Sadis offering on its floor.",
+      "requiredTargets": ["bawar", "taya", "descent-vessel", "bawar-sadis"],
+      "next": "GONDANG_OGUONG"
+    },
+    {
+      "id": "GONDANG_OGUONG",
+      "key": "GONDANG_OGUONG",
+      "scene": 11,
+      "title": "Gondang Oguong",
+      "kicker": "Scene 11 · The performance arrangement",
+      "objective": "Start the music and observe the performers take their correct positions.",
+      "narrative": "Pinyigar leads the dance. Pinyimong follows Pinyigar and beats the Sanang gong during ritual performance. All Dayung Boris line up behind Pinyimong.",
+      "requiredTargets": ["gondang-oguong"],
+      "event": "gondang",
+      "next": "RITUAL_DANCE"
+    },
+    {
+      "id": "RITUAL_DANCE",
+      "key": "RITUAL_DANCE",
+      "scene": 12,
+      "title": "Four-Round Dance Performance",
+      "kicker": "Scene 12 · Nyigar and Ngirindang",
+      "objective": "Start the performance and witness all four complete rounds.",
+      "narrative": "Pinyigar holds the Sadis offering basket on the left hand against the left hip and rings Biraranh bells on the right hand. Pinyigar performs Nyigar steps with Pinyimong. Dayung Boris perform Ngirindang dance. The troupe must make four complete rounds.",
+      "requiredTargets": ["pinyigar"],
+      "event": "dance",
+      "next": "FINAL_OFFERING"
+    },
+    {
+      "id": "FINAL_OFFERING",
+      "key": "FINAL_OFFERING",
+      "scene": 13,
+      "title": "Final Offering Placement",
+      "kicker": "Scene 13 · At the end of the fourth round",
+      "objective": "Witness Pinyigar's shout and final offering placement on the Bawar stand.",
+      "narrative": "At the end of the fourth round, Pinyigar shouts: “Tra! Tra! Tra! Tra! Ooiii..!” Pinyigar then places the offering on the Bawar stand.",
+      "requiredTargets": ["pinyigar"],
+      "event": "final-offering",
+      "next": "FEASTING"
+    },
+    {
+      "id": "FEASTING",
+      "key": "FEASTING",
+      "scene": 14,
+      "title": "Feasting",
+      "kicker": "Scene 14 · Community feasting",
+      "objective": "Join the scripted feasting scene before the Ajang exchange.",
+      "narrative": "After the final offering placement, the community gathers for feasting. The Ajang exchange follows the feasting.",
+      "requiredTargets": ["ajang"],
+      "event": "feasting",
+      "next": "AJANG_EXCHANGE"
+    },
+    {
+      "id": "AJANG_EXCHANGE",
+      "key": "AJANG_EXCHANGE",
+      "scene": 14,
+      "title": "Ajang Exchange",
+      "kicker": "Scene 14 · Ritual gifts from the offering",
+      "objective": "Give one Ajang each to Pinyigar, Pinyimong and Dayung Boris.",
+      "narrative": "Gawia elders prepare many Ajang. Ajang are ritual gifts from the offering. Each person gives another person one Ajang each.",
+      "requiredTargets": ["pinyigar", "pinyimong", "dayung-boris"],
+      "next": "CLEARING_BORI_ORAN"
+    },
+    {
+      "id": "CLEARING_BORI_ORAN",
+      "key": "CLEARING_BORI_ORAN",
+      "scene": 15,
+      "title": "Clearing Bori Oran",
+      "kicker": "Scene 15 · Clearing and Pakuob",
+      "objective": "Witness the clearing of the Gawia hut and surrounding area, and Pinyigar setting up Pakuob.",
+      "narrative": "After feasting, the Gawia hut and surrounding area are cleared. Pakuob is set up by Pinyigar.",
+      "requiredTargets": ["pakuob"],
+      "event": "clearing",
+      "next": "PORIS_DECLARATION"
+    },
+    {
+      "id": "PORIS_DECLARATION",
+      "key": "PORIS_DECLARATION",
+      "scene": 15,
+      "title": "Declaration of Poris",
+      "kicker": "Scene 15 · Four days from the Gawia day",
+      "objective": "Read the final declaration of the four-day Poris period.",
+      "narrative": "The taboo period or Poris is declared for four days counting from the Gawia day. Within that period, no one is allowed to leave the Kupuo.",
+      "requiredTargets": [],
+      "next": "COMPLETED"
+    },
+    {
+      "id": "COMPLETED",
+      "key": "COMPLETED",
+      "scene": 15,
+      "title": "Gawia Poris Oran Completed",
+      "kicker": "The four-day Poris period has been declared",
+      "objective": "Return to the main menu or replay the simulation.",
+      "narrative": "You have experienced the supplied Gawia Poris Oran storyboard from Ngawah through the final declaration of the four-day Poris period.",
+      "requiredTargets": [],
+      "next": null
+    }
+  ]
+}

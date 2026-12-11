@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#151b15">
+    <meta name="description" content="Experience Gawia Mparing Sawa in Kampung Pichin through a realistic first-person Three.js ritual simulation.">
+    <title>Gawai Mparing Sawa — Kampung Pichin</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main id="game-shell" class="game-shell" aria-label="Gawia Mparing Sawa cultural simulation">
+      <div id="serian-scene" class="village-scene"></div>
+      <div class="scene-grade" aria-hidden="true"></div>
+      <div class="scene-grain" aria-hidden="true"></div>
+      <div id="scene-loading" class="scene-loading" role="status"><span class="loading-symbol" aria-hidden="true"></span><p>Preparing the Kampung Pichin longhouse</p><small>Loading detailed Three.js ritual assets</small></div>
+
+      <section id="main-menu" class="screen main-menu" aria-labelledby="game-title">
+        <header class="menu-header"><a class="site-link" href="/pages/home/index.html"><span class="brand-mark" aria-hidden="true">MS</span><span>Adat Gawai Bidayuh<small>Serian · Kampung Pichin</small></span></a><span class="menu-edition">Mparing Sawa · Penghabis Tahun</span></header>
+        <div class="menu-layout">
+          <div class="menu-title-block">
+            <p class="eyebrow"><span></span> 1 June until the middle of June</p>
+            <h1 id="game-title"><span>Gawai</span> Mparing Sawa</h1>
+            <p class="menu-intro">Gather every household. Prepare one representative Julang and Sajen set for all six. Welcome the procession and witness the circular ritual at the Sanggar.</p>
+            <nav class="menu-actions" aria-label="Main menu">
+              <button id="new-game" class="primary-button" type="button"><span>Begin Mparing Sawa</span><span aria-hidden="true">→</span></button>
+              <button id="continue-game" class="secondary-button" type="button" disabled><span>Continue journey</span><small id="continue-detail">No saved progress</small></button>
+              <div class="menu-text-actions"><button id="open-instructions" type="button">How to play</button><button id="open-glossary" type="button">Bidayuh glossary</button></div>
+            </nav>
+          </div>
+        </div>
+        <footer class="menu-footer"><span>WASD to move · Drag to look · Approach labels to inspect automatically</span><span>Supplied cultural information remains authoritative.</span></footer>
+      </section>
+
+      <section id="game-hud" class="game-hud" aria-label="Ritual simulation interface" hidden>
+        <header class="hud-header"><div class="stage-lockup"><span id="stage-number">STAGE 01 / 10</span><h2 id="stage-title">Arrival at the longhouse</h2></div><div class="hud-tools"><button id="inventory-open" type="button">Julang <b id="inventory-count">0</b></button><button id="audio-toggle" type="button" aria-pressed="true">Sound on</button><button id="pause-button" type="button">Pause <kbd>Esc</kbd></button></div></header>
+        <section class="objective-card" aria-labelledby="objective-heading">
+          <div class="objective-heading-row"><p id="objective-kicker">Mparing Sawa</p><span id="objective-fraction">01 / 10</span></div>
+          <h3 id="objective-heading"></h3><p id="objective-description" class="objective-status"></p>
+          <ul id="objective-list" class="objective-list"></ul>
+          <p id="stage-next-hint" class="journey-status" role="status" aria-live="polite"></p>
+          <button id="stage-action" class="objective-action" type="button"></button>
+          <button id="read-culture" class="objective-action objective-read-notes" type="button">Cultural information</button>
+        </section>
+        <div class="reticle" aria-hidden="true"><span></span></div>
+        <div id="interaction-prompt" class="interaction-prompt"><span class="mouse-icon" aria-hidden="true"></span><span>Drag to look · WASD to move</span></div>
+        <aside id="object-card" class="object-card" aria-live="polite" hidden><p class="object-card-kicker">Ritual object</p><h3 id="object-card-title" class="object-card-title"></h3><p id="object-card-description" class="object-card-description"></p><p id="object-card-status" class="object-card-status"></p></aside>
+        <section class="narrative-bar"><span class="narrative-mark" aria-hidden="true">i</span><div><p id="narrative-kicker">Kampung Pichin</p><p id="narrative-text"></p></div><button id="open-stage-culture" type="button">Read context</button></section>
+        <div class="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span>Approach labels to inspect automatically</span><span><kbd>Esc</kbd> Pause</span></div>
+        <div class="touch-controls" aria-label="Touch movement controls"><button type="button" data-direction="up" aria-label="Move forward">↑</button><button type="button" data-direction="left" aria-label="Move left">←</button><button type="button" data-direction="down" aria-label="Move backward">↓</button><button type="button" data-direction="right" aria-label="Move right">→</button></div>
+      </section>
+
+      <section id="agreement-panel" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="agreement-title" hidden>
+        <div class="modal-card agreement-card"><p class="eyebrow">Required community agreement</p><h2 id="agreement-title">Every household must agree</h2><p>Representatives gather inside the longhouse. Each representative confirms that every person in their household agrees. One objection means the ceremony cannot take place.</p><p><small>The six family units are an editable scene roster, not an official Kampung Pichin household list.</small></p><div id="household-votes" class="household-votes"></div><p id="agreement-status" class="verification-status" role="status"></p><button id="agreement-continue" class="primary-button" type="button" disabled>Continue to household preparation</button><button id="agreement-restart" class="text-button" type="button">Restart after an objection</button></div>
+      </section>
+
+      <section id="inventory-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
+        <div class="modal-card inventory-card serian-inventory"><div class="modal-heading"><div><p class="eyebrow">Representative family offering</p><h2 id="inventory-title">Julang and Sajen</h2></div><span id="julang-total">0 / 6 households represented</span></div><label class="setting-row" for="household-select"><span>Representative household</span></label><select id="household-select"></select><p class="modal-note">For this simulation, one household’s complete Julang, padi and exact Sajen quantities represent all six households. Inspect each 3D offering before arranging it. Shortfalls and excess quantities both fail verification.</p><div id="offering-checklist" class="offering-checklist"></div><button id="close-inventory" class="primary-button" type="button">Return to the longhouse</button></div>
+      </section>
+
+      <section id="context-panel" class="context-panel" aria-labelledby="context-title" hidden><button id="context-close" class="panel-close" type="button" aria-label="Close information panel">×</button><p id="context-kicker" class="context-kicker">Cultural information</p><h3 id="context-title"></h3><p id="context-description"></p><p id="context-status" class="context-status"></p><button id="context-action" class="primary-button compact" type="button" hidden></button><p class="context-controls">Esc to close</p></section>
+
+      <section id="pause-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden><div class="modal-card pause-card"><p class="eyebrow">Simulation paused</p><h2 id="pause-title">Mparing Sawa</h2><p>Your current ritual stage and family offerings are saved in this browser.</p><button id="resume-button" class="primary-button" type="button">Resume</button><label class="setting-row" for="bamboo-volume"><span>Bamboo music</span><output id="bamboo-value">70%</output></label><input id="bamboo-volume" type="range" min="0" max="1" step="0.05" value="0.7"><label class="setting-row" for="ritual-volume"><span>Ritual music</span><output id="ritual-value">65%</output></label><input id="ritual-volume" type="range" min="0" max="1" step="0.05" value="0.65"><label class="setting-row" for="render-quality"><span>Render quality</span></label><select id="render-quality"><option value="high">High</option><option value="balanced" selected>Balanced</option><option value="low">Low</option></select><button id="return-menu" class="secondary-button" type="button">Save &amp; return to menu</button><button id="restart-game" class="text-button" type="button">Restart simulation</button></div></section>
+
+      <section id="glossary-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="glossary-title" hidden><div class="modal-card information-card"><p class="eyebrow">Original Bidayuh terminology</p><h2 id="glossary-title">Glossary</h2><dl id="glossary-list" class="glossary-list"></dl><button id="close-glossary" class="primary-button" type="button">Close</button></div></section>
+
+      <section id="instructions-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="instructions-title" hidden><div class="modal-card information-card"><p class="eyebrow">First-person controls</p><h2 id="instructions-title">How to play</h2><div class="instruction-grid"><div><kbd>W A S D</kbd><span>Move through the longhouse and Tanju Gawai</span></div><div><kbd>Mouse</kbd><span>Drag to look around</span></div><div><kbd>Near</kbd><span>Walk close to labelled offerings, Julang, padi and the Sanggar to inspect them automatically</span></div><div><kbd>Julang</kbd><span>Open the representative household’s offering checklist</span></div></div><p>Community agreement must be unanimous. For this simulation, one household’s Julang, padi and exact Sajen quantities represent all six households. Ritual events cannot be started early.</p><button id="close-instructions" class="primary-button" type="button">Understood</button></div></section>
+
+      <section id="completion-screen" class="screen completion-screen" aria-labelledby="completion-title" hidden><article class="completion-card"><p class="eyebrow">Mparing Sawa · Penghabis Tahun</p><h2 id="completion-title">Gawia Mparing Sawa</h2><p class="completion-subtitle">One farming cycle completed. A new cycle prepared.</p><div class="completion-line" aria-hidden="true"></div><ol class="significance-list"><li>Expressing appreciation and gratitude to the tampa-tampa padi.</li><li>Expressing gratitude to the spirits of ancestors.</li><li>Mentally preparing for the completion of one farming cycle and the beginning of a new agricultural cycle.</li></ol><p>Gawai Mparing Sawa takes place from 1 June until the middle of June in the Bidayuh longhouse in Kampung Pichin.</p><div class="completion-actions"><button id="completion-menu" class="primary-button" type="button">Return to main menu</button><button id="replay-game" class="secondary-button" type="button">Replay simulation</button></div></article></section>
+      <div id="cinematic-transition" class="cinematic-transition" aria-hidden="true" hidden><span id="cinematic-title"></span></div>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+    <script type="module" src="./app.js"></script>
+      <script src="/scripts/minimum-font-size.js"></script>
+  </body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17221c">
+    <meta name="description" content="Explore Gawai Panggah in Kampung Annah Rais through a first-person cultural simulation.">
+    <title>Gawai Panggah — Kampung Annah Rais</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main id="game-shell" class="game-shell padawan-shell" aria-label="Gawai Panggah cultural simulation">
+      <div id="padawan-scene" class="village-scene"></div>
+      <div class="scene-grade" aria-hidden="true"></div>
+      <div class="scene-grain" aria-hidden="true"></div>
+      <div id="scene-loading" class="scene-loading" role="status">
+        <span class="loading-symbol" aria-hidden="true"></span>
+        <p>Preparing Kampung Annah Rais</p>
+        <small>Loading the longhouse, Baruk and rainforest setting</small>
+      </div>
+
+      <section id="main-menu" class="screen main-menu" aria-labelledby="game-title">
+        <header class="menu-header">
+          <a class="site-link" href="/pages/home/index.html" aria-label="Return to the Bidayuh story selector"><span class="brand-mark" aria-hidden="true">GP</span><span>Adat Gawai Bidayuh<small>Padawan · Annah Rais</small></span></a>
+          <span class="menu-edition">Village protection · Once every five years</span>
+        </header>
+        <div class="menu-layout">
+          <div class="menu-title-block">
+            <p class="eyebrow"><span></span> July or August · after padi is absent</p>
+            <h1 id="game-title"><span>Gawai</span> Panggah</h1>
+            <p class="menu-intro">Learn the village protections, offerings and restrictions of Gawai Panggah in Kampung Annah Rais. Observe the ceremony as a village participant while qualified dukun carry out sacred responsibilities.</p>
+            <nav class="menu-actions" aria-label="Main menu">
+              <button id="begin-panggah" class="primary-button" type="button"><span>Begin readiness check</span><span aria-hidden="true">→</span></button>
+              <button id="open-scope-menu" class="secondary-button" type="button">About this experience</button>
+            </nav>
+          </div>
+        </div>
+        <footer class="menu-footer"><span>WASD to move · Drag to look · Approach labels to inspect automatically</span><span>Supplied cultural information remains authoritative.</span></footer>
+      </section>
+
+      <section id="readiness-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="readiness-title" hidden>
+        <div class="modal-card readiness-card">
+          <p class="eyebrow">Before the ritual</p>
+          <h2 id="readiness-title">Check Gawai Panggah conditions</h2>
+          <p>These controls create a learning scenario; they do not describe an unrecorded celebration. The supplied information records the last Annah Rais celebration as 1990.</p>
+          <div class="readiness-grid">
+            <label class="setting-row" for="ritual-month"><span>Scenario month</span></label>
+            <select id="ritual-month"><option value="7" selected>July</option><option value="8">August</option><option value="6">June</option><option value="9">September</option></select>
+            <label class="setting-row" for="padi-present"><span>Is padi still present?</span></label>
+            <select id="padi-present"><option value="false" selected>No</option><option value="true">Yes</option></select>
+            <label class="setting-row" for="years-since-last"><span>Years since previous Gawai</span></label>
+            <input id="years-since-last" type="number" min="0" max="100" value="5">
+            <label class="setting-row" for="dukun-available"><span>Qualified dukun available?</span></label>
+            <select id="dukun-available"><option value="true" selected>Yes</option><option value="false">No</option></select>
+          </div>
+          <ul id="readiness-results" class="readiness-results" aria-live="polite"></ul>
+          <p id="readiness-status" class="verification-status" role="status"></p>
+          <div class="readiness-actions"><button id="confirm-readiness" class="primary-button" type="button">Validate and enter</button><button id="cancel-readiness" class="text-button" type="button">Return</button></div>
+        </div>
+      </section>
+
+      <section id="game-hud" class="game-hud" aria-label="Gawai Panggah simulation interface" hidden>
+        <header class="hud-header">
+          <div class="stage-lockup"><span id="stage-number">STAGE 01 / 10</span><h2 id="stage-title">Arrive at Kampung Annah Rais</h2></div>
+          <div class="hud-tools"><button id="glossary-open" type="button">Glossary</button><button id="pause-button" type="button">Pause <kbd>Esc</kbd></button></div>
+        </header>
+        <section class="objective-card" aria-labelledby="objective-heading">
+          <div class="objective-heading-row"><p id="objective-kicker">Gawai Panggah · Padawan</p><span id="objective-fraction">01 / 10</span></div>
+          <h3 id="objective-heading"></h3>
+          <p id="objective-description" class="objective-status"></p>
+          <ul id="objective-list" class="objective-list">
+            <li data-objective="panggah"><input type="checkbox" disabled aria-label="Enter Panggah (Baruk)"><span>Enter Panggah (Baruk) at the courtyard end</span></li>
+            <li data-objective="materials"><input type="checkbox" disabled aria-label="Inspect ritual materials"><span>Inspect all 12 ritual materials</span></li>
+            <li data-objective="guna"><input type="checkbox" disabled aria-label="Learn about Guna"><span>Learn about the Guna visit</span></li>
+            <li data-objective="procession"><input type="checkbox" disabled aria-label="Observe procession"><span>Observe the return procession</span></li>
+            <li data-objective="panggah-ceremony"><input type="checkbox" disabled aria-label="Observe ceremony inside the Baruk"><span>Observe the ceremony inside the Baruk</span></li>
+            <li data-objective="perih"><input type="checkbox" disabled aria-label="Observe Perih"><span>Observe four days of Perih</span></li>
+            <li data-objective="began-sandek"><input type="checkbox" disabled aria-label="Observe Began Sandek"><span>Observe Began Sandek from inside</span></li>
+            <li data-objective="dukun-pantang"><input type="checkbox" disabled aria-label="Read Dukun Pantang"><span>Review Dukun Pantang</span></li>
+            <li data-objective="biya"><input type="checkbox" disabled aria-label="Reach Biya"><span>Reach Biya</span></li>
+            <li data-objective="pak-biya"><input type="checkbox" disabled aria-label="Observe Pak Biya"><span>Observe Pak Biya</span></li>
+            <li data-objective="nyaruok"><input type="checkbox" disabled aria-label="Complete Nyaruok"><span>Complete the Nyaruok journey</span></li>
+          </ul>
+          <button id="stage-action" class="objective-action" type="button"></button>
+          <div id="perih-actions" class="perih-actions" hidden>
+            <p id="perih-day-label" class="journey-status">Day 0 of 4</p>
+            <button id="advance-perih-day" class="objective-action" type="button">Advance one day</button>
+            <button id="observe-began-sandek" class="secondary-button compact" type="button">Observe Began Sandek from inside</button>
+            <button id="read-dukun-pantang" class="secondary-button compact" type="button">Read Dukun Pantang</button>
+            <button id="finish-perih" class="objective-action" type="button" disabled>Continue to Biya</button>
+          </div>
+          <p id="stage-status" class="journey-status" role="status" aria-live="polite"></p>
+          <p id="stage-next-hint" class="journey-status" role="status" aria-live="polite"></p>
+        </section>
+        <div class="reticle" aria-hidden="true"><span></span></div>
+        <div id="interaction-prompt" class="interaction-prompt"><span class="mouse-icon" aria-hidden="true"></span><span>Drag to look · WASD to move</span></div>
+        <aside id="nearby-card" class="nearby-card" aria-live="polite" hidden>
+          <p class="object-card-kicker">Nearby</p><h3 id="nearby-title"></h3><p id="nearby-description"></p><p class="nearby-hint">Inspected automatically at close range</p>
+        </aside>
+        <section class="narrative-bar" aria-label="Gawai Panggah context">
+          <span class="narrative-mark" aria-hidden="true">i</span>
+          <div><p id="narrative-kicker">Kampung Annah Rais</p><p id="narrative-text">Gawai Panggah seeks protection for the village and its inhabitants.</p></div>
+          <button id="open-scope" type="button">Cultural scope</button>
+        </section>
+        <p id="audio-note" class="audio-note">No authentic music, ambience, footsteps or narration recordings were supplied; no substitute audio is used.</p>
+        <div class="controls-hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span>Approach labels to inspect automatically</span><span><kbd>Esc</kbd> Pause</span></div>
+        <div class="touch-controls" aria-label="Touch movement controls"><button type="button" data-direction="up" aria-label="Move forward">↑</button><button type="button" data-direction="left" aria-label="Move left">←</button><button type="button" data-direction="down" aria-label="Move backward">↓</button><button type="button" data-direction="right" aria-label="Move right">→</button></div>
+      </section>
+
+      <section id="pause-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="modal-card pause-card"><p class="eyebrow">Simulation paused</p><h2 id="pause-title">Gawai Panggah</h2><p>Your journey stage and preparation checklist remain available in this browser session.</p><button id="resume-button" class="primary-button" type="button">Resume</button><label class="setting-row" for="render-quality"><span>Render quality</span></label><select id="render-quality"><option value="high">High</option><option value="balanced" selected>Balanced</option><option value="low">Low</option></select><button id="return-menu" class="secondary-button" type="button">Return to main menu</button></div>
+      </section>
+
+      <section id="scope-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="scope-title" hidden>
+        <div class="modal-card information-card"><p class="eyebrow">Cultural scope</p><h2 id="scope-title">About this experience</h2><p>This simulation follows the Gawai Panggah information supplied for Kampung Annah Rais. Traditional spiritual beliefs are identified as beliefs. The village, Baruk interior and ritual-object models are illustrative</p><p>The main ceremony takes place inside the Baruk and is conveyed through a respectful off-screen transition. The sacred expression “Tra Tra Tra” appears only in its described ritual context; it is never a player command or sound effect.</p><button id="close-scope" class="primary-button" type="button">Close</button></div>
+      </section>
+
+      <section id="glossary-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="glossary-title" hidden>
+        <div class="modal-card information-card"><p class="eyebrow">Original Bidayuh terminology</p><h2 id="glossary-title">Glossary</h2><dl id="glossary-list" class="glossary-list"></dl><button id="close-glossary" class="primary-button" type="button">Close</button></div>
+      </section>
+
+      <section id="completion-screen" class="screen completion-screen" aria-labelledby="completion-title" hidden>
+        <article class="completion-card"><p class="eyebrow">Gawai Panggah · Kampung Annah Rais</p><h2 id="completion-title">Gawai Panggah</h2><p class="completion-subtitle">You have completed the supplied learning journey.</p><div class="completion-line" aria-hidden="true"></div><ul class="significance-list"><li>The protective purpose of Gawai Panggah.</li><li>The calendar, padi and dukun readiness requirements.</li><li>Perih, Began Sandek, Biya, Pak Biya and Nyaruok.</li><li>The importance of observing Pantang and preserving ritual knowledge.</li></ul><p>The destination village for Nyaruok was not specified in the supplied account.</p><div class="completion-actions"><button id="completion-menu" class="primary-button" type="button">Return to Padawan</button><button id="replay-game" class="secondary-button" type="button">Replay simulation</button></div></article>
+      </section>
+      <div id="cinematic-transition" class="cinematic-transition" aria-hidden="true" hidden><span id="cinematic-title">A respectful off-screen transition</span></div>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </main>
+    <script type="module" src="./app.js"></script>
+      <script src="/scripts/minimum-font-size.js"></script>
+  </body>
+</html>

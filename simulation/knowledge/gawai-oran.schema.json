@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gawai-oran.schema.json",
+  "title": "Gawia Poris Oran knowledge model",
+  "type": "object",
+  "required": ["schemaVersion", "ritualId", "name", "community", "requiredItemIds", "foodPreparations", "items", "interactables", "stages"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": "2.0.0" },
+    "ritualId": { "const": "gawia-poris-oran" },
+    "name": { "const": "Gawia Poris Oran" },
+    "community": { "const": "Bidayuh" },
+    "requiredItemIds": { "$ref": "#/$defs/stringList" },
+    "foodPreparations": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/food" }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "interactables": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/interactable" }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 20,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/stage" }
+    }
+  },
+  "$defs": {
+    "stringList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "food": {
+      "type": "object",
+      "required": ["id", "name", "description", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "name", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "collectible": { "type": "boolean" },
+        "position": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "number" }
+        }
+      }
+    },
+    "interactable": {
+      "type": "object",
+      "required": ["id", "name", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "required": ["id", "key", "scene", "title", "kicker", "objective", "narrative", "requiredTargets", "next"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "key": { "type": "string" },
+        "scene": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "title": { "type": "string" },
+        "kicker": { "type": "string" },
+        "objective": { "type": "string" },
+        "narrative": { "type": "string" },
+        "requiredTargets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        },
+        "event": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "next": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

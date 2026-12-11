@@ -1,0 +1,38 @@
+@import "../papau/style.css";
+
+.padawan-shell .menu-intro { max-width: 690px; }
+.padawan-shell .objective-card { max-height: calc(100svh - 108px); overflow-y: auto; }
+.padawan-shell .objective-list li { line-height: 1.35; }
+.padawan-shell #stage-next-hint { margin: 10px 0 0; color: var(--gold-bright); font-size: 12px; line-height: 1.45; }
+.readiness-card { width: min(690px, 100%); }
+.readiness-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 220px); gap: 8px 18px; align-items: center; margin: 18px 0 12px; }
+.readiness-grid .setting-row { margin: 0; }
+.readiness-grid select, .readiness-grid input { min-height: 42px; padding: 8px 11px; border: 1px solid var(--line); background: rgb(10 9 8 / 78%); color: var(--cream); }
+.readiness-results { display: grid; gap: 4px; margin: 14px 0 0; padding: 0; list-style: none; }
+.readiness-results li { padding: 6px 9px; border: 1px solid rgb(255 255 255 / 10%); color: var(--muted); font-size: 13px; }
+.readiness-results li.is-passed { border-color: rgb(124 164 100 / 55%); color: #c5dfad; }
+.readiness-results li.is-blocked { border-color: rgb(197 91 75 / 55%); color: #e7a49a; }
+.readiness-actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.nearby-card { position: absolute; z-index: 11; right: 28px; bottom: 128px; width: min(330px, calc(100vw - 32px)); padding: 14px 17px; border: 1px solid rgb(216 180 95 / 48%); background: rgb(13 12 10 / 88%); color: var(--cream); backdrop-filter: blur(8px); }
+.nearby-card h3 { margin: 0 0 5px; color: var(--gold-bright); font-family: Georgia, serif; font-size: 20px; }
+.nearby-card p { margin: 0; font-size: 13px; line-height: 1.45; }
+.nearby-card .nearby-hint { margin-top: 8px; color: var(--gold-bright); }
+.nearby-hint kbd { padding: 2px 6px; border: 1px solid var(--gold); }
+.audio-note { position: absolute; z-index: 9; right: 28px; bottom: 90px; width: min(335px, calc(100vw - 32px)); margin: 0; color: rgb(255 244 220 / 76%); font-size: 11px; line-height: 1.4; text-align: right; pointer-events: none; }
+.perih-actions { display: grid; gap: 6px; margin-top: 8px; }
+.perih-actions .secondary-button { min-height: 38px; padding: 7px 10px; text-align: left; }
+.perih-actions .secondary-button.compact { margin-top: 0; }
+.perih-actions [disabled] { opacity: 0.45; }
+.game-hud.showing-cinematic :is(.objective-card, .reticle, .interaction-prompt, .narrative-bar, .controls-hint, .nearby-card, .audio-note, .touch-controls) { display: none; }
+.cinematic-transition { z-index: 90; }
+.cinematic-transition.is-visible { pointer-events: auto; }
+.glossary-list { max-height: 56svh; overflow-y: auto; }
+.significance-list { padding-left: 24px; }
+@media (max-width: 760px) {
+  .readiness-grid { grid-template-columns: 1fr; gap: 4px; }
+  .readiness-grid select, .readiness-grid input { margin-bottom: 8px; }
+  .readiness-actions { flex-wrap: wrap; }
+  .nearby-card { right: 12px; bottom: 148px; }
+  .audio-note { right: 12px; bottom: 103px; width: min(280px, calc(100vw - 24px)); font-size: 10px; }
+  #game-shell .objective-card { max-height: calc(100svh - 112px); }
+}
