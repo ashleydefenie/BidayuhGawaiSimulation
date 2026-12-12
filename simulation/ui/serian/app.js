@@ -26,10 +26,10 @@ const $ = (selector) => document.querySelector(selector);
 const elements = {
   scene: $("#serian-scene"), loading: $("#scene-loading"), menu: $("#main-menu"), hud: $("#game-hud"),
   stageNumber: $("#stage-number"), stageTitle: $("#stage-title"), objectiveHeading: $("#objective-heading"),
-  objectiveDescription: $("#objective-description"), objectiveList: $("#objective-list"), objectiveFraction: $("#objective-fraction"),
+  objectiveDescription: $("#objective-description"), objectiveList: $("#objective-list"),
   stageAction: $("#stage-action"), stageHint: $("#stage-next-hint"), inventoryCount: $("#inventory-count"), prompt: $("#interaction-prompt"),
   card: $("#object-card"), cardTitle: $("#object-card-title"), cardDescription: $("#object-card-description"), cardStatus: $("#object-card-status"),
-  narrativeKicker: $("#narrative-kicker"), narrativeText: $("#narrative-text"), agreement: $("#agreement-panel"),
+  narrativeBar: $("#event-progress"), narrativeText: $("#narrative-text"), agreement: $("#agreement-panel"),
   votes: $("#household-votes"), agreementStatus: $("#agreement-status"), agreementContinue: $("#agreement-continue"),
   inventory: $("#inventory-overlay"), householdSelect: $("#household-select"), checklist: $("#offering-checklist"),
   julangTotal: $("#julang-total"), context: $("#context-panel"), contextKicker: $("#context-kicker"),
@@ -300,12 +300,10 @@ function render() {
   const stage = currentStage();
   const culture = CULTURE[state.stage];
   elements.stageNumber.textContent = `STAGE ${String(stage.id).padStart(2, "0")} / 10`;
-  elements.objectiveFraction.textContent = `${String(stage.id).padStart(2, "0")} / 10`;
   elements.stageTitle.textContent = stage.title;
   elements.objectiveHeading.textContent = culture.objective;
   elements.objectiveDescription.textContent = culture.text;
-  elements.narrativeKicker.textContent = `${stage.title} · Kampung Pichin`;
-  elements.narrativeText.textContent = culture.text;
+  elements.narrativeBar.hidden = true;
   elements.objectiveList.replaceChildren();
   if ([STAGE.PREPARATION, STAGE.VERIFICATION].includes(state.stage)) {
     const progress = representativeProgressDetails();
@@ -326,8 +324,6 @@ function render() {
     elements.objectiveList.append(createElement("li", state.agreement.status === AGREEMENT_STATUS.AGREED ? "is-complete" : "", "Unanimous community agreement"));
   } else if (state.stage === STAGE.SANGGAR) {
     elements.objectiveList.append(createElement("li", state.sanggarInspected ? "is-complete" : "", "Inspect the Sanggar at the Tanju Gawai"));
-  } else {
-    elements.objectiveList.append(createElement("li", busy ? "is-current" : "", culture.objective));
   }
   elements.stageAction.textContent = busy ? "Ritual event in progress…" : culture.action;
   elements.stageHint.textContent = stageNextHint();
@@ -570,7 +566,10 @@ const scene = createSerianScene({
     busy = false;
     apply(transitionSerianJourney(state, { type: "ADVANCE" }));
   },
-  onEventProgress: ({ label }) => { elements.narrativeText.textContent = label; }
+  onEventProgress: ({ label }) => {
+    elements.narrativeText.textContent = label;
+    elements.narrativeBar.hidden = false;
+  }
 });
 scene.setQuality(elements.quality.value);
 
@@ -618,7 +617,6 @@ $("#close-glossary").addEventListener("click", () => closeOverlay(elements.gloss
 $("#open-instructions").addEventListener("click", (event) => openOverlay(elements.instructions, event.currentTarget));
 $("#close-instructions").addEventListener("click", () => closeOverlay(elements.instructions));
 $("#read-culture").addEventListener("click", showCulture);
-$("#open-stage-culture").addEventListener("click", showCulture);
 elements.quality.addEventListener("change", () => scene.setQuality(elements.quality.value));
 elements.audioToggle.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
