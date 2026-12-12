@@ -15,6 +15,7 @@ export default defineConfig({
         papauInfo: `${projectRoot}/papau-info.html`,
         landingPage: `${projectRoot}/pages/landing/index.html`,
         homePage: `${projectRoot}/pages/home/index.html`,
+        aboutPage: `${projectRoot}/pages/about/index.html`,
         bauPage: `${projectRoot}/pages/bau/index.html`,
         oranInformation: `${projectRoot}/pages/information/oran/index.html`,
         papauInformation: `${projectRoot}/pages/information/papau/index.html`,

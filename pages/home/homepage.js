@@ -1,54 +1,84 @@
 import { getCurrentUsername, loginUsername } from "../../simulation/session/user-session.js";
 
-const placeRadios = document.querySelectorAll('input[name="place"]');
-const continueButton = document.querySelector("#continue-button");
-const selectionMessage = document.querySelector("#selection-message");
+const shell = document.querySelector("#home-shell");
+const loginSplash = document.querySelector("#login-splash");
 const loginForm = document.querySelector("#user-login-form");
 const usernameInput = document.querySelector("#username-input");
-const activeUserBox = document.querySelector("#user-login-active");
-const loggedInName = document.querySelector("#logged-in-username");
-const switchUserButton = document.querySelector("#switch-user-button");
 const loginStatus = document.querySelector("#user-login-status");
-const loginSplash = document.querySelector("#login-splash");
 const openLoginButton = document.querySelector("#open-login-splash");
 const closeLoginButton = document.querySelector("#close-login-splash");
-const homeContent = document.querySelector("#home-content");
+const userLoginActive = document.querySelector("#user-login-active");
+const loggedInName = document.querySelector("#logged-in-username");
+const switchUserButton = document.querySelector("#switch-user-button");
+const playerStatus = document.querySelector("#player-status");
+const filterStatus = document.querySelector("#filter-status");
 
-const destinations = {
-  bau: { url: "/pages/bau/index.html", label: "Explore Bau", message: "Bau's information and ritual experiences are ready." },
-  padawan: { url: "/simulation/ui/padawan/index.html", label: "Explore Padawan", message: "Gawai Panggah in Kampung Annah Rais is ready to explore." },
-  serian: { url: "/simulation/ui/serian/index.html", label: "Explore Serian", message: "Gawia Mparing Sawa in Kampung Pichin is ready." }
-};
+let editingUser = false;
+let pendingSimulation = "";
+let returnFocusTarget = null;
 
-let editingUser = !getCurrentUsername();
-
-function renderUserState(feedback = "") {
+function renderPlayer(feedback = "") {
   const current = getCurrentUsername();
-  const showForm = editingUser || !current;
-  loginForm.hidden = !showForm;
-  activeUserBox.hidden = showForm;
+  const hasActivePlayer = Boolean(current) && !editingUser;
+  loginForm.hidden = hasActivePlayer;
+  userLoginActive.hidden = !hasActivePlayer;
   if (current) loggedInName.textContent = current;
-  openLoginButton.textContent = current ? `Player: ${current} · Switch player` : "Player login";
+  openLoginButton.textContent = current && !editingUser ? `Player: ${current} · Switch player` : "Player login";
   loginStatus.textContent = feedback || (
-    current
-      ? "Username saved for all simulations."
-      : "Log in with your username before playing any simulation."
+    current && !editingUser
+      ? "Your player name saves progress across the simulations in this browser."
+      : "A player name is needed to start a simulation. Reading guides are available without login."
   );
   loginStatus.classList.toggle("is-error", false);
+  playerStatus.textContent = current && !editingUser
+    ? `Signed in as ${current}. Your player progress is saved in this browser.`
+    : "Choose a guide to begin reading, or start a simulation when you are ready.";
 }
 
-function openLoginSplash() {
+function openLogin() {
+  returnFocusTarget = document.activeElement;
   loginSplash.hidden = false;
-  homeContent.inert = true;
-  if (editingUser || !getCurrentUsername()) usernameInput.focus();
-  else switchUserButton.focus();
+  shell.inert = true;
+  const current = getCurrentUsername();
+  editingUser = !current;
+  usernameInput.value = current ?? "";
+  renderPlayer(current ? "Switch player name, or close this panel to keep your current player." : "");
+  (editingUser ? usernameInput : switchUserButton).focus();
 }
 
-function closeLoginSplash() {
+function closeLogin() {
   loginSplash.hidden = true;
-  homeContent.inert = false;
-  openLoginButton.focus();
+  shell.inert = false;
+  if (pendingSimulation && !getCurrentUsername()) {
+    pendingSimulation = "";
+    playerStatus.textContent = "Sign in before starting a simulation. You can still open any reading guide.";
+  }
+  if (returnFocusTarget instanceof HTMLElement) returnFocusTarget.focus();
+  returnFocusTarget = null;
 }
+
+openLoginButton.addEventListener("click", openLogin);
+closeLoginButton.addEventListener("click", closeLogin);
+loginSplash.addEventListener("click", (event) => {
+  if (event.target === loginSplash) closeLogin();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !loginSplash.hidden) closeLogin();
+  if (event.key !== "Tab" || loginSplash.hidden) return;
+  const focusable = [...loginSplash.querySelectorAll("button:not([hidden]), input:not([hidden]):not([disabled])")]
+    .filter((element) => element.offsetParent !== null);
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable.at(-1);
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
 
 loginForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -60,70 +90,61 @@ loginForm.addEventListener("submit", (event) => {
     return;
   }
   editingUser = false;
-  renderUserState(`Logged in as ${result.username}.`);
-  closeLoginSplash();
+  renderPlayer(`Signed in as ${result.username}.`);
+  loginSplash.hidden = true;
+  shell.inert = false;
+  if (pendingSimulation) {
+    const destination = pendingSimulation;
+    pendingSimulation = "";
+    window.location.href = destination;
+    return;
+  }
+  openLoginButton.focus();
 });
 
 switchUserButton.addEventListener("click", () => {
   editingUser = true;
-  usernameInput.value = getCurrentUsername();
-  renderUserState("Enter any username to switch player.");
+  usernameInput.value = getCurrentUsername() ?? "";
+  renderPlayer("Enter a new player name to switch the saved profile.");
   usernameInput.focus();
   usernameInput.select();
 });
 
-openLoginButton.addEventListener("click", () => {
-  editingUser = true;
-  usernameInput.value = getCurrentUsername();
-  renderUserState(getCurrentUsername() ? "Enter any username to switch player." : "");
-  openLoginSplash();
-});
-
-closeLoginButton.addEventListener("click", closeLoginSplash);
-loginSplash.addEventListener("click", (event) => {
-  if (event.target === loginSplash) closeLoginSplash();
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !loginSplash.hidden) closeLoginSplash();
-});
-
-for (const radio of placeRadios) {
-  radio.addEventListener("change", () => {
-    const destination = destinations[radio.value];
-    continueButton.disabled = !destination;
-    continueButton.textContent = destination?.label ?? "Coming soon";
-    selectionMessage.textContent = destination?.message ?? `The ${radio.value} story is coming soon. Choose another place to explore.`;
-  });
-}
-
-continueButton.addEventListener("click", () => {
-  const selectedPlace = document.querySelector('input[name="place"]:checked');
-  const destination = destinations[selectedPlace?.value];
-  if (!destination) return;
-  let current = getCurrentUsername();
-  if ((!current || editingUser) && usernameInput.value.trim()) {
-    const result = loginUsername(usernameInput.value);
-    if (result.ok) {
-      current = result.username;
-      editingUser = false;
+document.querySelectorAll(".start-simulation").forEach((button) => {
+  button.addEventListener("click", () => {
+    const destination = button.dataset.simulation;
+    if (!destination) return;
+    if (getCurrentUsername() && !editingUser) {
+      window.location.href = destination;
+      return;
     }
-  }
-  if (!current || editingUser) {
-    editingUser = true;
-    renderUserState("Please enter your username before continuing.");
-    loginStatus.classList.add("is-error");
-    selectionMessage.textContent = "Log in with your username before continuing.";
-    openLoginSplash();
-    return;
-  }
-  window.location.href = destination.url;
+    pendingSimulation = destination;
+    openLogin();
+  });
 });
 
-window.addEventListener("storage", () => {
-  editingUser = !getCurrentUsername();
-  renderUserState();
-  if (editingUser) openLoginSplash();
+const filters = [...document.querySelectorAll("[data-filter]")];
+const ritualCards = [...document.querySelectorAll(".ritual-card[data-place]")];
+
+filters.forEach((filter) => {
+  filter.addEventListener("click", () => {
+    const selected = filter.dataset.filter;
+    filters.forEach((button) => {
+      const active = button === filter;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    let visible = 0;
+    ritualCards.forEach((card) => {
+      const matches = selected === "all" || card.dataset.place === selected;
+      card.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    const placeName = selected === "all" ? "all" : selected[0].toUpperCase() + selected.slice(1);
+    filterStatus.textContent = selected === "all"
+      ? `Showing all ${visible} celebrations.`
+      : `Showing ${visible} ${visible === 1 ? "celebration" : "celebrations"} for ${placeName}.`;
+  });
 });
 
-renderUserState();
-if (editingUser) openLoginSplash();
+renderPlayer();

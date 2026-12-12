@@ -3,115 +3,144 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#140d0b">
-    <meta
-      name="description"
-      content="Choose Bau, Padawan, or Serian to explore Bidayuh Gawai traditions."
-    >
-    <title>Choose a Place — Adat Gawai Bidayuh</title>
-    <!-- Homepage styles are kept separate from the intro page. -->
+    <meta name="theme-color" content="#f7f1e5">
+    <meta name="description" content="Explore four selected Bidayuh Gawai celebrations through reading guides and interactive simulations.">
+    <title>Explore Rituals — Adat Gawai Bidayuh</title>
     <link rel="stylesheet" href="./home.css">
     <link rel="stylesheet" href="/pages/shared/non-simulation.css">
   </head>
-  <body>
-    <main class="home-page" aria-label="Adat Gawai Bidayuh homepage">
-      <section class="content" id="home-content" aria-labelledby="page-title">
-        <p class="eyebrow">A living heritage of Sarawak</p>
-        <h1 id="page-title">Adat Gawai Bidayuh</h1>
-        <p class="subtitle">Samah Jaga Adat Jah</p>
-        <span class="divider" aria-hidden="true"></span>
-        <p class="description">
-          Discover Bidayuh Gawai traditions through an interactive experience.
-          Choose a place to begin exploring its customs, rituals, and stories.
-        </p>
-        <button class="player-login-button" id="open-login-splash" type="button" aria-haspopup="dialog">
-          Player login
-        </button>
+  <body class="directory-body">
+    <div class="site-shell" id="home-shell">
+      <header class="site-header">
+        <a class="site-brand" href="/pages/home/index.html" aria-label="Adat Gawai Bidayuh home">
+          <span class="brand-mark" aria-hidden="true">AG</span>
+          <span class="brand-copy">Adat Gawai Bidayuh<small>Samah Jaga Adat Jah</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="/pages/home/index.html" aria-current="page">Home</a>
+          <a href="/pages/about/index.html">About the System</a>
+          <a href="#ritual-directory">Explore Rituals</a>
+        </nav>
+        <button class="player-login-button" id="open-login-splash" type="button" aria-haspopup="dialog">Player login</button>
+      </header>
 
-        <!-- Radio cards let each visitor select one place as their starting point. -->
-        <fieldset class="place-picker">
-          <legend class="picker-title">Choose where your story begins</legend>
-          <div class="place-options">
-            <div class="place-option">
-              <input class="place-input" type="radio" id="bau" name="place" value="bau">
-              <label class="place-card" for="bau">
-                <span class="place-number" aria-hidden="true">01</span>
-                <span class="place-name">Bau</span>
-                <span class="place-prompt">Explore Bau Gawai</span>
-              </label>
-              <a class="place-guide-link" href="/pages/bau/index.html">Read the Bau guide</a>
-            </div>
-            <div class="place-option">
-              <input class="place-input" type="radio" id="padawan" name="place" value="padawan">
-              <label class="place-card" for="padawan">
-                <span class="place-number" aria-hidden="true">02</span>
-                <span class="place-name">Padawan</span>
-                <span class="place-prompt">Explore Padawan Gawai</span>
-              </label>
-              <a class="place-guide-link" href="/pages/information/padawan/index.html">Read the Gawai Panggah guide</a>
-            </div>
-            <div class="place-option">
-              <input class="place-input" type="radio" id="serian" name="place" value="serian">
-              <label class="place-card" for="serian">
-                <span class="place-number" aria-hidden="true">03</span>
-                <span class="place-name">Serian</span>
-                <span class="place-prompt">Explore Serian Gawai</span>
-              </label>
-              <a class="place-guide-link" href="/pages/information/serian/index.html">Read the Mparing Sawa guide</a>
-            </div>
+      <main id="home-content">
+        <section class="directory-hero" aria-labelledby="page-title">
+          <div class="directory-hero-copy">
+            <p class="eyebrow">Selected Bidayuh celebrations · Sarawak</p>
+            <h1 id="page-title">Explore Bidayuh Gawai</h1>
+            <p class="directory-intro">Read about each celebration or enter a guided simulation to visit ritual places, inspect objects and follow activities in order.</p>
+            <p class="player-status" id="player-status" role="status" aria-live="polite">Choose a guide to begin reading, or start a simulation when you are ready.</p>
           </div>
-        </fieldset>
-        <button class="continue-button" id="continue-button" type="button" disabled>
-          Choose a place
-        </button>
-        <p class="selection-hint" id="selection-message" role="status" aria-live="polite">
-          Select a place to explore its available story.
-        </p>
-      </section>
-
-      <div class="login-splash" id="login-splash" role="dialog" aria-modal="true" aria-labelledby="login-splash-title" hidden>
-        <section class="user-login-panel" aria-label="Player username login">
-          <div class="login-splash-heading">
-            <div>
-              <p class="login-splash-kicker">Welcome to Adat Gawai Bidayuh</p>
-              <h2 id="login-splash-title">Player login</h2>
-            </div>
-            <button class="login-splash-close" id="close-login-splash" type="button" aria-label="Close player login">×</button>
-          </div>
-          <p class="login-splash-intro">Enter any username to save your player across all simulations.</p>
-          <form class="user-login-form" id="user-login-form">
-            <label class="sr-only" for="username-input">Username</label>
-            <input
-              class="username-input"
-              id="username-input"
-              type="text"
-              placeholder="Enter any username before playing"
-              autocomplete="username"
-            >
-            <button class="login-button" id="username-submit" type="submit">Log in</button>
-          </form>
-          <div class="user-login-active" id="user-login-active" hidden>
-            <span>Player: <strong id="logged-in-username"></strong></span>
-            <button class="switch-user-button" id="switch-user-button" type="button">Switch user</button>
-          </div>
-          <p class="user-login-status" id="user-login-status" role="status" aria-live="polite">
-            Log in with your username before playing any simulation.
-          </p>
+          <div class="directory-hero-photo" role="img" aria-label="Project-provided Bidayuh ceremonial scene and costume reference"></div>
         </section>
-      </div>
 
-      <footer class="home-footer">
-        <p class="home-resource-credit">
-          Main cultural data resource: <strong>Majlis Adat Istiadat Sarawak</strong>
-        </p>
-        <p class="institution-credit">UiTM Cawangan Sarawak, Kota Samarahan 2</p>
-        <p class="respect-note">
-          Shared with respect for Bidayuh communities and the knowledge holders who carry these traditions.
-        </p>
-      </footer>
-    </main>
-    <!-- Selection behavior is kept in a separate JavaScript file. -->
+        <section class="ritual-directory" id="ritual-directory" aria-labelledby="directory-title">
+          <div class="section-title-row">
+            <div>
+              <p class="section-kicker">Choose a learning path</p>
+              <h2 id="directory-title">Four Gawai celebrations</h2>
+            </div>
+            <div class="place-filters" role="group" aria-label="Filter rituals by locality">
+              <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+              <button class="filter-button" type="button" data-filter="bau" aria-pressed="false">Bau</button>
+              <button class="filter-button" type="button" data-filter="padawan" aria-pressed="false">Padawan</button>
+              <button class="filter-button" type="button" data-filter="serian" aria-pressed="false">Serian</button>
+            </div>
+          </div>
+
+          <div class="ritual-grid" id="ritual-grid">
+            <article class="ritual-card" data-place="bau">
+              <div class="ritual-card-image ritual-card-image--oran" role="img" aria-label="Shared project ceremonial background; not a ritual-specific photograph"></div>
+              <div class="ritual-card-content">
+                <p class="ritual-location">Bau · Singai</p>
+                <h3>Gawia Poris Oran</h3>
+                <p>Observe the farming area, prepare offerings and follow the ceremony through the four-day Poris period.</p>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/oran/index.html">Read Guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/oran/index.html">Start Simulation</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="ritual-card" data-place="bau">
+              <div class="ritual-card-image ritual-card-image--placeholder" role="img" aria-label="Illustrative placeholder; a Gawia Papau scene image has not been supplied">
+                <span>Scene image placeholder</span>
+              </div>
+              <div class="ritual-card-content">
+                <p class="ritual-location">Bau · Singai</p>
+                <h3>Gawia Papau</h3>
+                <p>Explore the post-clearing ceremony, the Gawia hut, the Papau round and the Poris observance.</p>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/papau/index.html">Read Guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/papau/index.html">Start Simulation</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="ritual-card" data-place="padawan">
+              <div class="ritual-card-image ritual-card-image--baruk" role="img" aria-label="Project Baruk model reference"></div>
+              <div class="ritual-card-content">
+                <p class="ritual-location">Padawan · Kampung Annah Rais</p>
+                <h3>Gawai Panggah</h3>
+                <p>Learn about the village-protection ceremony, its readiness conditions and the ritual inside the Baruk.</p>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/padawan/index.html">Read Guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/padawan/index.html">Start Simulation</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="ritual-card" data-place="serian">
+              <div class="ritual-card-image ritual-card-image--placeholder" role="img" aria-label="Illustrative placeholder; a Gawai Mparing Sawa scene image has not been supplied">
+                <span>Scene image placeholder</span>
+              </div>
+              <div class="ritual-card-content">
+                <p class="ritual-location">Serian · Kampung Pichin</p>
+                <h3>Gawai Mparing Sawa</h3>
+                <p>Read about household agreement, Julang, padi and Sajen as one farming cycle closes and another begins.</p>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/serian/index.html">Read Guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/serian/index.html">Start Simulation</button>
+                </div>
+              </div>
+            </article>
+          </div>
+          <p class="filter-status" id="filter-status" aria-live="polite">Showing all four celebrations.</p>
+        </section>
+
+        <footer class="site-footer">
+          <p class="home-resource-credit">Main cultural data resource: <strong>Majlis Adat Istiadat Sarawak</strong></p>
+          <p class="institution-credit">UiTM Cawangan Sarawak, Kota Samarahan 2</p>
+          <p>Shared with respect for Bidayuh communities and the knowledge holders who carry these traditions.</p>
+        </footer>
+      </main>
+    </div>
+
+    <div class="login-splash" id="login-splash" role="dialog" aria-modal="true" aria-labelledby="login-splash-title" hidden>
+      <section class="user-login-panel" aria-label="Player username login">
+        <div class="login-splash-heading">
+          <div>
+            <p class="login-splash-kicker">Before you start a simulation</p>
+            <h2 id="login-splash-title">Player login</h2>
+          </div>
+          <button class="login-splash-close" id="close-login-splash" type="button" aria-label="Close player login">×</button>
+        </div>
+        <p class="login-splash-intro">Your username saves your player progress across the simulations in this browser.</p>
+        <form class="user-login-form" id="user-login-form">
+          <label class="sr-only" for="username-input">Player name</label>
+          <input class="username-input" id="username-input" type="text" placeholder="Enter a player name" autocomplete="username" required>
+          <button class="login-button" id="username-submit" type="submit">Continue</button>
+        </form>
+        <div class="user-login-active" id="user-login-active" hidden>
+          <span>Player: <strong id="logged-in-username"></strong></span>
+          <button class="switch-user-button" id="switch-user-button" type="button">Switch player</button>
+        </div>
+        <p class="user-login-status" id="user-login-status" role="status" aria-live="polite">A player name is needed to start a simulation. Reading guides are available without login.</p>
+      </section>
+    </div>
+
     <script type="module" src="./homepage.js"></script>
-      <script src="/scripts/minimum-font-size.js"></script>
+    <script src="/scripts/minimum-font-size.js"></script>
   </body>
 </html>

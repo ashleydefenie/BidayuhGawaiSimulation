@@ -50,5 +50,5 @@ test("Papau and Poris Oran retain separate names and Bau destinations", () => {
   assert.match(oran, /<span>Gawia<\/span> Poris Oran/);
   assert.doesNotMatch(oran, /<span>Gawia<\/span> Papau/);
   assert.match(papau, /<span>Gawia<\/span> Papau/);
-  assert.match(papau, /after land clearing/i);
+  assert.match(papau, /after (?:the )?farmland is cleared|after land clearing/i);
 });
