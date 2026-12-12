@@ -540,23 +540,6 @@ h1 {
   }
 }
 
-/* Keep all interface text bold and easy to read. */
-html,
-body {
-  font-size: 18px;
-}
-small,
-sub,
-sup,
-h5,
-h6 {
-  font-size: 18px !important;
-}
-body,
-body * {
-  font-weight: 600 !important;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;

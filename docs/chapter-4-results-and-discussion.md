@@ -1,336 +1,312 @@
 # Chapter 4: Results and Discussion
 
-> **Drafting note:** This draft follows the supplied CSP650 Chapter 4 guidance and the implementation and evaluation output in this project. Replace the bracketed screenshot prompts, add the comparison with studies already cited in Chapter 2, and include participant or expert evaluation results only after collecting them. The lecture slide's acknowledgment of PM Dr Norizan is slide credit, not a required section of this FYP chapter.
+> **Report note:** This draft follows the supplied CSP650 guidance and the current repository implementation. Replace the screenshot prompts with captures from the running system, use the exact research-objective wording from Chapter 1 when discussing objective alignment, and merge the cited source into the thesis reference list. The lecture-slide acknowledgment to PM Dr Norizan is not presented as a system result.
 
 ## Table of Contents
 
 - 4.1 Introduction
 - 4.2 System Overview
-- 4.3 Knowledge-Based Representation Across Four Celebrations
-  - 4.3.1 Gawia Poris Oran Knowledge Base
-  - 4.3.2 Gawia Papau Knowledge Representation
-  - 4.3.3 Gawai Panggah Knowledge Base
-  - 4.3.4 Gawai Mparing Sawa Knowledge Representation
-- 4.4 FSM and Rule-Based Validation Across Four Celebrations
-  - 4.4.1 Finite State Machine (FSM)
-  - 4.4.2 Rule-Based Validation
-    - 4.4.2.1 Gawia Poris Oran Rules
-    - 4.4.2.2 Gawia Papau Rules
-    - 4.4.2.3 Gawai Panggah Rules
-    - 4.4.2.4 Gawai Mparing Sawa Rules
-- 4.5 Three-Dimensional Modelling with Three.js
-  - 4.5.1 Scene Construction and Rendering
-  - 4.5.2 Three.js Scenes for the Four Celebrations
-  - 4.5.3 Baruk Interior and Sanggar
-- 4.6 User Interfaces and Simulation Results
-  - 4.6.1 Landing and Place Selection
-  - 4.6.2 Bau Information Page and Standalone Ritual Guides
-  - 4.6.3 Gawia Poris Oran Simulation
-  - 4.6.4 Gawia Papau Simulation
-  - 4.6.5 Gawai Panggah Simulation
-  - 4.6.6 Mparing Sawa Simulation
-- 4.7 Evaluation Results
-- 4.8 Discussion
-- 4.9 Chapter Summary
+- 4.3 Knowledge-Based Representation of the Four Gawai Celebrations
+  - 4.3.1 Gawia Poris Oran
+  - 4.3.2 Gawia Papau
+  - 4.3.3 Gawai Panggah
+  - 4.3.4 Gawai Mparing Sawa
+- 4.4 Finite State Machine (FSM)
+- 4.5 Rule-Based Validation
+- 4.6 Three-Dimensional Modelling with Three.js
+- 4.7 User Interfaces and Functional Results
+  - 4.7.1 Landing and Place Selection
+  - 4.7.2 Bau and Gawia Information Pages
+  - 4.7.3 Page-by-Page Reading Guides
+  - 4.7.4 Simulation Interfaces
+- 4.8 Automated Evaluation Results
+- 4.9 Discussion
+- 4.10 Chapter Summary
+- Screenshot and Code Capture Checklist
+- References cited in this chapter
 
 ## 4.1 Introduction
 
-This chapter presents the results of implementing the Adat Gawai Bidayuh interactive system. It describes how ritual information is represented, how the ritual journeys are controlled, how the system applies rules to user actions, and how Three.js is used to construct interactive three-dimensional environments. It then presents the user interfaces in the order a user encounters them and reports the results produced by the project's automated evaluation command.
+This chapter presents the implementation results for the Adat Gawai Bidayuh system. It explains how cultural information is represented as a knowledge base, how finite state machines (FSMs) manage the ritual journeys, how rule-based logic responds to user actions, and how Three.js is used to construct the three-dimensional scenes. The chapter then describes the information pages and simulation interfaces before reporting the results of the project's automated evaluation script.
 
-The project provides information pages and interactive simulations for Gawia Poris Oran, Gawia Papau, Gawai Panggah in Padawan, and Mparing Sawa in Serian. The simulations combine structured cultural information with staged objectives and three-dimensional scenes. Standalone reading guides let users learn without starting a simulation; each guide separates its overview, knowledge sources, ritual sequence, and materials or offerings into distinct pages. The system is an educational representation; it is not a replacement for participation in, or guidance from, Bidayuh communities and cultural knowledge holders.
+The system contains learning material and interactive experiences for four celebrations: Gawia Poris Oran and Gawia Papau in Bau, Gawai Panggah in Padawan, and Gawai Mparing Sawa in Serian. Users can read information without entering a simulation. The Padawan and Serian guides divide their overview, knowledge sources, ritual sequence, and materials or offerings into separate page-by-page screens. The Bau, Oran and Papau information pages use topic navigation within longer reading pages.
+
+The results in this chapter describe implemented features and automated checks. They do not by themselves demonstrate improved learning, usability, or cultural accuracy. Those outcomes require evaluation with users and Bidayuh cultural knowledge holders.
 
 ## 4.2 System Overview
 
-The system separates page presentation from ritual data and simulation logic. Page files display the landing page, place selection, cultural information, and simulation interfaces. JSON knowledge files hold structured ritual details for Gawia Poris Oran and Gawai Panggah; JavaScript records hold the Papau stages and outcomes, and the Mparing Sawa knowledge is represented across its journey, interface and rule modules. State-machine modules track all four journeys, while rule logic checks stage-specific actions, readiness, offerings, movement limits and other restrictions. Four Three.js scene modules render the distinct environments and expose interactions to the page interface.
+The system combines cultural information pages, four simulation experiences, structured knowledge records, rule functions, FSM journey logic, and Three.js scenes. The landing page introduces the project. The place-selection page provides entry points to Bau, Padawan and Serian, offers reading guides, and asks the user to log in with a player name before starting a simulation. The Bau page links to Gawia Poris Oran and Gawia Papau information and simulations. Padawan and Serian each have a separate reading guide and simulation.
 
-The main processing sequence is:
+The main cultural data resource named in the system is Majlis Adat Istiadat Sarawak. The guides also identify the people who shared ritual knowledge for the relevant account: Mr Joda and Mr Abraham Bowi for Gawai Panggah, and Madam Marteena Joe and Dr Chali Ungang for Gawai Mparing Sawa. The system presents this attribution alongside its reading content so a user can learn without playing.
 
-**Knowledge data → validation and rules → journey state → scene and interaction → interface feedback.**
+The system separates three technical responsibilities. The knowledge-based representation stores ritual stages, descriptions, materials, glossary terms and other domain records. Rule-based functions check conditions and decide whether an action is accepted. FSMs track the current stage and control valid transitions. Three.js scenes provide places and objects through which users encounter the information.
 
-Table 4.1 maps the knowledge representation, progression and rules, and three-dimensional scene for each celebration. The implementation stores the cultural content in different forms: Oran and Panggah use JSON knowledge files, Papau stores its stage and outcome records in JavaScript, and Mparing Sawa combines journey-stage descriptions with household, offering and glossary records. In all four cases, the knowledge content remains distinct from the conditions that validate player actions.
+**[Insert Figure 4.1 here: a project architecture diagram showing cultural knowledge records → rule checks and FSM transitions → Three.js scene interactions → interface feedback.]**
 
-| Celebration | Knowledge representation | Progression and rule examples | Three.js scene |
-|---|---|---|---|
-| Gawia Poris Oran | `gawai-oran.json` stores stages, targets, items and food-preparation steps. | A 20-state journey validates six required items, preparation steps, ritual events, four dance rounds and the four-day Poris restriction. | `oran-scene.js` renders a Bidayuh settlement with village houses, Bori Oran, offering structures, preparation stations, items and performers. |
-| Gawia Papau | `PAPAU_STAGES` and `PAPAU_OUTCOMES` store ten stages, the preparation list and the two modeled omen outcomes. | A player must visit the location required by each stage; the final stage requires choosing a defined omen outcome. | `papau-scene.js` renders the Gawia hut, forested clearings, ritual artifacts, carriers and the Poris barrier. |
-| Gawai Panggah | `gawai-panggah.json` stores ten stages, twelve materials, music cues, beliefs, pantang rules and glossary entries. | Readiness, procession and Perih movement, Dukun pantang and village restrictions are checked before progression. | `padawan-scene.js` renders the village courtyard and walkable Baruk interior with its central Sanggar. |
-| Gawai Mparing Sawa | `serian-journey.js`, the stage explanations in `serian/app.js`, and `serian-rules.js` hold ten stages, six household records, eleven Sajen entries and glossary terms. | Household agreement, required offering quantities, Julang and padi presence, stage order and Sanggar inspection are validated. | `serian-scene.js` and `serian-longhouse.js` render the longhouse, household offering positions, Sanggar, performers and ritual events. |
+*Figure 4.1. Main information and interaction flow in the Adat Gawai Bidayuh system.*
 
-*Table 4.1. Knowledge, progression and Three.js scene coverage across the four celebrations.*
+## 4.3 Knowledge-Based Representation of the Four Gawai Celebrations
 
-For example, when a player starts Gawai Panggah, the readiness rules check the supplied conditions. If the conditions pass, the finite state machine begins at the arrival stage. The scene then presents the current location and its learning targets. The interface reports progress and permits the player to advance when that stage's conditions have been met.
+In this project, “knowledge-based” refers to structured cultural facts and journey data that the system can display and use. It is not a machine-learning model. Depending on the celebration, these records are stored in JSON files or JavaScript modules. The system uses the records to present stages, ritual explanations, named materials and constraints in the interface.
 
-**[Insert Figure 4.1 here: a simple architecture diagram showing the five steps above, with each celebration's knowledge records feeding its rules/FSM modules, then its Three.js scene and page UI.]**
+### 4.3.1 Gawia Poris Oran
 
-*Figure 4.1. Main data and interaction flow in the Adat Gawai Bidayuh system.*
+The Gawia Poris Oran knowledge model is stored in `simulation/knowledge/gawai-oran.json` and validated against its JSON Schema. It contains 20 ordered journey states, 15 storyboard-scene references, 26 item records, six required collection items and four food-preparation stations. A stage can identify its objective, required interaction targets and next stage. The separate target records supply names and explanations for items and interactable objects.
 
-## 4.3 Knowledge-Based Representation Across Four Celebrations
+The evaluation script checks that each stage reference resolves to a known target or next stage and that all 15 storyboard scenes are represented. It also confirms that the configured six-item collection passes its valid offering check and that a collection missing an item is rejected.
 
-In this project, the knowledge-based component means that cultural facts, stage explanations, materials and ritual outcomes are stored as explicit records that the interfaces and simulations can display. It is a content representation, not a machine-learning model. Each of the four celebrations has a defined source for its knowledge. Rule functions evaluate whether actions meet stated conditions, while each FSM controls the order in which the stages are presented.
-
-### 4.3.1 Gawia Poris Oran Knowledge Base
-
-The Gawia Poris Oran model contains 20 ordered journey states, from the start menu and introduction through Ngawah, preparation, offerings, performance, exchange, Poris, and completion. It also contains 15 storyboard scenes, 26 modeled item records, six required collection items, and four interactive food-preparation stations. Required targets connect a stage to the objects or actions that the player must inspect or complete.
-
-For example, the collection logic reads the six required identifiers from the knowledge file. The interface can display the corresponding item names and descriptions, while the state machine records which items have been collected. The JSON Schema and the reference checks help identify missing or misspelled stage, item, or target identifiers before those inconsistencies affect the journey.
-
-**[Insert Figure 4.2 here: a short code extract from `simulation/knowledge/gawai-oran.json` showing one stage with its `id`, `title`, `objective`, `requiredTargets`, and `next` fields. Use a text box and Courier New font.]**
+**[Insert Figure 4.2 here: a readable extract from `simulation/knowledge/gawai-oran.json` showing one stage's `id`, `title`, `objective`, `requiredTargets` and `next` fields.]**
 
 *Figure 4.2. Example of a Gawia Poris Oran stage represented as structured knowledge.*
 
-### 4.3.2 Gawia Papau Knowledge Representation
+### 4.3.2 Gawia Papau
 
-Gawia Papau stores its journey knowledge in `simulation/fsm/papau-journey.js` through `PAPAU_STAGES` and `PAPAU_OUTCOMES`. The ten stages describe preparation, the symbolic pig offering, procession roles, the Papau round between illustrative clearings, distribution of offerings, the Poris period and omen observation. Each stage names the location that the player needs to visit and supplies the explanatory text shown by the interface. The preparation stage also lists the ritual items, and the final stage records two possible outcomes: a bad omen is found, or no bad omen is found. This JavaScript representation provides the Papau simulation with its domain content without a separate Papau JSON file.
+Gawia Papau's journey information is represented by `PAPAU_STAGES` and `PAPAU_OUTCOMES` in `simulation/fsm/papau-journey.js`. The module defines ten stages and two selectable outcomes. Stage records include descriptive text and the location the player must visit. The final stage requires an outcome choice. This keeps Papau's journey data with its FSM module rather than in a separate Papau JSON knowledge file.
 
-**[Insert Figure 4.3 here: a short code extract from `simulation/fsm/papau-journey.js` showing one `PAPAU_STAGES` entry with its location and a `PAPAU_OUTCOMES` entry.]**
+**[Insert Figure 4.3 here: a short extract from `simulation/fsm/papau-journey.js` showing one stage with its location and the two `PAPAU_OUTCOMES` entries.]**
 
-*Figure 4.3. Gawia Papau stage and outcome knowledge represented in JavaScript.*
+*Figure 4.3. Gawia Papau journey stages and outcome records.*
 
-### 4.3.3 Gawai Panggah Knowledge Base
+### 4.3.3 Gawai Panggah
 
-The Gawai Panggah model contains ten ordered stages: arrival, preparation, Guna, procession, Panggah, Perih, Biya, Pak Biya, Nyaruok, and completion. It records 12 preparation materials, two music cues, four beliefs, four Dukun Pantang rules, and ten glossary terms. The model also supplies timing, readiness, movement, and village-restriction information used by the rule functions.
+The Gawai Panggah knowledge model is stored in `simulation/knowledge/gawai-panggah.json`. It contains ten stages, 12 ritual materials, two music cues, four traditional-belief records, four Dukun Pantang rules and ten glossary terms. The model records the readiness conditions, including the allowed months, five-year interval, absence of padi, and availability of qualified Dukun. The two music cues are stored separately from the 12 offering materials.
 
-The Baruk is represented as the Panggah ceremony location in the stage data. This connects the ritual sequence to the scene: the Panggah stage can present the player with the Baruk interior and its Sanggar, while the journey logic still controls when that stage begins and ends.
+The stage data identifies Panggah as the Baruk location. In the simulation, the player enters the Baruk for the Panggah stage and observes a non-graphic ceremony transition around the central Sanggar. The knowledge model supplies the stage text and targets; scene code supplies the walkable Baruk and its objects.
 
-**[Insert Figure 4.4 here: a short extract from `simulation/knowledge/gawai-panggah.json` showing the Panggah stage and a small selection of materials or restrictions.]**
+**[Insert Figure 4.4 here: an extract from `simulation/knowledge/gawai-panggah.json` showing the readiness data, Panggah stage and material or belief records.]**
 
-*Figure 4.4. Gawai Panggah stage and cultural data used by the simulation.*
+*Figure 4.4. Gawai Panggah timing, stage and cultural information records.*
 
-### 4.3.4 Gawai Mparing Sawa Knowledge Representation
+### 4.3.4 Gawai Mparing Sawa
 
-Gawai Mparing Sawa knowledge is represented across the Serian journey, interface and rule modules. `SERIAN_STAGES` in `simulation/fsm/serian-journey.js` defines ten ordered stages. The `CULTURE` records in `simulation/ui/serian/app.js` provide each stage's objective, explanation and action label. `simulation/rules/serian-rules.js` defines six household records, the eleven Sajen names and required quantities, the Julang and padi presence checks, and a ten-term glossary. Together these records let the interface show the ritual account, household checklist and terminology while retaining explicit source values for validation.
+Gawai Mparing Sawa information is represented across `SERIAN_STAGES` in `simulation/fsm/serian-journey.js`, the `CULTURE` records in `simulation/ui/serian/app.js`, and the offering and glossary records in `simulation/rules/serian-rules.js`. These modules describe ten journey stages, six editable household spaces, eleven Sajen records with required quantities and units, presence checks for the Julang and padi, and ten glossary terms.
 
-The simulation uses one representative household's complete Julang, padi and Sajen set to represent the six households. The interface explains this modeling choice to the player. The reported quantities are stored with their units in the offering records, allowing the checklist and validation logic to use the same values.
+The system requires unanimous agreement from all six household representatives. For the offering task, one household's complete Julang, padi and Sajen set represents all six households in the simulation. This is stated in the interface; it is a modelling choice for this experience rather than a claim that every household's real-world offerings are identical.
 
-**[Insert Figure 4.5 here: a short extract from `simulation/fsm/serian-journey.js` showing `SERIAN_STAGES`, and from `simulation/rules/serian-rules.js` showing a household and Sajen record.]**
+**[Insert Figure 4.5 here: a short extract from `simulation/fsm/serian-journey.js` showing the stage records, paired with a small extract from `simulation/rules/serian-rules.js` showing a Sajen quantity and unit.]**
 
-*Figure 4.5. Gawai Mparing Sawa stage, household and offering knowledge records.*
+*Figure 4.5. Gawai Mparing Sawa journey and offering knowledge records.*
 
-## 4.4 FSM and Rule-Based Validation Across Four Celebrations
+## 4.4 Finite State Machine (FSM)
 
-### 4.4.1 Finite State Machine (FSM)
+A finite state machine represents a process as a finite set of states and rules for moving between them. In this system, the active state represents the current ritual stage. A user action is checked against the current stage and its completion conditions. If the action is valid, the FSM updates the journey state; if it is invalid, the journey remains at the current state and the interface can show a reason.
 
-A finite state machine represents a process as a set of named states and controlled transitions between them. In this project, a state corresponds to the current ritual stage. An action such as `ADVANCE`, `VISIT`, or `INSPECT_ITEM` is evaluated against the current state. The state machine returns an updated state when the action is valid, or keeps the current state and returns a message when the action is invalid.
+The four journeys use different FSM implementations to match their requirements:
 
-For Gawia Poris Oran, `simulation/fsm/oran-fsm.js` creates the journey state, records interactions and progress, and handles transitions. A player cannot advance merely by clicking the next control: `transitionRitual` checks that the current stage is complete and that a next stage exists. Completion depends on the type of stage. It may require inspecting targets, collecting all required items, completing food steps, finishing the required dance rounds, completing an event, or recording all exchanges.
+- **Gawia Poris Oran:** `simulation/fsm/oran-fsm.js` uses the stages in the Oran knowledge model. A transition can depend on inspected targets, collection items, food-preparation steps, performance rounds, events or recorded exchanges.
+- **Gawia Papau:** `simulation/fsm/papau-journey.js` tracks a stage index, location visits and readiness. The user must visit the active stage's location before advancing and must select a defined outcome at the final stage.
+- **Gawai Panggah:** `simulation/fsm/padawan-journey.js` follows the ten Panggah stages. Transition conditions include inspecting all preparation materials, completing the procession and ceremony observations, completing four Perih days, and completing later Biya, Pak Biya and Nyaruok activities.
+- **Gawai Mparing Sawa:** `simulation/fsm/serian-journey.js` tracks ten stages, agreement votes, offering state, completed stages and Sanggar inspection. The journey blocks progression while household agreement is incomplete or objected, until offerings are verified, or until the Sanggar is inspected at its stage.
 
-For Gawai Panggah, `simulation/fsm/padawan-journey.js` uses the stage sequence supplied by the Panggah knowledge model. Its `canAdvance` logic checks stage-specific conditions. These include inspecting the preparation materials, completing the return procession, observing the Panggah ceremony, observing all four days of Perih with the required information, and completing Biya and Pak Biya before proceeding to Nyaruok. This prevents users from skipping required learning activities.
+The FSM gives each experience an explicit order and makes stage progress visible to the interface. It also provides a place to reject an out-of-order action rather than silently advancing the ritual sequence.
 
-Gawia Papau uses `createPapauJourney` in `simulation/fsm/papau-journey.js`. Its ten states are indexed by `stageIndex`; the current stage, visited location, readiness and final outcome determine which action is available. Gawai Mparing Sawa uses `createSerianJourney` and `transitionSerianJourney` in `simulation/fsm/serian-journey.js`. Its ten stages track the household votes, Julang contents, completed stages and whether the Sanggar has been inspected. These models keep the active ritual stage explicit for each of the four celebrations.
+**[Insert Figure 4.6 here: four compact code extracts, one from each journey module, showing a transition guard or completion condition. Use Courier New and keep each extract readable.]**
 
-The FSM is useful here because ritual activities have an order and stage-specific completion conditions. It also makes the current stage explicit, which allows the interface to show a stage title, objective, progress and feedback consistently.
+*Figure 4.6. Stage-transition conditions in the four ritual journeys.*
 
-**[Insert Figure 4.6 here: short code extracts from all four journey modules: Oran's `transitionRitual`, Panggah's `canAdvance`, Papau's `advance`/`chooseOutcome`, and Serian's `transitionSerianJourney`. Focus on one transition guard from each FSM.]**
+## 4.5 Rule-Based Validation
 
-*Figure 4.6. FSM transition guards across the four celebration journeys.*
+Rule-based validation applies explicit conditions to current data or a user action. It differs from the knowledge records: the knowledge records describe the ritual and its stages, while the rules determine whether an action satisfies a configured condition. These are deterministic software rules; they do not predict outcomes using machine learning.
 
-### 4.4.2 Rule-Based Validation
+### Gawia Poris Oran
 
-Rule-based logic applies explicit conditions to a situation and returns an allowed or blocked result. Unlike the knowledge base, which stores cultural facts and stage data, the rule functions decide what the system should do when a player supplies values or performs an action. These are deterministic application rules; they are not machine-learning predictions. The following four subsections describe the rules implemented for each celebration.
+`validateOfferingSet` in `simulation/rules/oran-rules.js` checks selected item identifiers against the configured required set. It can report unknown, incorrect or missing items. Other Oran constraints represent the non-graphic offering treatment, the four dance rounds and the four-day Poris restriction. The evaluation script directly checks the valid six-item set and a missing-item case; it does not report separate automated cases for every offering error category.
 
-#### 4.4.2.1 Gawia Poris Oran Rules
+### Gawia Papau
 
-`validateOfferingSet` compares selected identifiers with the six required item identifiers and distinguishes unknown, incorrect, and missing items. The set is accepted when all required items are present and no extra or invalid items are selected. Other constraints avoid a graphic representation of the offering, require four complete dance rounds, and represent the four-day Poris restriction. The interface and journey logic use these checks to prevent progression until the configured conditions are met.
+Papau's journey logic requires the player to visit the location for the active stage. It prevents an unknown outcome and requires one of the two configured outcomes at the closing stage. These guards connect stage order, location and outcome selection. The current automated evaluation script does not include a Papau journey result.
 
-#### 4.4.2.2 Gawia Papau Rules
+### Gawai Panggah
 
-`createPapauJourney` applies a location gate at every stage: the player must visit the location named by the active stage before advancing. At the closing stage, ordinary advancement is disabled and the player must choose one of the two defined omen outcomes. The journey rejects unknown outcomes and actions that do not match the current stage. The Papau rules therefore connect stage order, location and outcome selection.
+`validatePanggahReadiness` in `simulation/rules/padawan-rules.js` checks the allowed month, whether padi is absent, the interval since the previous ceremony and whether a qualified Dukun is available. It returns check results and reasons. Movement rules constrain the procession and Perih areas, then permit movement again at Biya. Additional functions represent Dukun Pantang and visitor, village, household and river restrictions during Perih.
 
-#### 4.4.2.3 Gawai Panggah Rules
+The evaluation script confirms that one valid readiness case is accepted and four invalid cases—wrong month, padi present, too-short interval and no qualified Dukun—are blocked. It also checks selected movement and Pantang restrictions and the lifting of Perih restrictions at Biya.
 
-Before Gawai Panggah begins, `validatePanggahReadiness` checks the allowed month, whether padi is still present, the interval since the previous ceremony, and whether qualified Dukun are available. The result reports each check and its failure reason so the interface can explain what needs correction. During the journey, movement and Dukun Pantang rules constrain selected actions. For example, the system restricts movement through the procession area and limits residential movement during Perih; the restriction changes at the appropriate later stage according to the village-rule data.
+**[Insert Figure 4.7 here: the four readiness checks and returned result from `simulation/rules/padawan-rules.js`. Show one accepted and one blocked example if space permits.]**
 
-**[Insert Figure 4.7 here: the readiness-check array in `simulation/rules/padawan-rules.js` and the result object returned by `validatePanggahReadiness`. Keep the extract short enough to read.]**
+*Figure 4.7. Gawai Panggah readiness validation and user-facing reasons.*
 
-*Figure 4.7. Rule-based readiness checks for beginning Gawai Panggah.*
+### Gawai Mparing Sawa
 
-#### 4.4.2.4 Gawai Mparing Sawa Rules
+`agreementStatusFor` and `recordAgreementVote` in `simulation/rules/serian-rules.js` require an answer from each of the six modeled household representatives. Agreement is reached only if every vote is “agree”; one objection prevents the ceremony from proceeding. `validateJulang` checks for the Julang and padi and compares each Sajen amount with its configured quantity. The journey permits offering edits only in preparation, requires verification before continuing, and requires Sanggar inspection at the appropriate stage. The current automated evaluation script does not include a Mparing Sawa rule-evaluation result.
 
-Rules in `simulation/rules/serian-rules.js` require all six household representatives to agree before the ceremony can proceed; one objection blocks it. Julang validation checks that the Julang and padi are present and that Sajen quantities match their configured values. The journey permits offering edits only during preparation, requires the offerings to be verified before the ritual advances, and requires Sanggar inspection at its stage. The validator reports which household offerings are complete or incomplete, providing a correction path instead of silently accepting an incomplete set.
+**[Insert Figure 4.8 here: `agreementStatusFor` and a small part of `validateJulang` in `simulation/rules/serian-rules.js`, showing unanimity and exact-quantity checks.]**
 
-**[Insert Figure 4.8 here: the `advance` and `chooseOutcome` functions in `simulation/fsm/papau-journey.js`, showing the location gate and required outcome choice.]**
+*Figure 4.8. Household agreement and offering checks in Gawai Mparing Sawa.*
 
-*Figure 4.8. Gawia Papau location and outcome transition rules.*
+**[Insert Figure 4.9 here: `validateOfferingSet` in `simulation/rules/oran-rules.js`, showing required, missing and unknown item handling.]**
 
-**[Insert Figure 4.9 here: `agreementStatusFor` and `validateJulang` or `validateOfferings` in `simulation/rules/serian-rules.js`. Show unanimous agreement and the configured required quantities.]**
+*Figure 4.9. Rule-based offering validation in Gawia Poris Oran.*
 
-*Figure 4.9. Household agreement and offering validation rules for Gawai Mparing Sawa.*
+**[Insert Figure 4.10 here: the location guard and final outcome guard in `simulation/fsm/papau-journey.js`.]**
 
-**[Insert Figure 4.10 here: `validateOfferingSet` in `simulation/rules/oran-rules.js`, showing the missing, incorrect and unknown item checks.]**
+*Figure 4.10. Location and outcome conditions in the Gawia Papau journey.*
 
-*Figure 4.10. Rule-based validation of the Gawia Poris Oran offering set.*
+## 4.6 Three-Dimensional Modelling with Three.js
 
-## 4.5 Three-Dimensional Modelling with Three.js
+Three.js renders the simulation environments in the browser. Each scene module sets up a scene, a perspective camera, lighting, materials, objects and a render loop. The asset manager loads local GLB or glTF assets; other models and repeated objects are created or positioned in code. The scenes combine those models with player movement, camera direction and proximity-based interactions so that approaching a labelled object can reveal its name or cultural explanation.
 
-### 4.5.1 Scene Construction and Rendering
+The four scene modules provide different settings:
 
-Three.js provides the browser-based rendering used by the simulations. Scene modules create a `WebGLRenderer`, a perspective camera, lighting, materials, objects and an animation loop. The asset manager loads GLB or glTF models, while material modules apply texture maps and environment lighting. The scenes use instanced meshes for repeated objects such as plants or bamboo poles, reducing the number of separate draw objects needed for repeated geometry.
-
-The scenes combine imported assets and objects constructed in code. Surface appearance is produced using material maps such as diffuse, normal and roughness maps, with high-dynamic-range environment lighting where configured. User movement, camera direction and nearby-object detection connect the 3D scene to the simulation interface. When the player approaches an interactable target, the interface can display its name, explanation and current objective status.
-
-**[Insert Figure 4.11 here: a code extract from a scene module showing renderer and camera setup, or from `simulation/assets/game-asset-manager.js` showing GLB loading. If space permits, include one code segment for rendering and one for asset loading.]**
-
-*Figure 4.11. Three.js renderer and asset-loading implementation.*
-
-### 4.5.2 Three.js Scenes for the Four Celebrations
-
-Each celebration has a separate Three.js scene module that connects its knowledge identifiers to positioned objects, locations and interactions. The scenes share the asset manager, PBR material setup, lighting and first-person controls, while presenting different ritual environments.
-
-| Celebration | Scene modelling and interaction |
+| Celebration | Three-dimensional environment represented in the system |
 |---|---|
-| Gawia Poris Oran | `simulation/scene/oran-scene.js` builds a village clearing with several houses, a Bori Oran, offering structures, preparation stations and collection items. Scene targets use identifiers from the Oran knowledge model, and character models animate selected ritual events. |
-| Gawia Papau | `simulation/scene/papau-scene.js` combines a modeled Gawia hut, forested terrain, two cleared farming areas, offering artifacts, carriers and a Pakuob barrier. The procession is represented as a shortened route between clearings, and the barrier changes according to the journey state. |
-| Gawai Panggah | `simulation/scene/padawan-scene.js` places the Baruk within the longhouse courtyard. The player can move up the entrance and enter a raised interior containing the central Sanggar. Collision boundaries support movement around the exterior and inside the structure. |
-| Gawai Mparing Sawa | `simulation/scene/serian-scene.js` and `simulation/scene/serian-longhouse.js` construct a detailed longhouse with household areas, Julang and Sajen models, a central Sanggar, performers and scripted procession and offering events. The scene uses the stage state to arrange and reveal the corresponding offerings. |
+| Gawia Poris Oran | The Bau scene includes a village clearing, houses, Bori Oran, offering structures, food-preparation stations, collection objects and selected character animations. |
+| Gawia Papau | The Papau scene includes a Gawia hut, forested terrain, two illustrative clearings, offering objects, procession characters and a Pakuob barrier linked to journey progress. |
+| Gawai Panggah | The Padawan scene places a larger Baruk at a defined point in the longhouse courtyard. The player can enter a raised interior with a floor, walls, roof, lighting and collision boundaries. |
+| Gawai Mparing Sawa | The Serian scene models longhouse and household areas, a Tanju Gawai, Julang and Sajen objects, performers, a Sanggar and procession activity. |
 
-The models are made from imported GLB/glTF assets and geometry built in code. PBR materials, texture maps, environment lighting, shadows and animation provide consistent visual treatment across the four scenes. Nearby-target detection connects each scene object to the cultural explanation or objective shown in the interface.
+The Gawai Panggah Baruk interior includes a procedural Sanggar placed at its centre. The model uses a bamboo frame, hanging greenery, yellow cloth and woven-basket details based on the reference image supplied for the project. The player can enter the Baruk during the Panggah stage and encounter the Sanggar there. `createRitualSanggar` in `simulation/objects/sanggar-model.js` constructs the model, while the Padawan scene creates the interior and places its interactable objects.
 
-### 4.5.3 Baruk Interior and Sanggar
+**[Insert Figure 4.11 here: a code extract from a scene module showing Three.js scene, renderer, camera or asset setup.]**
 
-The Gawai Panggah scene places a larger Baruk model at a defined location in the longhouse courtyard environment, based on the supplied longhouse environment reference. The exterior uses the supplied Baruk model. When the player enters through the doorway, the scene presents an interior shell with a raised floor, walls, roof, lighting and collision boundaries. The player movement code uses the Baruk floor height and entrance ramp so that the player can move from the courtyard into the raised structure.
+*Figure 4.11. Three.js scene initialization and asset integration.*
 
-A redesigned procedural Sanggar is placed at the centre of the interior and identified as an interactable ritual object. The model uses a tall bamboo frame, radiating hanging greenery, yellow cloth panels, woven baskets and padi details based on the supplied Sanggar reference image. Its position and label are created in `createBarukInterior` in `simulation/scene/padawan-scene.js`; the shared model is built by `createRitualSanggar` in `simulation/objects/sanggar-model.js`. The interior becomes visible as the player enters, allowing the Panggah ritual learning stage to take place inside the Baruk rather than at an unrelated exterior point. Collision boundaries prevent the player from walking through the structure walls or the Sanggar platform.
+**[Insert Figure 4.12 here: `createBarukInterior` or the Baruk placement code in `simulation/scene/padawan-scene.js`, together with a browser capture of the Baruk interior and central Sanggar.]**
 
-**[Insert Figure 4.12 here: a short extract from `simulation/scene/padawan-scene.js` showing Sanggar loading/placement and the Baruk interior setup. Pair this with a browser screenshot of the Baruk interior.]**
+*Figure 4.12. Walkable Baruk interior with the Sanggar at its centre.*
 
-*Figure 4.12. Sanggar placement in the walkable Baruk interior.*
+## 4.7 User Interfaces and Functional Results
 
-## 4.6 User Interfaces and Simulation Results
+Present interface screenshots in the order a user encounters them. Introduce each figure in the text, give it a caption and explain what it allows the user to do. The redesigned non-simulation pages use a consistent dark, red and gold Bidayuh-inspired colour palette, left-aligned page structure, clear page navigation, and card-based information sections. The simulation pages are separate interactive experiences and are not included in this visual redesign.
 
-The interfaces should be presented in user-flow order. Each figure should be introduced in the text, have a caption, and be followed by an explanation of what the user can do and what result the screen communicates.
+### 4.7.1 Landing and Place Selection
 
-### 4.6.1 Landing and Place Selection
+The landing page introduces the experience and identifies Majlis Adat Istiadat Sarawak as the main cultural data resource. Its footer also credits UiTM Cawangan Sarawak, Kota Samarahan 2. The place-selection page lets a user choose Bau, Padawan or Serian, read a guide, and sign in with a player name before continuing. The place cards distinguish the available experiences and keep the reading-guide links separate from simulation entry.
 
-The landing page introduces the project, identifies Majlis Adat Istiadat Sarawak as its main cultural data resource, and provides an entry point to the place-selection page. The home page lets a user select a place and enter a username that is shared across the simulations in the browser. The selection screen routes the user to the available Bau, Padawan or Serian experience. Simulation entry screens omit the former floating location-summary panel; the launch interface stays focused on starting the simulation, while the detailed cultural context and source credits are available on the information pages.
+**[Insert Figure 4.13: redesigned landing page, showing the project title, introduction and start action.]**
 
-**[Insert Figure 4.13: landing page.]**
+*Figure 4.13. Landing page for the Adat Gawai Bidayuh system.*
 
-*Figure 4.13. Project landing page introducing the Adat Gawai Bidayuh experience.*
+**[Insert Figure 4.14: redesigned place-selection page, showing the three locations, guide links, login control and resource footer.]**
 
-**[Insert Figure 4.14: place selection and player login.]**
+*Figure 4.14. Place selection and player entry before a simulation.*
 
-*Figure 4.14. Place selection and username entry before starting a simulation.*
+### 4.7.2 Bau and Gawia Information Pages
 
-### 4.6.2 Bau Information Page and Standalone Ritual Guides
+The Bau page uses tabs for the overview, origins and Gawia sections. It presents the field-interview information and offers access to Gawia Poris Oran and Gawia Papau learning content. The Oran and Papau information pages provide topic navigation for the overview, ceremony sequence, materials or food, and cultural terms. These pages are reading-oriented pages with in-page navigation; they are not the non-scrolling page-by-page format used for Padawan and Serian.
 
-The Bau page presents the interview and local background, then provides links to the Gawia Poris Oran and Gawia Papau information pages and simulations. The place-selection page also offers standalone reading guides for Gawai Panggah and Gawai Mparing Sawa, so users can learn by reading without entering a simulation. The guides use separate, non-scrollable pages for the overview, sources, ritual sequence, and materials or offerings. All ten stages of each sequence appear together on its ritual page, and the complete materials or offerings list appears together on its own page. Previous/next controls and section links let the reader move between pages.
+**[Insert Figure 4.15: Bau page showing its navigation tabs and field-interview section.]**
 
-The Mparing Sawa guide identifies Majlis Adat Istiadat Sarawak as the project's main cultural data resource, includes the supplied Majlis Adat Istiadat Sarawak image, and credits Madam Marteena Joe and Dr Chali Ungang for sharing ritual knowledge. The Padawan guide credits Mr Joda, Ketua Kaum for Kampung Annah Rais, and Mr Abraham Bowi, son of the late Charles Bowi anak Mayot, author of *The Cultures and Traditions of Biannah*. Attribution is presented separately from the ritual account so readers can see where the information came from.
+*Figure 4.15. Bau information page with overview, origins and Gawia sections.*
 
-**[Insert Figure 4.15: Bau page, showing the navigation tabs and interview information.]**
+**[Insert Figure 4.16 as a two-panel figure: (A) Gawia Poris Oran information page and (B) Gawia Papau information page. Include their topic navigation and source attribution where displayed.]**
 
-*Figure 4.15. Bau information page and its topic navigation.*
+*Figure 4.16. Reading pages for the two Bau Gawia celebrations.*
 
-**[Insert Figure 4.16 as a four-panel figure: (A) guide overview, (B) source-credit page, (C) full ritual-sequence page, and (D) full materials/offering page. Use the Mparing Sawa source page to show the supplied Majlis Adat Istiadat Sarawak photograph. Capture each whole page at a normal desktop viewport to demonstrate that each section is presented without scrolling.]**
+### 4.7.3 Page-by-Page Reading Guides
 
-*Figure 4.16. Paginated ritual reading guide with separate source, sequence and materials pages.*
+The Padawan Gawai Panggah guide and Serian Gawai Mparing Sawa guide provide an alternative for users who prefer reading to playing. Each guide has four separate screens: overview, knowledge sources, full ritual sequence, and materials or offerings. The complete ritual sequence appears on one page, and the materials or offerings list appears on one page. Previous and next controls move between screens without turning the guide into one long scrolling article.
 
-### 4.6.3 Gawia Poris Oran Simulation
+The Padawan source page credits Mr Joda, Ketua Kaum for Kampung Annah Rais, and Mr Abraham Bowi, son of the late Charles Bowi anak Mayot, writer of *The Cultures and Traditions of Biannah*. The Serian source page identifies Majlis Adat Istiadat Sarawak as the main cultural data resource, includes the supplied Majlis Adat Istiadat Sarawak photograph, and credits Madam Marteena Joe and Dr Chali Ungang for sharing ritual knowledge.
 
-The Oran simulation presents its journey through staged objectives, object inspection, item collection, food preparation and ritual events. The current stage and completion requirements are communicated through the interface. A player must complete the active objective before the FSM advances to the next stage. The simulation contains 20 FSM states, of which 15 are storyboard scenes, and the evaluation checks 34 required-target references across those stages.
+**[Insert Figure 4.17 as a four-panel figure: (A) Padawan overview, (B) Padawan source page, (C) complete Panggah sequence, and (D) complete materials list.]**
 
-**[Insert Figure 4.17: Oran simulation start or opening stage.]**
+*Figure 4.17. Page-by-page Gawai Panggah reading guide.*
 
-*Figure 4.17. Gawia Poris Oran simulation entry screen and initial objective.*
+**[Insert Figure 4.18 as a four-panel figure: (A) Serian overview, (B) Serian source page with the Majlis Adat Istiadat Sarawak photograph, (C) complete Mparing Sawa sequence, and (D) complete offering list.]**
 
-**[Insert Figure 4.18: Oran interaction or required-item checklist.]**
+*Figure 4.18. Page-by-page Gawai Mparing Sawa reading guide.*
 
-*Figure 4.18. Object inspection and progress feedback during the Oran journey.*
+### 4.7.4 Simulation Interfaces
 
-### 4.6.4 Gawia Papau Simulation
+The four simulations present their journey stages through a stage title, an objective, contextual explanations and relevant interaction controls. The interfaces are linked to their corresponding knowledge, rules and FSMs. The screenshots below should show representative interactions and visible outcomes rather than duplicate every stage.
 
-The Papau simulation presents a separate post-clearing ceremony journey. Its stages, object interactions, procession and ceremony outcomes are implemented separately from Gawia Poris Oran. The distinction is also visible in the Bau information page and in the separate Papau simulation entry point.
+**[Insert Figure 4.19: Oran opening screen or stage objective.]**
 
-**[Insert Figure 4.19: Papau simulation menu or active stage.]**
+*Figure 4.19. Gawia Poris Oran simulation entry and initial objective.*
 
-*Figure 4.19. Gawia Papau interface showing its separate ceremony sequence.*
+**[Insert Figure 4.20: Oran item collection, food-preparation interaction or progress feedback.]**
 
-### 4.6.5 Gawai Panggah Simulation
+*Figure 4.20. Example of staged interaction and progress feedback in the Oran journey.*
 
-The Panggah simulation begins with a readiness screen, then proceeds through preparation, travel, procession, Panggah, Perih, Biya, Pak Biya and Nyaruok. The stage panel explains the current objective, and proximity interactions let the player inspect materials and locations. During the Panggah stage, the player can enter the Baruk and encounter the redesigned Sanggar inside. The system also communicates movement restrictions during the relevant stages.
+**[Insert Figure 4.21: Papau stage with a named destination or the final outcome selection.]**
 
-**[Insert Figure 4.20: Panggah readiness screen showing the four checks.]**
+*Figure 4.21. Location-based progression or outcome selection in Gawia Papau.*
 
-*Figure 4.20. Readiness conditions presented before the Gawai Panggah journey begins.*
+**[Insert Figure 4.22: Panggah readiness screen showing the configured checks.]**
 
-**[Insert Figure 4.21: courtyard view showing the longhouse and the larger Baruk at its defined location.]**
+*Figure 4.22. Readiness information before the Gawai Panggah journey begins.*
 
-*Figure 4.21. Longhouse courtyard and Baruk placement in the Padawan scene.*
+**[Insert Figure 4.23: Padawan longhouse courtyard and the Baruk at its designated position.]**
 
-**[Insert Figure 4.22: first-person view inside the Baruk with the central Sanggar visible and labelled.]**
+*Figure 4.23. Baruk placement in the Padawan longhouse courtyard scene.*
 
-*Figure 4.22. Walkable Baruk interior with the Sanggar at its centre.*
+**[Insert Figure 4.24: first-person view inside the Baruk with the central Sanggar visible.]**
 
-### 4.6.6 Mparing Sawa Simulation
+*Figure 4.24. Enterable Baruk interior and central Sanggar during the Panggah stage.*
 
-The Serian simulation presents a separate journey with household agreement, household offerings, ritual events and stage-specific progression. The standalone guide provides longer cultural explanations for users who prefer to read. During the journey, the interface includes a stage objective, offering and inventory panels, cultural information and movement controls. The Sajen checklist displays the configured required quantities and units from the offering data. It is included as a separate place-based experience rather than being merged into the Bau or Padawan journeys.
+**[Insert Figure 4.25 as a two-panel figure: (A) Serian household agreement and (B) the Sajen checklist showing configured quantities and units.]**
 
-**[Insert Figure 4.23 as a two-panel figure: (A) Serian household-agreement screen and (B) Sajen checklist showing required quantities and units.]**
+*Figure 4.25. Household agreement and representative offering checklist in Mparing Sawa.*
 
-*Figure 4.23. Mparing Sawa household agreement and configured offering requirements.*
+## 4.8 Automated Evaluation Results
 
-## 4.7 Evaluation Results
+The project evaluation script (`node simulation/evaluation/evaluate.js`, also exposed by `npm run evaluate`) completed with a `PASS` result during preparation of this report. It performs JSON Schema and logic-integrity checks for Gawia Poris Oran and Gawai Panggah. It does not provide equivalent automated journey results for Gawia Papau or Gawai Mparing Sawa, and it is not a participant usability study or cultural-expert review.
 
-The existing project evaluation command, `npm run evaluate`, completed successfully during preparation of this draft. It performs schema checks and scripted logic-integrity checks for the Oran and Panggah models; it does not validate the Papau or Mparing Sawa journeys and is not a participant usability study. Table 4.2 summarizes its reported output.
-
-*Table 4.2. Results from the project's automated evaluation command.*
+**Table 4.1. Output from the project's automated evaluation script.**
 
 | Evaluation measure | Result |
 |---|---:|
-| Automated checks and JSON Schema validation | Pass |
-| Gawia Poris Oran FSM states | 20 |
-| Gawia Poris Oran storyboard scenes | 15 |
-| Gawia Poris Oran modeled item records | 26 |
-| Required Oran collection items | 6 |
-| Interactive Oran food stations | 4 |
-| Oran stage-target references checked | 34 |
-| Gawai Panggah journey stages | 10 |
-| Panggah materials / music cues / beliefs / Dukun Pantang rules / glossary terms | 12 / 2 / 4 / 4 / 10 |
-| Panggah scripted journey | Reached completion |
-| Offering validation benchmark | 10,000 calls; average 0.000455 ms per call in this run |
-| Cultural expert validation | Pending |
+| Automated checks | PASS |
+| Oran and Panggah JSON Schema validation | PASS |
+| Gawia Poris Oran FSM states / storyboard scenes | 20 / 15 |
+| Oran modeled item records / required collection items / food stations | 26 / 6 / 4 |
+| Oran stage-target references checked | 34; all references valid |
+| Gawai Panggah stages and reference integrity | 10 stages; PASS |
+| Panggah materials / music cues / beliefs / Pantang rules / glossary | 12 / 2 / 4 / 4 / 10 |
+| Panggah readiness cases | One valid case accepted; four invalid cases blocked |
+| Scripted Panggah journey | Reached `complete` |
+| `validateOfferingSet` benchmark | 10,000 calls; 5.769 ms total; 0.000577 ms average in this run |
+| Review by Bidayuh cultural knowledge holders | Pending |
 
-The checks confirmed that the Oran knowledge model's stage links and required-target identifiers were valid and that the required six-item collection passed its valid case while a missing-item case was rejected. The scripted Panggah journey also reached the completion stage after applying readiness, preparation, procession, Panggah, Perih, Biya, Pak Biya and Nyaruok actions in order. These automated checks provide evidence for those two implementations only. Papau and Mparing Sawa are described from their implementation; the reported command does not provide equivalent automated coverage for them. The benchmark measures only the `validateOfferingSet` function in Node.js; it does not measure browser frame rate, download time, or overall user experience.
+The Oran checks confirmed that the configured stage targets and next-stage references resolve and that the scripted valid and missing-item collection cases produce the expected result. For Panggah, the evaluation checked stage references, separation of the two music cues from the 12 materials, readiness conditions, selected movement and Pantang rules, Perih restrictions and a scripted journey through Nyaruok to completion.
 
-The production build also completed. Vite reported a Three.js vendor chunk of approximately 590 kB before gzip and 151 kB after gzip. This is a build-size observation rather than an evaluation of rendering quality or device performance.
+The benchmark measures only `validateOfferingSet` in the Node.js evaluation process. The measured time can vary by machine and run; it is not a browser response-time, rendering, loading-speed or usability result. The automated evaluation does not report equivalent Papau or Mparing Sawa journey checks. The project also has no reported participant evaluation or completed cultural-expert validation at this stage.
 
-**[Optional Figure 4.24: a cropped terminal result showing the PASS fields from `npm run evaluate`. Prefer the summary table above for the full results; do not paste the entire JSON output as an image.]**
+The production build completed successfully. Vite reported the Three.js vendor chunk at 590.35 kB minified and 150.85 kB after gzip, and emitted a chunk-size warning because the minified chunk exceeds 500 kB. This is a bundle-size result, not a measurement of browser download time or rendering performance.
 
-## 4.8 Discussion
+**[Optional Figure 4.26: a cropped terminal capture of the evaluation summary. Include only the PASS status, structural counts and journey completion; do not paste the full JSON output.]**
 
-The results show that all four celebrations use three complementary approaches. Their knowledge records store stage descriptions, ritual terms, materials, targets and outcomes in forms suited to each celebration. Rule-based functions evaluate conditions and provide reasons or correction feedback when an action is blocked. Each finite state machine controls progress through the ordered journey. This separation makes the stages and conditions explicit and easier to review than embedding all ritual facts directly in page event handlers.
+## 4.9 Discussion
 
-The standalone guides provide a reading path for users who do not want to play. Separating overview, source information, the complete sequence, and the complete materials or offerings into page-sized sections keeps each part available without requiring users to scroll through a long article. The simulation entry screens focus on beginning the experience, while the detailed explanations remain available in the guides.
+The implementation combines knowledge records, explicit rules, FSM progression and three-dimensional scenes across four celebrations. This structure allows the interface to explain the active stage while the journey logic checks whether the conditions to proceed have been met. The automated results support internal consistency for the Oran and Panggah models, including successful completion of the scripted Panggah journey. They do not establish the same level of evaluated reliability for Papau or Mparing Sawa, because those journeys are not covered by the reported evaluation script.
 
-The four Three.js scenes add spatial context to the staged learning flow: Oran models the village, offering structures and preparation stations; Papau models the Gawia hut, forest clearings and Poris barrier; Padawan models the longhouse courtyard and walkable Baruk interior; and Serian models household areas, offerings, the Sanggar and procession events. In Gawai Panggah, the player can enter the Baruk and inspect its central Sanggar, redesigned with a bamboo frame, hanging greenery, yellow cloth, baskets and padi details. Rendered assets, collision checks and nearby-target detection make each scene interactive. The build result indicates that Three.js contributes a large vendor chunk, so the final deployment should be evaluated on target devices for initial loading and rendering performance.
+The reading guides complement the simulations by presenting ritual explanations, source information, sequence and materials to users who do not want to play. The separate Padawan and Serian pages keep those topics distinct and make the sequence and materials available as complete sections. The updated non-simulation pages also use a consistent red, gold and dark palette with clearer navigation and information cards. These are implementation outcomes; their usability still needs user feedback.
 
-The automated results demonstrate internal consistency and successful completion of scripted journeys. They do not establish that users understand every ritual, that the 3D scenes are culturally accurate, or that the interface is easy to use. The evaluation output explicitly marks cultural expert validation as pending. Therefore, claims about cultural accuracy or learning effectiveness should wait until feedback is collected from Bidayuh knowledge holders and representative users.
+The Three.js scenes give the four journeys a spatial setting: Oran uses a village and preparation area, Papau uses a Gawia hut and illustrative clearings, Panggah places an enterable Baruk and Sanggar in the longhouse environment, and Mparing Sawa uses longhouse spaces and offering objects. The Baruk interior and Sanggar help place the Panggah ceremony stage inside its specified location. Scene detail should be reviewed by cultural knowledge holders because a visual model can imply detail that is not present in the source account.
 
-To connect the findings with prior work as required by the report guidance, compare the system with relevant digital-heritage or serious-game studies already reviewed in Chapter 2. State whether those studies also use staged interaction, rule-driven feedback, or 3D cultural environments, and explain how the present system is similar or different. **[Add the relevant Chapter 2 citation(s) and comparison here; do not claim agreement or improvement without evidence.]**
+Mortara et al. (2014) review the use of serious games for cultural-heritage learning and discuss the importance of an appropriate game environment and interaction approach. The present system shares that design concern by connecting ritual stages to place-based scenes, object interactions and explanatory text. The comparison is conceptual only: this project has not measured whether the scenes improve learning or retention, so no learning-effectiveness claim can be made from the current evaluation results.
 
-## 4.9 Chapter Summary
+The three reporting areas should be aligned with the approved Chapter 1 objectives. For an objective concerning cultural knowledge representation, the results are the four sets of stage, material, glossary and rule data described in Sections 4.3 and 4.5. For an objective concerning system development, the results are the linked reading pages, FSM-controlled journeys and Three.js scenes in Sections 4.4, 4.6 and 4.7. For an objective concerning evaluation, the evidence is the automated Oran and Panggah checks in Section 4.8; the evidence does not yet include usability testing or cultural-expert validation. Replace these descriptions with the exact objective wording used in Chapter 1 if it differs.
 
-This chapter presented knowledge representation, FSM progression, rule-based validation and Three.js modelling across Gawia Poris Oran, Gawia Papau, Gawai Panggah and Gawai Mparing Sawa. The automated evaluation reported schema and logic-integrity passes for Oran and Panggah, and the scripted Panggah journey reached completion; the command does not provide equivalent automated evaluation for Papau and Mparing Sawa. The interface results include non-scrolling reading guides for users who prefer to read and a walkable Baruk interior with a redesigned central Sanggar. Participant feedback and cultural expert review remain necessary before drawing conclusions about usability, learning outcomes or cultural validation.
+The main limitations are the uneven automated coverage across the four journeys, the absence of user evaluation, and cultural-expert review that remains pending. The benchmark is limited to one validation function in Node.js. Future evaluation should include Papau and Mparing Sawa logic checks, task-based usability sessions, performance measurements on target devices, and review by Bidayuh knowledge holders. Conclusions about educational value or cultural accuracy should be limited to evidence collected through those activities.
+
+## 4.10 Chapter Summary
+
+This chapter described the system's knowledge-based representation, FSMs, rule-based validation, Three.js environments and user interfaces for Gawia Poris Oran, Gawia Papau, Gawai Panggah and Gawai Mparing Sawa. It documented the reading pages for users who prefer not to play and the enterable Baruk interior with its central Sanggar. The automated evaluation passed its Oran and Panggah schema and logic checks, and the scripted Panggah journey reached completion. The current results do not provide equivalent automated coverage for Papau and Mparing Sawa, participant usability findings, or completed cultural-expert validation.
 
 ## Screenshot and Code Capture Checklist
 
-Use screenshots of the running pages for interface results. For code, follow the supplied guidance: crop each important segment, paste it into a report text box using Courier New, include the source file in the caption, and explain what the segment demonstrates. Avoid screenshots that include unrelated editor panels or unreadably small code.
+For interface results, capture the running system at a readable desktop size and arrange screenshots in user-flow order. For coding results, follow the supplied CSP650 guidance: crop the important lines, place them in a text box using Courier New, identify the source file in the caption, and explain what the excerpt demonstrates. Keep explanatory text focused on the result instead of repeating every value already visible in a figure or table.
 
-| Capture | Source or screen | What to show and explain |
+| Figure | Capture | What to explain |
 |---|---|---|
-| Figure 4.1 | Architecture diagram | Flow from JSON knowledge to rules/FSM, scene interaction and UI feedback. |
-| Figure 4.2 | `simulation/knowledge/gawai-oran.json` | One Oran stage, its objective, required targets and next stage. Explain the data-driven sequence. |
-| Figure 4.3 | `simulation/fsm/papau-journey.js`, `PAPAU_STAGES` and `PAPAU_OUTCOMES` | Show one stage's location and one modeled outcome. Explain the JavaScript knowledge records. |
-| Figure 4.4 | `simulation/knowledge/gawai-panggah.json` | Panggah stage and a small sample of preparation or restrictions. Explain stored knowledge separately from executable rules. |
-| Figure 4.5 | `simulation/fsm/serian-journey.js`, `SERIAN_STAGES`, and `simulation/rules/serian-rules.js` | Show one journey stage, a household record and one Sajen quantity. Explain how these records provide stage and offering knowledge. |
-| Figure 4.6 | `simulation/fsm/oran-fsm.js`, `simulation/fsm/padawan-journey.js`, `simulation/fsm/papau-journey.js` and `simulation/fsm/serian-journey.js` | Show one transition guard from each FSM. Explain how each celebration prevents invalid progression. |
-| Figure 4.7 | `simulation/rules/padawan-rules.js`, `validatePanggahReadiness` | The four readiness checks and returned reasons. Explain pass and fail feedback. |
-| Figure 4.8 | `simulation/fsm/papau-journey.js`, `advance` and `chooseOutcome` | Show the location guard and required omen outcome. Explain that location and outcome govern Papau progression. |
-| Figure 4.9 | `simulation/rules/serian-rules.js`, `agreementStatusFor` and `validateJulang` or `validateOfferings` | Show unanimity and the configured Sajen quantity checks. Explain the household agreement and offering requirements. |
-| Figure 4.10 | `simulation/rules/oran-rules.js`, `validateOfferingSet` | Unknown, incorrect and missing item handling. Explain how the required set is accepted. |
-| Figure 4.11 | Any scene module and `simulation/assets/game-asset-manager.js` | Camera, WebGL renderer, lights/materials and GLB loading. Explain scene setup and rendering. |
-| Figure 4.12 | `simulation/scene/padawan-scene.js`, `createBarukInterior` | Baruk interior and Sanggar positioning/label. Explain entry, interior rendering and collision boundaries. |
-| Figures 4.13–4.23 | Running application pages | Capture the landing page, place selector with guide links, Bau page, the four distinct reading-guide pages as panels in Figure 4.16 (overview, sources, full sequence, full materials/offerings), each celebration's simulation opening or representative activity, and the Baruk interior in the sequence listed in Section 4.6. |
-| Figure 4.24 | Terminal output from `npm run evaluate` | Show only the evaluation summary. Explain that these are scripted checks for Oran and Panggah, not participant testing or coverage of all four journeys. |
+| 4.1 | Architecture diagram | Relationship between cultural records, validation rules, FSM progression, scene interactions and interface feedback. Label it as the system design/architecture, not as an evaluation result. |
+| 4.2 | `simulation/knowledge/gawai-oran.json` | How one stage identifies its objective, required targets and next stage. |
+| 4.3 | `simulation/fsm/papau-journey.js` | How Papau stores stage locations and the two final outcomes in its journey module. |
+| 4.4 | `simulation/knowledge/gawai-panggah.json` | How readiness, stage, material and belief data are represented; distinguish the two music cues from the offering materials. |
+| 4.5 | `simulation/fsm/serian-journey.js` and `simulation/rules/serian-rules.js` | How the ten stages relate to Sajen requirements and units. |
+| 4.6 | One transition guard from each of the four FSM modules | How the journeys prevent out-of-order progression and what conditions each checks. |
+| 4.7 | `simulation/rules/padawan-rules.js` | The four Panggah readiness checks and the reasons shown when a check fails. |
+| 4.8 | `simulation/rules/serian-rules.js` | Unanimous agreement and exact offering quantities; note the simulation's one-set representation. |
+| 4.9 | `simulation/rules/oran-rules.js` | Required, missing and unknown item checks. |
+| 4.10 | `simulation/fsm/papau-journey.js` | Location requirement and final outcome choice. |
+| 4.11 | A scene module and `simulation/assets/game-asset-manager.js` | Renderer, camera, light and model loading; connect the code to an actual scene screenshot. |
+| 4.12 | `simulation/scene/padawan-scene.js` and `simulation/objects/sanggar-model.js` | Baruk interior placement, entry and central Sanggar model. |
+| 4.13–4.18 | Landing, place selection, Bau, Oran, Papau and four-page Padawan/Serian guides | Show navigation and reading alternatives. Use four panels for each page-by-page guide: overview, sources, full sequence, and full materials/offerings. |
+| 4.19–4.25 | Representative screens from the four simulations | Show an objective, meaningful interaction or outcome, including the enterable Baruk and Serian household/offering flow. |
+| 4.26 | Cropped output from `node simulation/evaluation/evaluate.js` | Explain that the displayed automated results cover Oran and Panggah only and are not user-study results. |
 
-The attached guidance's acknowledgment line names PM Dr Norizan as the lecturer for the teaching material. It should not be copied into the report body as a system result; follow the university's separate acknowledgment format if the student wishes to acknowledge a supervisor or lecturer.
+## References cited in this chapter
+
+Mortara, M., Catalano, C. E., Bellotti, F., Fiucci, G., Houry-Panchetti, M., & Petridis, P. (2014). Learning cultural heritage by serious games. *Journal of Cultural Heritage, 15*(3), 318–325. https://doi.org/10.1016/j.culher.2013.04.004
