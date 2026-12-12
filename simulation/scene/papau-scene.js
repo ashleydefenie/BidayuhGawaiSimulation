@@ -4,6 +4,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { GameAssetManager } from "../assets/game-asset-manager.js";
+import papauKnowledge from "../knowledge/gawai-papau.json" with { type: "json" };
 import { animateBidayuhCharacter, applyBidayuhCharacterStyle } from "./character-style.js";
 import { createPBRMaterialLibrary } from "./pbr-materials.js";
 import {
@@ -20,32 +21,16 @@ const PAPAU_CLEARING = { x: -11, z: 11, radius: 8.5 };
 const HOTSPOT_ENTER_DISTANCE = 1.8;
 const HOTSPOT_EXIT_DISTANCE = 2.2;
 
-const HOTSPOTS = [
-  {
-    id: "papau-timing",
-    title: "Papau · cleared farming areas",
-    position: [-11, 1.1, 11],
-    description: "Gawia Papau aims to bless the fields and observe whether good or bad luck relates to the forthcoming podi crop. The procession visits cleared farming areas called papau."
-  },
-  {
-    id: "botang-romin",
-    title: "Gawia hut · procession gathering place",
-    position: [0, 1.6, -2.8],
-    description: "The three men leave the Gawia hut for the Papau round and return here afterward. The jumuo simongi is placed on the offering stand before it is given to the dayung borih for safekeeping in the longhouse attic."
-  },
-  {
-    id: "woven-artifacts",
-    title: "Jumuo simongi and sadis",
-    position: [4.5, 1.7, -3.6],
-    description: "The jumuo simongi is a small basket covered with white cloth and holding a little tubi sabud, or ritual rice. A complete sadis basket is prepared for each family and includes a share of the pig's head."
-  },
-  {
-    id: "papau-validation",
-    title: "Poris · four-day observance",
-    position: [8, 1.1, 6],
-    description: "At the close, a Gawia elder announces four days of Poris. People must not go to farm clearings; the chief places a pakuob barrier across the main path. Farmers observe for bad omens, and the pinyigar decides whether a remedial ritual is needed or lifts the barrier if none are found."
-  }
-];
+const HOTSPOT_POSITIONS = {
+  "papau-timing": [-11, 1.1, 11],
+  "botang-romin": [0, 1.6, -2.8],
+  "woven-artifacts": [4.5, 1.7, -3.6],
+  "papau-validation": [8, 1.1, 6]
+};
+const HOTSPOTS = papauKnowledge.interactables.map((item) => ({
+  ...item,
+  position: HOTSPOT_POSITIONS[item.id]
+}));
 
 function createHotspotLabel(text) {
   const canvas = document.createElement("canvas");

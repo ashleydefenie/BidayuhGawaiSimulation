@@ -1,8 +1,7 @@
 import oranModel from "../../../simulation/knowledge/gawai-oran.json" with { type: "json" };
 import panggahModel from "../../../simulation/knowledge/gawai-panggah.json" with { type: "json" };
-import { PAPAU_STAGES } from "../../../simulation/fsm/papau-journey.js";
-import { SERIAN_STAGES } from "../../../simulation/fsm/serian-journey.js";
-import { SERIAN_SAJEN } from "../../../simulation/rules/serian-rules.js";
+import papauModel from "../../../simulation/knowledge/gawai-papau.json" with { type: "json" };
+import serianModel from "../../../simulation/knowledge/gawai-mparing-sawa.json" with { type: "json" };
 
 const MIA_IMAGE = "/images/majlis%20adat%20istiadat/majlis%20adat%20istiadat%20sarawak.png";
 
@@ -37,19 +36,7 @@ const oranSequence = oranModel.stages
   .filter((stage) => stage.id !== "START" && stage.id !== "COMPLETED")
   .map((stage) => [stage.title, oranSequenceCopy[stage.id] ?? stage.narrative]);
 
-const papauSequenceCopy = [
-  "Build the bori gawia wa one or two days before the ceremony.",
-  "The pig offering is represented symbolically in the simulation.",
-  "Prepare three carriers for the head, jumuo simongi and sanang.",
-  "Carry jumuo simongi, a basket holding tubi sabud offering rice.",
-  "Walk between cleared papau areas while the gong sounds.",
-  "Share the pig's head among family heads for later burial.",
-  "Prepare each family's sadis basket and bless it before lunch.",
-  "Distribute sadis baskets; keep jumuo simongi in the longhouse attic.",
-  "Declare four days of Poris and place pakuob across the path.",
-  "Watch for kokam komuh; lift pakuob if no bad omen is found."
-];
-const papauSequence = PAPAU_STAGES.map((stage, index) => [stage.title, papauSequenceCopy[index] ?? stage.description]);
+const papauSequence = papauModel.stages.map((stage) => [stage.title, stage.summary]);
 
 const pagawahSequenceCopy = {
   arrival: "Enter the Baruk and review the ceremony's village-protection purpose.",
@@ -65,19 +52,7 @@ const pagawahSequenceCopy = {
 };
 const pagawahSequence = panggahModel.stages.map((stage) => [stage.title, pagawahSequenceCopy[stage.id] ?? stage.narrative]);
 
-const serianSequenceCopy = {
-  ARRIVAL: "Gather at the longhouse in Kampung Pichin.",
-  AGREEMENT: "Record all six household answers; one objection pauses the ceremony.",
-  REPRESENTATIVES: "Six household representatives gather inside around the Sanggar.",
-  PREPARATION: "Prepare the representative household's Julang, padi and Sajen set.",
-  VERIFICATION: "Check Julang and padi presence and each configured Sajen amount.",
-  SANGGAR: "Observe the Sanggar, Tanju Gawai stage and Tua Gawai's role.",
-  PROCESSION: "Observe the procession and named bamboo music elements.",
-  CHICKEN_OFFERING: "Observe the non-graphic offering and Birehe preparation.",
-  MAIN_RITUAL: "Named circular dances seek planting blessings and protection.",
-  COMPLETION: "Give thanks for the completed farming cycle and prepare for a new one."
-};
-const serianSequence = SERIAN_STAGES.map((stage) => [stage.title, serianSequenceCopy[stage.key]]);
+const serianSequence = serianModel.stages.map((stage) => [stage.title, stage.guideSummary]);
 
 const oranRequiredMaterials = oranModel.requiredItemIds.map((id) => {
   const item = oranDetails.get(id);
@@ -91,17 +66,7 @@ const oranFoodMaterials = oranModel.foodPreparations.map((item) => ({
   unit: ""
 }));
 
-const papauMaterials = [
-  { name: "Live pig", description: "Listed as a ritual item.", quantity: "1", unit: "pig" },
-  { name: "Purut", description: "Named ritual food; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Pogang", description: "Named ritual food; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Sukoi", description: "Named ritual food; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Old black banana skins", description: "Listed in the project account; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Egg shells", description: "Listed in the project account; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Pekasam ikan", description: "Listed in the project account; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Pekasam babi hutan", description: "Listed in the project account; no quantity was supplied.", quantity: "Not specified", unit: "" },
-  { name: "Tuak", description: "The account lists one or two bottles.", quantity: "1–2", unit: "bottles" }
-];
+const papauMaterials = papauModel.materials;
 
 const panggahMaterials = panggahModel.materials.map((item) => ({
   name: item.name,
@@ -110,7 +75,7 @@ const panggahMaterials = panggahModel.materials.map((item) => ({
   unit: ""
 }));
 
-const serianMaterials = SERIAN_SAJEN.map((item) => ({
+const serianMaterials = serianModel.sajen.map((item) => ({
   name: item.name,
   description: item.description,
   quantity: String(item.quantity),
@@ -150,32 +115,29 @@ const guides = {
   },
   papau: {
     initials: "GP",
-    label: "Gawia Papau",
+    label: papauModel.name,
     place: "Bau · Singai",
-    locality: "Singai, Bau, Sarawak",
+    locality: papauModel.location,
     simulation: "/simulation/ui/papau/index.html",
     banner: null,
     bannerAlt: "A ritual-specific Gawia Papau banner photograph has not been supplied.",
     pages: [
       {
-        id: "overview", section: "Overview", title: "A ceremony after clearing",
-        intro: "Gawia Papau takes place after farmland has been cleared for planting.",
-        type: "overview", highlightTitle: "Purpose and setting",
-        highlight: "The account describes a ceremony to bless the fields and observe signs relating to the coming podi crop. A bori gawia wa is built one or two days before the ceremony, and the procession travels between cleared areas known as papau.",
-        facts: [["Locality", "Singai, Bau, Sarawak."], ["Main location", "The Gawia hut and the cleared farming areas."], ["Closing observance", "Four days of Poris, with farmers watching for omens."]]
+        id: "overview", section: "Overview", title: papauModel.overview.title,
+        intro: papauModel.overview.intro,
+        type: "overview", highlightTitle: papauModel.overview.highlightTitle,
+        highlight: papauModel.overview.highlight,
+        facts: papauModel.overview.facts
       },
       {
         id: "sources", section: "Sources", title: "Sources and contributors",
-        intro: "The guide uses the project’s recorded cultural information and identifies when contributor details are not present in the available files.",
+        intro: `The project's main cultural data resource is ${papauModel.sourceAttribution.mainResource}. The guide records whether an additional named contributor is available.`,
         type: "sources", image: MIA_IMAGE,
         caption: "Image supplied for the Majlis Adat Istiadat Sarawak project resource.",
-        people: [
-          ["Main project resource", "Majlis Adat Istiadat Sarawak", "The project's main cultural data resource."],
-          ["Contributor record", "No named contributor recorded", "The current project files do not identify an additional named Papau contributor or publication for this guide."]
-        ]
+        people: [["Main project resource", papauModel.sourceAttribution.mainResource, "The project's main cultural data resource."], ...papauModel.sourceAttribution.contributors.map(({ role, name, description }) => [role, name, description])]
       },
-      { id: "sequence", section: "Sequence", title: "The ceremony and Poris", intro: "Ten stages follow preparation of the Gawia hut through the omen observation and closing decision.", type: "steps", items: papauSequence },
-      { id: "materials", section: "Materials", title: "Items named in the account", intro: "Only the quantities explicitly recorded in the current project materials are shown.", type: "materials", items: papauMaterials, note: "The account describes family sadis baskets and the jumuo simongi separately from the preparation-item list; see the ritual sequence for their use." }
+      { id: "sequence", section: "Sequence", title: "The ceremony and Poris", intro: `${papauModel.stages.length} stages follow preparation of the Gawia hut through the omen observation and closing decision.`, type: "steps", items: papauSequence },
+      { id: "materials", section: "Materials", title: "Items named in the account", intro: "Only the quantities explicitly recorded in the knowledge file are shown.", type: "materials", items: papauMaterials, note: "The account describes family sadis baskets and the jumuo simongi separately from the preparation-item list; see the ritual sequence for their use." }
     ]
   },
   padawan: {
@@ -209,7 +171,7 @@ const guides = {
   },
   serian: {
     initials: "MS",
-    label: "Gawai Mparing Sawa",
+    label: serianModel.name,
     place: "Serian · Kampung Pichin",
     locality: "Kampung Pichin, Serian",
     simulation: "/simulation/ui/serian/index.html",
@@ -217,23 +179,20 @@ const guides = {
     bannerAlt: "Project-provided Bidayuh ceremonial scene; an Mparing Sawa-specific banner image was not supplied.",
     pages: [
       {
-        id: "overview", section: "Overview", title: "Completing a farming cycle",
-        intro: "Gawai Mparing Sawa is a community observance in Kampung Pichin, Serian.",
-        type: "overview", highlightTitle: "Purpose and setting",
-        highlight: "The project account places the observance from 1 June until the middle of June. It gives thanks for the completed farming cycle and prepares the community for a new agricultural cycle.",
-        facts: [["Give thanks", "The account describes gratitude to the tampa-tampa padi and ancestor spirits."], ["Gather", "Household representatives meet and confirm agreement."], ["Prepare", "The community prepares offerings and observes the ritual sequence."]]
+        id: "overview", section: "Overview", title: serianModel.overview.title,
+        intro: serianModel.overview.intro,
+        type: "overview", highlightTitle: serianModel.overview.highlightTitle,
+        highlight: serianModel.overview.highlight,
+        facts: serianModel.overview.facts
       },
       {
         id: "sources", section: "Sources", title: "Where the information comes from",
-        intro: "The project's main cultural data resource is Majlis Adat Istiadat Sarawak. Ritual stories and knowledge were shared by Madam Marteena Joe and Dr Chali Ungang.", type: "sources",
+        intro: `The project's main cultural data resource is ${serianModel.sourceAttribution.mainResource}. Ritual knowledge is credited to the contributors recorded in this model.`, type: "sources",
         image: MIA_IMAGE, caption: "Photograph supplied for the Majlis Adat Istiadat Sarawak source material.",
-        people: [
-          ["Main data resource", "Majlis Adat Istiadat Sarawak", "Provides the project's main cultural reference material for the Mparing Sawa information presented here."],
-          ["Ritual knowledge shared by", "Madam Marteena Joe and Dr Chali Ungang", "Their shared accounts inform the ritual story and explanations in this guide and its related learning experience."]
-        ]
+        people: [["Main data resource", serianModel.sourceAttribution.mainResource, "Provides the project's main cultural reference material for the Mparing Sawa information presented here."], ...serianModel.sourceAttribution.contributors.map(({ role, name, description }) => [role, name, description])]
       },
-      { id: "sequence", section: "Sequence", title: "The ceremony, step by step", intro: "Ten stages from the project account. One complete representative household offering set is used in the simulation for all six modeled households.", type: "steps", items: serianSequence },
-      { id: "materials", section: "Offerings", title: "Julang, padi and Sajen", intro: "The table shows the configured Sajen amounts and units. Julang and padi are required presence checks, with no quantities supplied.", type: "materials-table", items: serianMaterials, note: "The simulation models six household representatives but uses one complete household offering set to represent all six for the offering activity." }
+      { id: "sequence", section: "Sequence", title: "The ceremony, step by step", intro: `${serianModel.stages.length} stages from the project account. ${serianModel.simulationRepresentation.representativeOfferingNote}`, type: "steps", items: serianSequence },
+      { id: "materials", section: "Offerings", title: "Julang, padi and Sajen", intro: `The table shows the configured Sajen amounts and units. ${serianModel.requiredPresenceItems.map((item) => item.name).join(" and ")} are required presence checks with no quantities supplied.`, type: "materials-table", items: serianMaterials, note: serianModel.simulationRepresentation.representativeOfferingNote }
     ]
   }
 };

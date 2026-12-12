@@ -1,106 +1,14 @@
-export const SERIAN_HOUSEHOLDS = Object.freeze(
-  Array.from({ length: 6 }, (_, index) => Object.freeze({
-    id: `household-${index + 1}`,
-    label: `Household ${index + 1}`
-  }))
-);
+import serianKnowledge from "../knowledge/gawai-mparing-sawa.json" with { type: "json" };
 
-export const SERIAN_SAJEN = Object.freeze([
-  {
-    id: "telur-ayam",
-    name: "Telur ayam",
-    quantity: 1,
-    unit: "biji",
-    description: "Cooked chicken egg"
-  },
-  {
-    id: "dahang",
-    name: "Dahang",
-    quantity: 2,
-    unit: "ketul",
-    description: "Pekasam ikan"
-  },
-  {
-    id: "kuih-sekepeng",
-    name: "Kuih Sekepeng",
-    quantity: 5,
-    unit: "keping kecil",
-    description: "Wheat flour, water and sugar, cooked using minyak engkabang or margarine"
-  },
-  {
-    id: "tembakau",
-    name: "Tembakau",
-    quantity: 1,
-    unit: "gulung",
-    description: "Tobacco"
-  },
-  {
-    // The spec does not yet confirm what Rokok dan Apung contains.
-    id: "rokok-dan-apung",
-    name: "Rokok dan Apung",
-    quantity: 1,
-    unit: "gulung",
-    description: "Cigarettes and Apong"
-  },
-  {
-    id: "pangkang",
-    name: "Pangkang",
-    quantity: 1,
-    unit: "kerat",
-    description: "Glutinous rice"
-  },
-  {
-    id: "tuak",
-    name: "Tuak",
-    quantity: 1,
-    unit: "cawan",
-    description: "Fermented rice drink"
-  },
-  {
-    id: "sagon",
-    name: "Sagon",
-    quantity: 1,
-    unit: "sudu kecil",
-    description: "Santan atau kelapa kering"
-  },
-  {
-    id: "beras",
-    name: "Beras",
-    quantity: 1,
-    unit: "mangkuk",
-    description: "Rice"
-  },
-  {
-    id: "sungkoi-bungkus",
-    name: "Sungkoi bungkus",
-    quantity: 1,
-    unit: "bungkus",
-    description: "Wrapped rice"
-  },
-  {
-    id: "asaam",
-    name: "Asaam",
-    quantity: 1,
-    unit: "bungkus",
-    description: "Rice cooked together with chicken inside bamboo"
-  }
-]);
+export const SERIAN_HOUSEHOLDS = Object.freeze(serianKnowledge.households.map((household) => Object.freeze(household)));
+export const SERIAN_SAJEN = Object.freeze(serianKnowledge.sajen.map((item) => Object.freeze(item)));
+export const SERIAN_GLOSSARY = Object.freeze(serianKnowledge.glossary.map((entry) => Object.freeze({
+  term: entry.term,
+  meaning: entry.meaning
+})));
 
-export const SERIAN_GLOSSARY = Object.freeze([
-  { term: "Julang", meaning: "Brass tray" },
-  { term: "Sajen", meaning: "Materials or elements used as offerings" },
-  { term: "Tua Gawai", meaning: "Gawai leader" },
-  { term: "Dahang", meaning: "Pekasam ikan" },
-  { term: "Sekepeng", meaning: "Snack made from wheat flour, water and sugar, cooked using minyak engkabang or margarine" },
-  { term: "Daun Apung", meaning: "Apong leaf" },
-  { term: "Tuak", meaning: "Fermented rice drink" },
-  { term: "Sagon", meaning: "Coconut milk or dried coconut" },
-  { term: "Sungkoi bungkus", meaning: "Wrapped rice" },
-  { term: "Asaam", meaning: "Rice cooked together with chicken inside bamboo" }
-]);
-
-// The spec gives no quantity for padi or the Julang, so both are presence checks.
-export const JULANG_ITEMS = Object.freeze(["julang", "padi"]);
+// The knowledge file records that no exact quantity is supplied for either item.
+export const JULANG_ITEMS = Object.freeze(serianKnowledge.requiredPresenceItems.map((item) => item.id));
 
 export const AGREEMENT_STATUS = Object.freeze({
   CONSULTING: "consulting",

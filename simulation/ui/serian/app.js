@@ -39,59 +39,6 @@ const elements = {
   audioToggle: $("#audio-toggle"), toast: $("#toast"), cinematic: $("#cinematic-transition"), cinematicTitle: $("#cinematic-title")
 };
 
-const CULTURE = {
-  [STAGE.ARRIVAL]: {
-    objective: "Arrive at the Bidayuh longhouse in Kampung Pichin.",
-    text: "Gawai Mparing Sawa, Mparing Sawa – Penghabis Tahun, takes place from 1 June until the middle of June. It marks the completion of one farming cycle and preparation for a new agricultural cycle.",
-    action: "Enter the longhouse"
-  },
-  [STAGE.AGREEMENT]: {
-    objective: "Record a collective answer from every household.",
-    text: "Every person in the longhouse must agree to holding Gawai Mparing Sawa. Every household sends one representative. If even one person objects, the ceremony cannot take place.",
-    action: "Community agreement is required"
-  },
-  [STAGE.REPRESENTATIVES]: {
-    objective: "Confirm that every household representative has gathered.",
-    text: "One representative from every household participates inside the longhouse. The gathered representatives are present around the Sanggar before family preparation begins.",
-    action: "Prepare family offerings"
-  },
-  [STAGE.PREPARATION]: {
-    objective: "Prepare one representative household’s Julang and Sajen.",
-    text: "For this simulation, one household’s complete Julang, padi and exact Sajen quantities represent all six households. Walk close to each labelled 3D offering to inspect it automatically, then arrange the required amounts in one household’s brass tray.",
-    action: "Verify the representative Sajen set"
-  },
-  [STAGE.VERIFICATION]: {
-    objective: "Verify the representative Julang before the ceremony begins.",
-    text: "One household’s Julang must contain padi and all eleven Sajen in their exact required quantities. For this simulation, that complete offering represents all six households. Missing materials and excess quantities both fail verification.",
-    action: "Confirm completeness and continue"
-  },
-  [STAGE.SANGGAR]: {
-    objective: "Inspect the mandatory Sanggar at the Tanju Gawai.",
-    text: "At the Tanju Gawai, the Sanggar is a tall bamboo ritual structure decorated with hanging greenery and offerings at its base. During the proses tabur, the Tua Gawai invites the tetamu-tetamu ghaib who participate in the Gawai. Walk close to the Sanggar to inspect it automatically.",
-    action: "Continue to the procession"
-  },
-  [STAGE.PROCESSION]: {
-    objective: "Witness the traditional procession and welcome.",
-    text: "One performer carries the chicken. Walk inside the longhouse as the guest; the bearer waits at the doorway until you enter, then the procession circles the Sanggar as gong or sebbang music welcomes you.",
-    action: "Begin the traditional procession"
-  },
-  [STAGE.CHICKEN_OFFERING]: {
-    objective: "Observe the respectful chicken offering and Birehe.",
-    text: "The chicken offering is a non-graphic scripted event. The chicken is then cooked for Birehe, chicken rice porridge, which is served to the tetamu-tetamu ghaib invited by the Tua Gawai during the proses tabur at the Tanju Gawai.",
-    action: "Observe the chicken offering and Birehe"
-  },
-  [STAGE.MAIN_RITUAL]: {
-    objective: "Witness Mipis ratus, Mipis ihang padi and the circular dance.",
-    text: "All villagers dance around the Sanggar in a circular formation. The Tua Gawai conducts Mipis ratus and Mipis ihang padi with chicken. These actions symbolically drive away spirits and supernatural beings that might disturb the village community, while seeking blessings so rice planting will not be disturbed throughout the year.",
-    action: "Begin the main ritual and circular dance"
-  },
-  [STAGE.COMPLETION]: {
-    objective: "Reflect on the three significances of Mparing Sawa.",
-    text: "The Gawai expresses gratitude to the tampa-tampa padi and the spirits of ancestors, while mentally preparing the community for the completion of one farming cycle and the beginning of another.",
-    action: "Complete Mparing Sawa"
-  }
-};
-
 const SOURCE_TARGET_COUNT = 2 + SERIAN_SAJEN.length;
 let state = createSerianJourney();
 let mode = "menu";
@@ -271,7 +218,7 @@ function renderInventory() {
 }
 
 function stageNextHint() {
-  const action = CULTURE[state.stage].action;
+  const action = currentStage().action;
   switch (state.stage) {
     case STAGE.AGREEMENT:
       return state.agreement.status === AGREEMENT_STATUS.AGREED
@@ -298,11 +245,10 @@ function stageNextHint() {
 
 function render() {
   const stage = currentStage();
-  const culture = CULTURE[state.stage];
   elements.stageNumber.textContent = `STAGE ${String(stage.id).padStart(2, "0")} / 10`;
   elements.stageTitle.textContent = stage.title;
-  elements.objectiveHeading.textContent = culture.objective;
-  elements.objectiveDescription.textContent = culture.text;
+  elements.objectiveHeading.textContent = stage.objective;
+  elements.objectiveDescription.textContent = stage.narrative;
   elements.narrativeBar.hidden = true;
   elements.objectiveList.replaceChildren();
   if ([STAGE.PREPARATION, STAGE.VERIFICATION].includes(state.stage)) {
@@ -325,7 +271,7 @@ function render() {
   } else if (state.stage === STAGE.SANGGAR) {
     elements.objectiveList.append(createElement("li", state.sanggarInspected ? "is-complete" : "", "Inspect the Sanggar at the Tanju Gawai"));
   }
-  elements.stageAction.textContent = busy ? "Ritual event in progress…" : culture.action;
+  elements.stageAction.textContent = busy ? "Ritual event in progress…" : stage.action;
   elements.stageHint.textContent = stageNextHint();
   elements.stageAction.disabled = busy || (state.stage === STAGE.SANGGAR && !state.sanggarInspected) || state.stage === STAGE.AGREEMENT;
   scene.syncState(state);
@@ -370,8 +316,8 @@ function closeContext() {
 }
 
 function showCulture() {
-  const culture = CULTURE[state.stage];
-  showContext({ title: currentStage().title, description: culture.text, status: culture.objective });
+  const stage = currentStage();
+  showContext({ title: stage.title, description: stage.narrative, status: stage.objective });
 }
 
 function changeOffering(item, delta, presence = false) {
@@ -387,7 +333,8 @@ function inspect(id) {
   if (id === "sanggar") {
     const result = transitionSerianJourney(state, { type: "INSPECT_SANGGAR" });
     apply(result, false);
-    showContext({ title: "Sanggar · Tanju Gawai", description: CULTURE[STAGE.SANGGAR].text, status: state.sanggarInspected ? "Sanggar inspected. The procession is unlocked." : "The Sanggar must be inspected at its stage." });
+    const sanggarStage = SERIAN_STAGES.find((stage) => stage.id === STAGE.SANGGAR);
+    showContext({ title: "Sanggar · Tanju Gawai", description: sanggarStage.narrative, status: state.sanggarInspected ? "Sanggar inspected. The procession is unlocked." : "The Sanggar must be inspected at its stage." });
     return;
   }
   if (![STAGE.PREPARATION, STAGE.VERIFICATION].includes(state.stage)) return;

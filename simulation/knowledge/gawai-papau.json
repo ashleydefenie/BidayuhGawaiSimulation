@@ -1,0 +1,165 @@
+{
+  "schemaVersion": "1.0.0",
+  "ritualId": "gawia-papau-singai",
+  "name": "Gawia Papau",
+  "community": "Bidayuh",
+  "location": "Singai, Bau, Sarawak",
+  "overview": {
+    "title": "A ceremony after clearing",
+    "intro": "Gawia Papau takes place after farmland has been cleared for planting.",
+    "highlightTitle": "Purpose and setting",
+    "highlight": "The account describes a ceremony to bless the fields and observe signs relating to the coming podi crop. A bori gawia wa is built one or two days before the ceremony, and the procession travels between cleared areas known as papau.",
+    "facts": [
+      ["Locality", "Singai, Bau, Sarawak."],
+      ["Main location", "The Gawia hut and the cleared farming areas."],
+      ["Closing observance", "Four days of Poris, with farmers watching for omens."]
+    ]
+  },
+  "sourceAttribution": {
+    "mainResource": "Majlis Adat Istiadat Sarawak",
+    "contributors": [
+      {
+        "role": "Contributor record",
+        "name": "No named contributor recorded",
+        "description": "The current project files do not identify an additional named Papau contributor or publication for this guide."
+      }
+    ]
+  },
+  "materials": [
+    { "id": "live-pig", "name": "Live pig", "simulationLabel": "One live pig", "description": "Listed as a ritual item.", "quantity": "1", "unit": "pig" },
+    { "id": "purut", "name": "Purut", "description": "Named ritual food; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "pogang", "name": "Pogang", "description": "Named ritual food; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "sukoi", "name": "Sukoi", "description": "Named ritual food; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "old-black-banana-skins", "name": "Old black banana skins", "description": "Listed in the project account; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "egg-shells", "name": "Egg shells", "description": "Listed in the project account; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "pekasam-ikan", "name": "Pekasam ikan", "description": "Listed in the project account; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "pekasam-babi-hutan", "name": "Pekasam babi hutan", "description": "Listed in the project account; no quantity was supplied.", "quantity": "Not specified", "unit": "" },
+    { "id": "tuak", "name": "Tuak", "simulationLabel": "One or two bottles of tuak", "description": "The account lists one or two bottles.", "quantity": "1–2", "unit": "bottles" }
+  ],
+  "stages": [
+    {
+      "id": "prepare-gawia-hut",
+      "title": "Prepare the Gawia hut",
+      "description": "One or two days before Gawia Papau, the bori gawia wa is constructed. The ritual items are listed below.",
+      "summary": "Build the bori gawia wa one or two days before the ceremony.",
+      "locationId": "botang-romin",
+      "locationName": "the Gawia hut",
+      "materialIds": ["live-pig", "purut", "pogang", "sukoi", "old-black-banana-skins", "egg-shells", "pekasam-ikan", "pekasam-babi-hutan", "tuak"],
+      "next": "slaughter-pig"
+    },
+    {
+      "id": "slaughter-pig",
+      "title": "Slaughter the pig",
+      "description": "The account says the pig is slaughtered by piercing it through the heart with a sina atuk, a long, sharp knife. The simulation presents this symbolically: a performer displays the knife while the animal remains off-screen. No contact, wound or blood is shown.",
+      "summary": "The pig offering is represented symbolically in the simulation.",
+      "locationId": "botang-romin",
+      "locationName": "the Gawia hut",
+      "next": "prepare-procession"
+    },
+    {
+      "id": "prepare-procession",
+      "title": "Prepare the procession",
+      "description": "The pig’s head is placed on a wooden pole. Three men take their places: one carries the pig’s head, the second carries the jumuo simongi, and the third carries the sanang.",
+      "summary": "Prepare three carriers for the head, jumuo simongi and sanang.",
+      "locationId": "botang-romin",
+      "locationName": "the Gawia hut",
+      "next": "carry-jumuo-simongi"
+    },
+    {
+      "id": "carry-jumuo-simongi",
+      "title": "Carry the jumuo simongi",
+      "description": "The jumuo simongi is a small basket covered with white cloth and holding a small amount of tubi sabud, or ritual rice, as an offering to ancestral spirits. The account describes it as containing the invisible spirit of the podi.",
+      "summary": "Carry jumuo simongi, a basket holding tubi sabud offering rice.",
+      "locationId": "woven-artifacts",
+      "locationName": "the offering baskets",
+      "next": "walk-papau-round"
+    },
+    {
+      "id": "walk-papau-round",
+      "title": "Walk the Papau round",
+      "description": "The three men leave the Gawia hut and walk from one cleared area to another, beating the gong throughout. The clearings may be far apart, and the journey can take many hours across fallen tree trunks, branches and clusters of bamboo. The simulation presents a shortened route between two illustrative clearings.",
+      "summary": "Walk between cleared papau areas while the gong sounds.",
+      "locationId": "papau-timing",
+      "locationName": "a cleared farming area",
+      "next": "share-pigs-head"
+    },
+    {
+      "id": "share-pigs-head",
+      "title": "Share the pig’s head",
+      "description": "After the men return to the Gawia hut, the pig’s head is divided equally among the participating heads of families. Each family later buries its portion at the proposed site of its bori poti on the podi field.",
+      "summary": "Share the pig's head among family heads for later burial.",
+      "locationId": "botang-romin",
+      "locationName": "the Gawia hut",
+      "next": "prepare-and-bless-offerings"
+    },
+    {
+      "id": "prepare-and-bless-offerings",
+      "title": "Prepare and bless the offerings",
+      "description": "While the Papau round is in progress, the Gawia chief prepares one complete sadis basket for each family, including the family’s share. The baskets are placed on the offering stand before lunchtime, and the pinyigar conducts a blessing before lunch.",
+      "summary": "Prepare each family's sadis basket and bless it before lunch.",
+      "locationId": "woven-artifacts",
+      "locationName": "the offering baskets",
+      "next": "distribute-baskets"
+    },
+    {
+      "id": "distribute-baskets",
+      "title": "Distribute the baskets",
+      "description": "After lunch, the sadis baskets are distributed to the heads of families. The jumuo simongi is placed on the offering stand when the men return, then given to the dayung borih to be kept in the longhouse attic. It is taken down only on the second day of Gawia Obuo Sowa or the smaller Gawia Bikarak.",
+      "summary": "Distribute sadis baskets; keep jumuo simongi in the longhouse attic.",
+      "locationId": "botang-romin",
+      "locationName": "the Gawia hut",
+      "next": "announce-poris"
+    },
+    {
+      "id": "announce-poris",
+      "title": "Announce the Poris period",
+      "description": "A Gawia elder announces four days of Poris, or taboo. No one may go to the farm clearings during this period. After everyone leaves the hut, the Gawia chief places a pakuob barrier across the main path; anyone who violates the adat will be fined.",
+      "summary": "Declare four days of Poris and place pakuob across the path.",
+      "locationId": "papau-validation",
+      "locationName": "the Poris barrier",
+      "next": "observe-omens"
+    },
+    {
+      "id": "observe-omens",
+      "title": "Observe omens and reopen the path",
+      "description": "During the four-day period, farmers watch for bad omens (kokam komuh) relating to the clearings. If one is found, the pinyigar decides what remedial ritual action could be performed. If there is no bad omen, the pinyigar lifts the pakuob and farmers may resume work.",
+      "summary": "Watch for kokam komuh; lift pakuob if no bad omen is found.",
+      "locationId": "papau-validation",
+      "locationName": "the Poris barrier",
+      "requiresOutcome": true,
+      "next": null
+    }
+  ],
+  "outcomes": {
+    "bad-omen": {
+      "label": "A bad omen is found",
+      "description": "The pinyigar decides what remedial ritual action could be performed. The account does not specify which action."
+    },
+    "no-bad-omen": {
+      "label": "No bad omen is found",
+      "description": "The pinyigar lifts the pakuob, and farmers may resume work on their fields."
+    }
+  },
+  "interactables": [
+    {
+      "id": "papau-timing",
+      "title": "Papau · cleared farming areas",
+      "description": "Gawia Papau aims to bless the fields and observe whether good or bad luck relates to the forthcoming podi crop. The procession visits cleared farming areas called papau."
+    },
+    {
+      "id": "botang-romin",
+      "title": "Gawia hut · procession gathering place",
+      "description": "The three men leave the Gawia hut for the Papau round and return here afterward. The jumuo simongi is placed on the offering stand before it is given to the dayung borih for safekeeping in the longhouse attic."
+    },
+    {
+      "id": "woven-artifacts",
+      "title": "Jumuo simongi and sadis",
+      "description": "The jumuo simongi is a small basket covered with white cloth and holding a little tubi sabud, or ritual rice. A complete sadis basket is prepared for each family and includes a share of the pig's head."
+    },
+    {
+      "id": "papau-validation",
+      "title": "Poris · four-day observance",
+      "description": "At the close, a Gawia elder announces four days of Poris. People must not go to farm clearings; the chief places a pakuob barrier across the main path. Farmers observe for bad omens, and the pinyigar decides whether a remedial ritual is needed or lifts the barrier if none are found."
+    }
+  ]
+}

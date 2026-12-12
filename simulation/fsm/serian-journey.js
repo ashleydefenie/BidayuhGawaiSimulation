@@ -12,19 +12,9 @@ import {
   setJulangPresence,
   validateOfferings
 } from "../rules/serian-rules.js";
+import serianKnowledge from "../knowledge/gawai-mparing-sawa.json" with { type: "json" };
 
-export const SERIAN_STAGES = Object.freeze([
-  { id: 1, key: "ARRIVAL", title: "Arrival at the longhouse" },
-  { id: 2, key: "AGREEMENT", title: "Community agreement" },
-  { id: 3, key: "REPRESENTATIVES", title: "Household representatives" },
-  { id: 4, key: "PREPARATION", title: "Family offering preparation" },
-  { id: 5, key: "VERIFICATION", title: "Offering verification" },
-  { id: 6, key: "SANGGAR", title: "Sanggar and Tanju Gawai" },
-  { id: 7, key: "PROCESSION", title: "Bamboo music and procession" },
-  { id: 8, key: "CHICKEN_OFFERING", title: "Chicken offering and Birehe" },
-  { id: 9, key: "MAIN_RITUAL", title: "Main ritual" },
-  { id: 10, key: "COMPLETION", title: "Completion" }
-]);
+export const SERIAN_STAGES = Object.freeze(serianKnowledge.stages.map((stage) => Object.freeze(stage)));
 
 export const STAGE = Object.freeze(Object.fromEntries(SERIAN_STAGES.map((stage) => [stage.key, stage.id])));
 

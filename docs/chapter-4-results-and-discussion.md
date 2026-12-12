@@ -62,11 +62,13 @@ The evaluation script checks that each stage reference resolves to a known targe
 
 ### 4.3.2 Gawia Papau
 
-Gawia Papau's journey information is represented by `PAPAU_STAGES` and `PAPAU_OUTCOMES` in `simulation/fsm/papau-journey.js`. The module defines ten stages and two selectable outcomes. Stage records include descriptive text and the location the player must visit. The final stage requires an outcome choice. This keeps Papau's journey data with its FSM module rather than in a separate Papau JSON knowledge file.
+Papau's cultural information is stored in `simulation/knowledge/gawai-papau.json`. The model contains ten ordered stage records, nine preparation materials, two possible Poris outcomes, four scene interactables, locality and overview information, and the source attribution used by the reading guide. Each stage stores a title, detailed account, shorter guide summary, location and next stage. The first stage's material identifiers are resolved against the same model, so the simulation and guide use a shared list.
 
-**[Insert Figure 4.3 here: a short extract from `simulation/fsm/papau-journey.js` showing one stage with its location and the two `PAPAU_OUTCOMES` entries.]**
+`simulation/fsm/papau-journey.js` now handles progression only. It imports the knowledge model and checks the current location, stage and final outcome selection. The Papau reading guide and scene hotspots also read their ritual descriptions and material information from the JSON model.
 
-*Figure 4.3. Gawia Papau journey stages and outcome records.*
+**[Insert Figure 4.3 here: a short extract from `simulation/knowledge/gawai-papau.json` showing one stage, its `locationId`, `materialIds` or `next` value, plus the two outcome records.]**
+
+*Figure 4.3. Gawia Papau knowledge records used by the guide and simulation.*
 
 ### 4.3.3 Gawai Panggah
 
@@ -80,13 +82,13 @@ The stage data identifies Panggah as the Baruk location. In the simulation, the 
 
 ### 4.3.4 Gawai Mparing Sawa
 
-Gawai Mparing Sawa information is represented across `SERIAN_STAGES` in `simulation/fsm/serian-journey.js`, the `CULTURE` records in `simulation/ui/serian/app.js`, and the offering and glossary records in `simulation/rules/serian-rules.js`. These modules describe ten journey stages, six editable household spaces, eleven Sajen records with required quantities and units, presence checks for the Julang and padi, and ten glossary terms.
+Gawai Mparing Sawa's cultural records are stored in `simulation/knowledge/gawai-mparing-sawa.json`. The file contains ten ordered journey stages with objectives, full explanations, interface actions and guide summaries; eleven Sajen materials with quantities and units; two required presence items, Julang and padi; six illustrative household records; ten glossary entries; and the ceremony overview and source attribution. The file credits Majlis Adat Istiadat Sarawak as the main cultural data resource and Madam Marteena Joe and Dr Chali Ungang as knowledge contributors.
 
-The system requires unanimous agreement from all six household representatives. For the offering task, one household's complete Julang, padi and Sajen set represents all six households in the simulation. This is stated in the interface; it is a modelling choice for this experience rather than a claim that every household's real-world offerings are identical.
+The rule module imports the household, material, glossary and presence records from this model. The FSM imports the stage records, and the simulation UI and reading guide use the same stage descriptions instead of maintaining separate copies. The model states that the six household labels are an editable simulation roster, not an official Kampung Pichin household list. It also identifies the one-household Julang, padi and Sajen set as a simulation representation for all six households.
 
-**[Insert Figure 4.5 here: a short extract from `simulation/fsm/serian-journey.js` showing the stage records, paired with a small extract from `simulation/rules/serian-rules.js` showing a Sajen quantity and unit.]**
+**[Insert Figure 4.5 here: a short extract from `simulation/knowledge/gawai-mparing-sawa.json` showing one stage and its guide summary, plus a small extract showing a Sajen quantity, unit and the source attribution.]**
 
-*Figure 4.5. Gawai Mparing Sawa journey and offering knowledge records.*
+*Figure 4.5. Gawai Mparing Sawa stages, offerings and source records in the knowledge model.*
 
 ## 4.4 Finite State Machine (FSM)
 
@@ -321,9 +323,9 @@ For interface results, capture the running system at a readable desktop size and
 |---|---|---|
 | 4.1 | Architecture diagram | Relationship between cultural records, validation rules, FSM progression, scene interactions and interface feedback. Label it as the system design/architecture, not as an evaluation result. |
 | 4.2 | `simulation/knowledge/gawai-oran.json` | How one stage identifies its objective, required targets and next stage. |
-| 4.3 | `simulation/fsm/papau-journey.js` | How Papau stores stage locations and the two final outcomes in its journey module. |
+| 4.3 | `simulation/knowledge/gawai-papau.json` | How Papau stores ten stages, preparation materials, stage locations and two final outcomes as ritual knowledge. |
 | 4.4 | `simulation/knowledge/gawai-panggah.json` | How readiness, stage, material and belief data are represented; distinguish the two music cues from the offering materials. |
-| 4.5 | `simulation/fsm/serian-journey.js` and `simulation/rules/serian-rules.js` | How the ten stages relate to Sajen requirements and units. |
+| 4.5 | `simulation/knowledge/gawai-mparing-sawa.json` | How Mparing Sawa stores stage narratives, sources, household representation, glossary and Sajen requirements in one model. |
 | 4.6 | One transition guard from each of the four FSM modules | How the journeys prevent out-of-order progression and what conditions each checks. |
 | 4.7 | `simulation/rules/padawan-rules.js` | The four Panggah readiness checks and the reasons shown when a check fails. |
 | 4.8 | `simulation/rules/serian-rules.js` | Unanimous agreement and exact offering quantities; note the simulation's one-set representation. |
