@@ -144,3 +144,14 @@ body { display: flex; height: 100svh; flex-direction: column; }
   .paged-guide-note { margin-top: 6px; padding: 7px 10px; font-size: 12px; }
   .paged-guide-footer { padding-top: 5px; padding-bottom: 5px; }
 }
+
+/* Reading cards use the full page area and a consistent left reading edge. */
+.paged-guide-main { width: 100%; padding-right: clamp(18px, 4.5vw, 76px); padding-left: clamp(18px, 4.5vw, 76px); }
+.paged-guide-heading { align-items: start; }
+.paged-guide-heading > p { max-width: none; text-align: justify; }
+.paged-guide-card p, .paged-guide-note, .overview-highlight p, .overview-fact { text-align: justify; }
+.guide-card-grid, .paged-guide-overview, .source-layout { width: 100%; }
+
+@media (max-width: 760px) {
+  .paged-guide-main { padding-right: 14px; padding-left: 14px; }
+}

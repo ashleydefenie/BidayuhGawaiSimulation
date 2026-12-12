@@ -805,3 +805,22 @@ body * {
 @media (max-width: 760px) {
   .gawai-details { grid-template-columns: 1fr; gap: 18px; overflow-y: auto; }
 }
+
+/* Extend the Bau guide into the available page width and use a left reading edge. */
+.site-header { padding-right: clamp(18px, 4vw, 64px); padding-left: clamp(18px, 4vw, 64px); }
+.info-page { width: 100%; max-width: none; margin: 0; padding-right: clamp(16px, 3vw, 48px); padding-left: clamp(16px, 3vw, 48px); }
+.page-heading { align-items: center; }
+.page-intro { flex: 1; max-width: none; margin: 0; text-align: left; }
+.overview-panel, .interview-card, .account-card, .gawai-panel { width: 100%; }
+.account-card { justify-self: stretch; }
+.gawai-details { place-items: stretch; text-align: left; }
+.gawai-detail { width: 100%; max-width: none; }
+.gawai-detail > p:not(.stage-label) { margin: 0; text-align: justify; }
+.gawai-heading > p { max-width: none; text-align: left; }
+.page-note { text-align: left; }
+
+@media (max-width: 760px) {
+  .info-page { padding-right: 12px; padding-left: 12px; }
+  .page-heading { align-items: flex-start; }
+  .page-intro { max-width: 42%; text-align: left; }
+}

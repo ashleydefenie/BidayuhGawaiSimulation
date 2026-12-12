@@ -231,6 +231,24 @@ img { display: block; max-width: 100%; }
   .reference-grid img { max-height: 300px; }
 }
 
+/* Let information pages use the full viewport and keep long reading text aligned. */
+.guide-header { padding-right: clamp(20px, 4.5vw, 76px); padding-left: clamp(20px, 4.5vw, 76px); }
+.guide-hero { width: 100%; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.6fr); align-items: start; padding-right: clamp(24px, 4.5vw, 76px); padding-left: clamp(24px, 4.5vw, 76px); }
+.hero-lead, .hero-purpose { max-width: none; text-align: justify; }
+.content-section { width: 100%; padding-right: clamp(24px, 4.5vw, 76px); padding-left: clamp(24px, 4.5vw, 76px); }
+.section-heading { width: 100%; max-width: none; }
+.section-heading > p:last-child, .overview-grid p, .scene-part p, .food-item-body p, .required-item p, .role-card p, .guide-callout p, .reading-note p { text-align: justify; }
+.scene-guide, .overview-grid, .food-layout, .people-layout, .reference-grid { width: 100%; }
+.guide-footer { padding-right: clamp(24px, 4.5vw, 76px); padding-left: clamp(24px, 4.5vw, 76px); }
+.guide-footer p { max-width: none; text-align: justify; }
+.noscript-note { text-align: left; }
+
+@media (max-width: 780px) {
+  .guide-hero { grid-template-columns: 1fr; }
+  .content-section { padding-right: 18px; padding-left: 18px; }
+  .guide-header { padding-right: 18px; padding-left: 18px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }

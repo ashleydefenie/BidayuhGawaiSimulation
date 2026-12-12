@@ -210,6 +210,42 @@ h1 {
   }
 }
 
+/* Let the introduction use the full viewport width, with copy aligned to a reading edge. */
+.loading-page {
+  align-items: stretch;
+  padding-right: clamp(24px, 4.5vw, 76px);
+  padding-left: clamp(24px, 4.5vw, 76px);
+  text-align: left;
+}
+
+.intro-content {
+  display: grid;
+  width: 100%;
+  max-width: none;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  grid-template-rows: auto auto auto auto 1fr;
+  align-content: center;
+  align-items: start;
+  column-gap: clamp(32px, 7vw, 112px);
+  margin: 0;
+}
+
+.intro-content > .eyebrow { grid-column: 1; grid-row: 1; }
+.intro-content > h1 { grid-column: 1; grid-row: 2; }
+.intro-content > .subtitle { grid-column: 1; grid-row: 3; }
+.intro-content > .divider { grid-column: 1; grid-row: 4; justify-self: start; margin: 24px 0; }
+.intro-content > .description { grid-column: 2; grid-row: 1 / 5; align-self: center; max-width: none; margin: 0; text-align: justify; }
+.start-link { grid-column: 2; grid-row: 5; justify-self: start; margin-top: 20px; }
+.loading-footer { width: 100%; max-width: none; text-align: left; }
+.respect-note { text-align: justify; }
+
+@media (max-width: 760px) {
+  .intro-content { display: flex; flex-direction: column; gap: 10px; }
+  .intro-content > .divider { margin: 14px 0; }
+  .intro-content > .description { margin: 0; }
+  .start-link { margin-top: 14px; }
+}
+
 @media (max-height: 600px) {
   .loading-page {
     padding-top: 20px;
