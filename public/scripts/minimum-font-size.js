@@ -1,5 +1,9 @@
 (() => {
-  const MINIMUM_FONT_SIZE = 26;
+  const DEFAULT_TEXT_SIZE = 18;
+  const COMPACT_TEXT_SIZE = 16;
+  const IS_SIMULATION_PAGE = window.location.pathname.startsWith("/simulation/");
+  const COMPACT_CONTENT = ".guide-card-grid, .offerings-table-wrap, .info-page";
+  const DISPLAY_HEADING_SELECTOR = "h1, h2, h3, h4";
   const TEXT_CONTROLS = "button, input, textarea, select, option, summary, legend";
   const SKIPPED_ELEMENTS = new Set(["SCRIPT", "STYLE", "NOSCRIPT"]);
 
@@ -9,8 +13,13 @@
     );
   }
 
-  function ensureMinimum(element) {
+  function isInsideDisplayHeading(element) {
+    return element.matches(DISPLAY_HEADING_SELECTOR) || Boolean(element.closest(DISPLAY_HEADING_SELECTOR));
+  }
+
+  function applySystemTextSize(element) {
     if (!(element instanceof Element) || SKIPPED_ELEMENTS.has(element.tagName)) return;
+    if (isInsideDisplayHeading(element)) return;
 
     const hasPseudoText = ["::before", "::after"].some((pseudo) => {
       const content = getComputedStyle(element, pseudo).content;
@@ -18,15 +27,19 @@
     });
     if (!hasDirectText(element) && !element.matches(TEXT_CONTROLS) && !hasPseudoText) return;
 
-    if (Number.parseFloat(getComputedStyle(element).fontSize) < MINIMUM_FONT_SIZE) {
-      element.style.setProperty("font-size", `${MINIMUM_FONT_SIZE}px`, "important");
+    const compactViewport = window.matchMedia("(max-width: 760px)").matches;
+    const textSize = IS_SIMULATION_PAGE || compactViewport || element.closest(COMPACT_CONTENT)
+      ? COMPACT_TEXT_SIZE
+      : DEFAULT_TEXT_SIZE;
+    if (Number.parseFloat(getComputedStyle(element).fontSize) < textSize) {
+      element.style.setProperty("font-size", `${textSize}px`, "important");
     }
   }
 
   function ensureTree(root) {
     if (!(root instanceof Element)) return;
-    ensureMinimum(root);
-    root.querySelectorAll("*").forEach(ensureMinimum);
+    applySystemTextSize(root);
+    root.querySelectorAll("*").forEach(applySystemTextSize);
   }
 
   function start() {
@@ -40,12 +53,12 @@
           continue;
         }
         if (record.type === "characterData") {
-          ensureMinimum(record.target.parentElement);
+          applySystemTextSize(record.target.parentElement);
           continue;
         }
         for (const node of record.addedNodes) {
           if (node instanceof Element) ensureTree(node);
-          else if (node.parentElement) ensureMinimum(node.parentElement);
+          else if (node.parentElement) applySystemTextSize(node.parentElement);
         }
       }
     });

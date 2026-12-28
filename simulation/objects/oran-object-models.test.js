@@ -21,13 +21,11 @@ test("Bawar has three-dimensional tiers, white cloth, foliage, Taya, vessel and 
   assert.ok(bawar.getObjectByName("bawar-sadis"));
 });
 
-test("Sanggar is a long platform with separately staged offering baskets", () => {
-  const sanggar = createRitualObject("sanggar");
-  const bounds = new THREE.Box3().setFromObject(sanggar);
-  assert.ok(bounds.max.x - bounds.min.x > 4.5);
-  assert.ok(bounds.max.y >= 1.4);
-  assert.ok(sanggar.getObjectByName("sanggar-offerings"));
-  assert.equal(sanggar.getObjectByName("sanggar-offerings").visible, false);
+test("the Sanggar name resolves to the same three-tier Bawar with Sadis hidden until placement", () => {
+  const stand = createRitualObject("sanggar");
+  assert.equal(stand.userData.interactableId, "bawar");
+  assert.ok(stand.getObjectByName("taya"));
+  assert.equal(stand.getObjectByName("bawar-sadis").visible, false);
 });
 
 test("every required collection item has a real inspectable 3D model", () => {

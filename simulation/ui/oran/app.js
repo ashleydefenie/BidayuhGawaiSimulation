@@ -1,909 +1,586 @@
 import { createOranScene } from "../../scene/oran-scene.js";
-import { AmbientAudio } from "../../audio/ambient-audio.js";
+import { DANCE_ROUNDS, createRitualState, eventReady, foodReady, getStageProgress, restoreRitualState,
+  observed, omen, STAGE_DETAILS, transitionRitual } from "../../fsm/oran-fsm.js";
+import { FORMATION, SKUUD, STRUCTURES, RITUAL_KNOWLEDGE as story, getDetailsById } from "../../rules/oran-rules.js";
+import { createProgressStore } from "../../session/progress.js";
 import { mountSimulationFrontPage } from "../../session/user-session.js";
-import {
-  createRitualState,
-  getStageProgress,
-  isStageComplete,
-  isValidSavedState,
-  recordInteraction,
-  advanceFoodPreparation,
-  advancePaadSadis,
-  markEventComplete,
-  setDanceProgress,
-  transitionRitual,
-  STAGES,
-  STAGE_DETAILS
-} from "../../fsm/oran-fsm.js";
-import {
-  FOOD_PREPARATIONS,
-  REQUIRED_GAME_ITEMS,
-  RITUAL_KNOWLEDGE,
-  getDetailsById
-} from "../../rules/oran-rules.js";
+import { AmbientAudio } from "../../audio/ambient-audio.js";
 
-const SAVE_KEY = "gawia-poris-oran-progress-v2";
+const SAVE_KEY = "gawia-poris-oran-progress-v3";
 const SETTINGS_KEY = "gawia-poris-oran-settings-v2";
-const LEGACY_SETTINGS_KEY = "gawia-poris-oran-settings-v1";
-const audio = new AmbientAudio();
-const $ = (selector) => document.querySelector(selector);
+const ambient = new AmbientAudio();
+let state = createRitualState();
+let overlay = null;
+let nearby = "";
+let focused = "";
+let busy = false;
+let sound = true;
+let toastTimer;
+let lastBoundary = 0;
+const detail = () => STAGE_DETAILS[state.stage];
+const playing = () => !overlay && !$("game-hud").hidden;
+const $ = id => document.getElementById(id);
+const tasks = $("tasks");
+const actions = $("interactions");
+const card = document.querySelector(".oran-story");
+const reference = $("reader-content");
+function node(parent, tag, text = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+const info = message => node(tasks, "p", message);
+function button(parent, text, handler, primary = false) {
+  const b = node(parent, "button", text);
+  b.type = "button";
+  if (primary) b.className = "primary";
+  b.onclick = handler;
+  return b;
+}
+const choice = (text, type, data, primary = false) => button(tasks, text, () => act(type, data), primary);
+const next = text => choice(text, "ADVANCE", {}, true);
+function toast(message) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3200);
+}
+const progressStore = createProgressStore("oran", { legacyKey: SAVE_KEY, onError: toast });
+const gate = mountSimulationFrontPage({
+  simulationId: "oran", showFeedback: toast,
+  onPlayerChange(username) {
+    progressStore.select(username);
+    updateContinue();
+  }
+});
 
-const elements = {
-  scene: $("#village-scene"),
-  loading: $("#scene-loading"),
-  mainMenu: $("#main-menu"),
-  newGame: $("#new-game"),
-  continueGame: $("#continue-game"),
-  continueDetail: $("#continue-detail"),
-  storyScreen: $("#story-screen"),
-  storyText: $("#story-text"),
-  storyContinue: $("#story-continue"),
-  hud: $("#game-hud"),
-  stageNumber: $("#stage-number"),
-  stageTitle: $("#stage-title"),
-  journeyProgress: $("#journey-progress"),
-  objectiveKicker: $("#objective-kicker"),
-  objectiveHeading: $("#objective-heading"),
-  objectiveList: $("#objective-list"),
-  objectiveFraction: $("#objective-fraction"),
-  objectiveFill: $("#objective-progress-fill"),
-  objectiveStatus: $("#objective-status"),
-  stageAction: $("#stage-action"),
-  inventoryCount: $("#inventory-count"),
-  inventoryModalCount: $("#inventory-modal-count"),
-  inventoryList: $("#inventory-list"),
-  reticle: $("#reticle"),
-  prompt: $("#interaction-prompt"),
-  objectCard: $("#object-card"),
-  objectCardClose: $("#object-card-close"),
-  objectCardKicker: $("#object-card-kicker"),
-  objectCardTitle: $("#object-card-title"),
-  objectCardDescription: $("#object-card-description"),
-  objectCardStatus: $("#object-card-status"),
-  context: $("#context-panel"),
-  contextKicker: $("#context-kicker"),
-  contextTitle: $("#context-title"),
-  contextDescription: $("#context-description"),
-  contextSteps: $("#context-steps"),
-  contextStatus: $("#context-status"),
-  contextAction: $("#context-action"),
-  contextControls: $("#context-controls"),
-  narrativeKicker: $("#narrative-kicker"),
-  narrativeText: $("#narrative-text"),
-  danceCounter: $("#dance-counter"),
-  danceRoundLabel: $("#dance-round-label"),
-  roundFill: $("#round-progress-fill"),
-  pauseOverlay: $("#pause-overlay"),
-  inventoryOverlay: $("#inventory-overlay"),
-  instructionsOverlay: $("#instructions-overlay"),
-  aboutOverlay: $("#about-overlay"),
-  porisScreen: $("#poris-screen"),
-  completionScreen: $("#completion-screen"),
-  audioToggle: $("#audio-toggle"),
-  sensitivity: $("#look-sensitivity"),
-  sensitivityValue: $("#sensitivity-value"),
-  quality: $("#render-quality"),
-  toast: $("#toast")
+function syncAudio() {
+  if (playing() && sound) {
+    ambient.start().then(() => {
+      if (playing() && sound && busy && ["GONDANG_OGUONG", "RITUAL_DANCE"].includes(state.stage)) ambient.startTaboh();
+      else ambient.stopMusic();
+    }).catch(() => {});
+  } else {
+    ambient.stopMusic();
+    ambient.stop().catch(() => {});
+  }
+}
+function modal(id) {
+  overlay = $(id);
+  overlay.hidden = false;
+  $("game-hud").inert = true;
+  $("main-menu").inert = true;
+  $("completion-screen").inert = true;
+  scene.setPaused(true);
+  syncAudio();
+  overlay.querySelector("button").focus();
+}
+function close() {
+  overlay.hidden = true;
+  overlay = null;
+  $("game-hud").inert = $("main-menu").inert = $("completion-screen").inert = false;
+  scene.setPaused(!playing());
+  syncAudio();
+  if (playing()) renderActions();
+}
+function reader(title) {
+  $("reader-title").textContent = title;
+  reference.replaceChildren();
+  reference.scrollTop = 0;
+  modal("reader");
+}
+function entry(title, description) {
+  const row = node(reference, "div");
+  row.className = "journal-entry";
+  node(row, "strong", title);
+  node(row, "p", description);
+  return row;
+}
+function glossary() {
+  reader("Cultural glossary");
+  story.glossary.forEach(item => entry(item.term, item.definition));
+}
+
+function observationReport(parent) {
+  const seen = observed(state, "NGAWAH");
+  const list = node(parent, "div");
+  list.className = "checklist";
+  for (const [name, id, sign] of [["Dead snake", "forest-floor", "snake"], ["Griak call", "tree-sounds", "griak"]]) {
+    node(list, "span", name + " · " + (seen.includes(id) ? (state.scenario === sign ? "Yes" : "No") : "Unchecked"));
+  }
+  node(list, "span", seen.includes("land-observation") ? "Field inspected" : "Field unchecked");
+  node(list, "span", "Land untouched");
+}
+function journal() {
+  reader("Your quest journal");
+  entry(detail().title, detail().objective);
+  if (state.scenario) {
+    node(reference, "h3", state.reassessments.length ? "Fresh observation" : "Observation report");
+    observationReport(reference);
+  }
+  if (state.reassessments.length) entry("Ngawah report", "You reported " + (state.reassessments[0] === "snake" ? "a dead snake." : "the sound of a Griak bird."));
+  for (const s of story.stages) {
+    if (!s.scene || !state.completedStages.includes(s.id)) continue;
+    entry(s.scene + " · " + s.title, s.narrative);
+    if (s.id === "SACRIFICIAL_OFFERING") entry("Family offerings", story.offeringNote);
+  }
+}
+function inventory() {
+  reader("Offering materials · " + state.inventory.length + " / 6");
+  for (const id of story.requiredItemIds) {
+    const item = getDetailsById(id);
+    entry((state.inventory.includes(id) ? "✓ " : "○ ") + item.name, item.description);
+  }
+}
+$("journal").onclick = $("review").onclick = journal;
+$("inventory-open").onclick = inventory;
+$("glossary").onclick = $("review-glossary").onclick = glossary;
+$("review-food").onclick = () => {
+  reader("Four foods and Skuud");
+  for (const item of [...story.foodPreparations, getDetailsById("skuud-station")]) entry(item.name, item.description);
+};
+$("review-objects").onclick = () => {
+  reader("Ritual objects");
+  for (const item of story.items.filter(item => item.category !== "collection")) entry(item.name, item.description);
+};
+$("open-scope-menu").onclick = () => {
+  reader("The Sacred Beginning");
+  entry("Singai, Bau", "You are a young Bidayuh farmer. This year the families plan a major year-end Gawia. Before anyone clears the land, you will learn why your family honours Ieng Sumuk Ieng Babai.");
+  entry("Exploring", "Use WASD or the arrows to walk. Drag to look. Select a destination for a guided view. Press E to interact and F to collect. Tab opens your inventory, G the glossary, J the journal and Esc the pause menu.");
+  entry("About the reconstruction", "The simulation draws on an interview about Singai traditions. The conversations, village layout, tasks and people you exchange gifts with are examples created for the simulation. Elders perform the rituals. The central sacrifice takes place off screen.");
+  entry("Sound and captions", "Ambient sounds and instrumental cues are illustrative. The Griak call, Boris songs and the Pinyigar’s call are represented in text while recordings and permissions await confirmation.");
+};
+$("pause-button").onclick = () => modal("pause-overlay");
+$("resume-button").onclick = $("close-reader").onclick = close;
+$("sound").onclick = () => {
+  sound = !sound;
+  $("sound").textContent = sound ? "Mute" : "Unmute";
+  $("sound").setAttribute("aria-pressed", sound);
+  syncAudio();
 };
 
-let state = createRitualState();
-let mode = "menu";
-let hasJourney = false;
-let busy = false;
-let selectedId = "";
-let contextActionHandler = null;
-let contextOpen = false;
-let currentDanceRound = 1;
-let toastTimer = 0;
-let returnFocus = null;
-let nearbyTargetId = "";
-let dismissedInfoTargetId = "";
-// Mirrors the stylesheet's touch-controls breakpoint, so the wording matches the visible buttons.
-const touchLayout = window.matchMedia("(max-width: 760px), (pointer: coarse)");
-
-function showToast(message, duration = 3000) {
-  window.clearTimeout(toastTimer);
-  elements.toast.textContent = message;
-  elements.toast.hidden = false;
-  toastTimer = window.setTimeout(() => { elements.toast.hidden = true; }, duration);
+function read(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
-
-const userGate = mountSimulationFrontPage({ simulationId: "oran", showFeedback: showToast });
-
-function readSave() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!isValidSavedState(saved)) return null;
-    const fresh = createRitualState();
-    const validStages = new Set(Object.keys(STAGE_DETAILS));
-    return {
-      ...fresh,
-      ...saved,
-      inventory: saved.inventory.filter((id) => REQUIRED_GAME_ITEMS.includes(id)),
-      completedStages: saved.completedStages.filter((id) => validStages.has(id)),
-      ajangRecipients: saved.ajangRecipients.filter((id) => STAGE_DETAILS.AJANG_EXCHANGE.requiredTargets.includes(id))
-    };
-  } catch {
-    return null;
-  }
+function write(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch { toast("Storage is unavailable. This journey can continue in this tab."); }
 }
-
-function saveProgress() {
-  if (!hasJourney) return;
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  } catch {
-    showToast("Progress could not be saved in this browser. The current session remains playable.");
-  }
+function updateContinue() {
+  const save = restoreRitualState(progressStore.read());
+  const resume = save && !["START", "COMPLETED"].includes(save.stage);
+  $("continue-game").hidden = !resume;
+  if (resume) $("continue-game").textContent = "Continue · " + STAGE_DETAILS[save.stage].title;
 }
-
-function updateContinueButton() {
-  const saved = readSave();
-  elements.continueGame.disabled = !saved;
-  if (!saved) {
-    elements.continueDetail.textContent = "No saved progress";
-    return;
-  }
-  const details = STAGE_DETAILS[saved.stage];
-  elements.continueDetail.textContent = saved.stage === STAGES.COMPLETED
-    ? "Journey completed"
-    : `Scene ${String(details.scene).padStart(2, "0")} · ${details.title}`;
-}
-
-function createElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-function currentObservations() {
-  return state.interactions[state.stage] ?? [];
-}
-
-function objectiveEntries() {
-  const details = STAGE_DETAILS[state.stage];
-  if (state.stage === STAGES.FOOD_PREPARATION) {
-    return FOOD_PREPARATIONS.map((food) => ({
-      id: food.id,
-      label: `${food.name} · ${Math.min(state.foodSteps[food.id] ?? 0, food.steps.length)}/${food.steps.length} steps`,
-      complete: (state.foodSteps[food.id] ?? 0) >= food.steps.length
-    }));
-  }
-  if (state.stage === STAGES.ITEM_COLLECTION) {
-    return REQUIRED_GAME_ITEMS.map((id) => ({
-      id,
-      label: getDetailsById(id).name,
-      complete: state.inventory.includes(id)
-    }));
-  }
-  if (state.stage === STAGES.PAAD_SADIS) {
-    return details.steps.map((label, index) => ({
-      id: `paad-${index}`,
-      label,
-      complete: index < state.paadSadisStep,
-      current: index === state.paadSadisStep
-    }));
-  }
-  if (state.stage === STAGES.RITUAL_DANCE) {
-    return Array.from({ length: 4 }, (_, index) => ({
-      id: `round-${index + 1}`,
-      label: `Complete round ${index + 1}`,
-      complete: index < state.danceRounds,
-      current: index === state.danceRounds
-    }));
-  }
-  if (state.stage === STAGES.AJANG_EXCHANGE) {
-    return details.requiredTargets.map((id) => ({
-      id,
-      label: `Give one Ajang to ${getDetailsById(id).name}`,
-      complete: state.ajangRecipients.includes(id)
-    }));
-  }
-  if (details.event) {
-    return [{
-      id: details.event,
-      label: details.objective,
-      complete: Boolean(state.eventCompleted[state.stage]),
-      current: !state.eventCompleted[state.stage]
-    }];
-  }
-  return details.requiredTargets.map((id) => ({
-    id,
-    label: `Inspect ${getDetailsById(id)?.name ?? id}`,
-    complete: currentObservations().includes(id)
-  }));
-}
-
-function eventActionLabel() {
-  return {
-    ELDER_ARRIVAL: "Witness the elders' arrival",
-    STRUCTURE_CONSTRUCTION: "Observe structure construction",
-    SACRIFICIAL_OFFERING: "Read the non-graphic event",
-    SADIS_PREPARATION: "Observe Sadis preparation",
-    GONDANG_OGUONG: "Start Gondang Oguong",
-    RITUAL_DANCE: state.danceRounds ? "Resume the four-round dance" : "Begin the four-round dance",
-    FINAL_OFFERING: "Witness the final offering",
-    FEASTING: "Join the feasting scene",
-    CLEARING_BORI_ORAN: "Witness clearing and Pakuob setup"
-  }[state.stage] ?? "Begin scripted event";
-}
-
-function renderObjectives() {
-  const details = STAGE_DETAILS[state.stage];
-  const progress = getStageProgress(state);
-  elements.objectiveKicker.textContent = details.kicker;
-  elements.objectiveHeading.textContent = details.objective;
-  elements.objectiveList.replaceChildren();
-  for (const entry of objectiveEntries()) {
-    const item = createElement("li", `${entry.complete ? "is-complete" : ""}${entry.current ? " is-current" : ""}`, entry.label);
-    elements.objectiveList.append(item);
-  }
-  elements.objectiveFraction.textContent = `${progress.current} / ${progress.total}`;
-  elements.objectiveFill.style.width = `${Math.min(100, progress.current / progress.total * 100)}%`;
-  elements.objectiveStatus.textContent = busy
-    ? "Scripted event in progress — observe the performers. Continue when it finishes."
-    : progress.complete && details.next
-      ? `Next: select “Continue · ${STAGE_DETAILS[details.next].title}”.`
-      : state.stage === STAGES.FOOD_PREPARATION
-        ? "Next: approach each labelled station automatically, then use its step buttons."
-        : state.stage === STAGES.PAAD_SADIS
-          ? `Next: select “Perform action ${state.paadSadisStep + 1} of ${details.steps.length}”.`
-          : details.event
-            ? `Next: select “${eventActionLabel()}” in the objective panel.`
-            : `${progress.label}. Next: approach each labelled target for automatic interaction, then select Continue.`;
-
-  let actionLabel = "";
-  if (busy) {
-    actionLabel = "Event in progress…";
-  } else if (state.stage === STAGES.PAAD_SADIS && !progress.complete) {
-    actionLabel = `Perform action ${state.paadSadisStep + 1} of ${details.steps.length}`;
-  } else if (details.event && !progress.complete) {
-    actionLabel = eventActionLabel();
-  } else if (progress.complete && details.next && state.stage !== STAGES.PORIS_DECLARATION) {
-    actionLabel = `Continue · ${STAGE_DETAILS[details.next].title}`;
-  }
-  elements.stageAction.hidden = !actionLabel;
-  elements.stageAction.disabled = busy;
-  elements.stageAction.textContent = actionLabel;
-}
-
-function renderDanceCounter() {
-  const visible = state.stage === STAGES.RITUAL_DANCE;
-  elements.danceCounter.hidden = !visible;
-  if (!visible) return;
-  elements.danceRoundLabel.replaceChildren(
-    document.createTextNode(`Round ${currentDanceRound} `),
-    createElement("span", "", "/ 4")
-  );
-  document.querySelectorAll(".round-marks i").forEach((mark, index) => {
-    mark.classList.toggle("is-complete", index < state.danceRounds);
-    mark.classList.toggle("is-current", index === state.danceRounds && state.danceRounds < 4);
-  });
-}
-
-function renderHud() {
-  if (mode !== "play") return;
-  const details = STAGE_DETAILS[state.stage];
-  elements.stageNumber.textContent = `SCENE ${String(details.scene).padStart(2, "0")} / 15`;
-  elements.stageTitle.textContent = details.title;
-  elements.journeyProgress.style.width = `${details.scene / 15 * 100}%`;
-  elements.narrativeKicker.textContent = details.kicker;
-  elements.narrativeText.textContent = details.narrative;
-  elements.inventoryCount.textContent = String(state.inventory.length);
-  renderObjectives();
-  renderDanceCounter();
-  refreshObjectCard();
-  refreshInteractionPrompt();
-  scene.syncState(state);
-  saveProgress();
-}
-
-function setContextPaused(paused) {
-  if (mode !== "play") return;
-  const modalOpen = [elements.pauseOverlay, elements.inventoryOverlay, elements.instructionsOverlay, elements.aboutOverlay]
-    .some((overlay) => !overlay.hidden);
-  scene.setPaused(paused || modalOpen);
-}
-
-function showContext({ id = "", kicker, title, description, steps = [], currentStep = -1, status = "", actionLabel = "", onAction = null, actionDisabled = false }) {
-  selectedId = id;
-  contextActionHandler = onAction;
-  elements.contextKicker.textContent = kicker;
-  elements.contextTitle.textContent = title;
-  elements.contextDescription.textContent = description;
-  elements.contextSteps.replaceChildren();
-  elements.contextSteps.hidden = steps.length === 0;
-  steps.forEach((text, index) => {
-    const className = index < currentStep ? "is-complete" : index === currentStep ? "is-current" : "";
-    elements.contextSteps.append(createElement("li", className, text));
-  });
-  elements.contextStatus.textContent = status;
-  elements.contextStatus.hidden = !status;
-  elements.contextAction.hidden = !actionLabel;
-  elements.contextAction.disabled = actionDisabled;
-  elements.contextAction.textContent = actionLabel;
-  elements.context.hidden = false;
-  contextOpen = true;
-  setContextPaused(true);
-  elements.contextControls.textContent = actionLabel
-    ? "Press Enter to continue · Esc to close"
-    : "Scroll to read · Esc to close";
-  (actionLabel ? elements.contextAction : $("#context-close")).focus();
-}
-
-function closeContext(resume = true) {
-  if (!contextOpen) return;
-  elements.context.hidden = true;
-  contextOpen = false;
-  selectedId = "";
-  contextActionHandler = null;
-  if (resume) setContextPaused(false);
-}
-
-function dismissObjectInfo() {
-  if (!nearbyTargetId) return;
-  dismissedInfoTargetId = nearbyTargetId;
-  refreshObjectCard();
-  scene.focus();
-}
-
-function refreshObjectCard() {
-  const details = nearbyTargetId ? getDetailsById(nearbyTargetId) : null;
-  const collected = state.stage === STAGES.ITEM_COLLECTION && state.inventory.includes(nearbyTargetId);
-  elements.objectCard.hidden = !details || collected || dismissedInfoTargetId === nearbyTargetId;
-  if (elements.objectCard.hidden) return;
-
-  let kicker = "Automatic object inspection";
-  let status = currentObservations().includes(nearbyTargetId) ? "Inspected automatically." : "Walk close to inspect automatically.";
-  if (state.stage === STAGES.ITEM_COLLECTION) {
-    kicker = "Required ritual item";
-    status = "Collected automatically at close range.";
-  } else if (state.stage === STAGES.AJANG_EXCHANGE) {
-    status = state.ajangRecipients.includes(nearbyTargetId)
-      ? "Ajang exchange complete with this participant."
-      : "One Ajang is given automatically at close range.";
-  } else if (state.stage === STAGES.FOOD_PREPARATION) {
-    const current = state.foodSteps[nearbyTargetId] ?? 0;
-    kicker = "Interactive food preparation";
-    status = current >= details.steps.length
-      ? "Preparation complete."
-      : `Station opened automatically. Next: step ${current + 1} of ${details.steps.length}.`;
-  } else if (STAGE_DETAILS[state.stage].event || state.stage === STAGES.PAAD_SADIS) {
-    status = "Use the objective panel to begin this stage's action.";
-  }
-
-  elements.objectCardKicker.textContent = kicker;
-  elements.objectCardTitle.textContent = details.name;
-  elements.objectCardDescription.textContent = details.description;
-  elements.objectCardStatus.textContent = status;
-  elements.objectCardStatus.hidden = !status;
-}
-
-function nearbyActionLabel(id) {
-  if (!id || busy) return "";
-  if (state.stage === STAGES.FOOD_PREPARATION) return "Station opens automatically";
-  if (state.stage === STAGES.ITEM_COLLECTION) return state.inventory.includes(id) ? "Collected" : "Collects automatically";
-  if (state.stage === STAGES.AJANG_EXCHANGE) return state.ajangRecipients.includes(id) ? "Exchange complete" : "Ajang given automatically";
-  if (STAGE_DETAILS[state.stage].event || state.stage === STAGES.PAAD_SADIS) return "Use the objective panel to continue";
-  return currentObservations().includes(id) ? "Inspected automatically" : "Approach to inspect";
-}
-
-function refreshInteractionPrompt() {
-  const label = nearbyActionLabel(nearbyTargetId);
-  elements.reticle.classList.toggle("is-active", Boolean(label));
-  if (label) {
-    elements.prompt.replaceChildren(createElement("span", "mouse-icon"), createElement("span", "", `${getDetailsById(nearbyTargetId)?.name ?? nearbyTargetId} · ${label}`));
-  } else {
-    const idleText = touchLayout.matches
-      ? "Drag to look · use the pad to move · approach labels to inspect"
-      : "Drag to look · WASD to move · approach labels to inspect";
-    elements.prompt.replaceChildren(createElement("span", "mouse-icon"), createElement("span", "", idleText));
-  }
-}
-
-function handleNearbyChange(id) {
-  if (id !== nearbyTargetId) dismissedInfoTargetId = "";
-  nearbyTargetId = id;
-  elements.objectCard.scrollTop = 0;
-  if (id && mode === "play" && !busy && STAGE_DETAILS[state.stage].requiredTargets.includes(id)) {
-    if (state.stage === STAGES.FOOD_PREPARATION) openFoodStation(id);
-    else if (!STAGE_DETAILS[state.stage].event && state.stage !== STAGES.PAAD_SADIS) onInteract(id);
-  }
-  refreshInteractionPrompt();
-  refreshObjectCard();
-}
-
-function openFoodStation(id) {
-  const food = FOOD_PREPARATIONS.find((entry) => entry.id === id);
-  if (!food) return;
-  const current = state.foodSteps[id] ?? 0;
-  const complete = current >= food.steps.length;
-  showContext({
-    id,
-    kicker: "Interactive food preparation",
-    title: food.name,
-    description: food.description,
-    steps: food.steps,
-    currentStep: current,
-    status: complete ? "Preparation complete." : `Next: step ${current + 1} of ${food.steps.length}.`,
-    actionLabel: complete ? "Preparation complete" : `Perform step ${current + 1}`,
-    actionDisabled: complete,
-    onAction: complete ? null : () => {
-      state = advanceFoodPreparation(state, id);
-      scene.animateFood(id);
-      const updated = state.foodSteps[id];
-      showToast(`${food.name} · Step ${updated} of ${food.steps.length} complete`);
-      renderHud();
-      openFoodStation(id);
-    }
-  });
-}
-
-function openStageNotes() {
-  const details = STAGE_DETAILS[state.stage];
-  const progress = getStageProgress(state);
-  let actionLabel = "";
-  let onAction = null;
-  if (details.event && !progress.complete && !busy) {
-    actionLabel = state.stage === STAGES.SACRIFICIAL_OFFERING ? "Observe the non-graphic event" : eventActionLabel();
-    onAction = () => {
-      closeContext();
-      beginCeremony();
-    };
-  } else if (progress.complete && details.next && state.stage !== STAGES.PORIS_DECLARATION) {
-    actionLabel = `Continue · ${STAGE_DETAILS[details.next].title}`;
-    onAction = () => {
-      closeContext(false);
-      advanceStage();
-    };
-  }
-  showContext({
-    kicker: details.kicker,
-    title: details.title,
-    description: details.narrative,
-    steps: details.steps ?? [],
-    currentStep: state.stage === STAGES.PAAD_SADIS ? state.paadSadisStep : -1,
-    status: progress.complete ? "Stage objective complete." : details.objective,
-    actionLabel,
-    onAction
-  });
-}
-
-function onInteract(id, { touch = false } = {}) {
-  if (mode !== "play" || busy || !elements.pauseOverlay.hidden || !elements.inventoryOverlay.hidden) return;
-  if (!STAGE_DETAILS[state.stage].requiredTargets.includes(id)) {
-    showToast("This object is not part of the current stage objective.");
-    return;
-  }
-  if (state.stage === STAGES.FOOD_PREPARATION) {
-    openFoodStation(id);
-    return;
-  }
-  // Scripted events and PAAD steps always start from their stage controls.
-  if (STAGE_DETAILS[state.stage].event || state.stage === STAGES.PAAD_SADIS) {
-    if (touch) openStageNotes();
-    return;
-  }
-  const previousState = state;
-  state = recordInteraction(state, id);
-  if (state !== previousState && id === "griak-bird") audio.playGriak();
-  if (state.stage === STAGES.ITEM_COLLECTION && state.inventory.length > previousState.inventory.length) {
-    showToast(`${getDetailsById(id).name} added to inventory`);
-    audio.playBell();
-  } else if (state.stage === STAGES.AJANG_EXCHANGE && state.ajangRecipients.length > previousState.ajangRecipients.length) {
-    showToast(`One Ajang given to ${getDetailsById(id).name}`);
-    audio.playBell();
-    scene.playExchange(id);
-  }
-  renderHud();
-}
-
-function beginCeremony() {
-  if (busy || state.eventCompleted[state.stage]) return;
-  const started = scene.playEvent(state.stage);
-  if (!started) return;
-  busy = true;
-  if (state.stage === STAGES.SADIS_PREPARATION) audio.playBorisSong();
-  if (state.stage === STAGES.GONDANG_OGUONG) audio.startTaboh();
-  if (state.stage === STAGES.RITUAL_DANCE) {
-    currentDanceRound = Math.min(4, state.danceRounds + 1);
-    audio.startTaboh();
-  }
-  if (state.stage === STAGES.FINAL_OFFERING) {
-    audio.playShout();
-    showToast("Pinyigar: “Tra! Tra! Tra! Tra! Ooiii..!”", 4500);
-  }
-  renderHud();
-}
-
-function beginPaadSadisStep() {
-  if (busy || state.paadSadisStep >= STAGE_DETAILS.PAAD_SADIS.steps.length) return;
-  if (!scene.playPaadStep(state.paadSadisStep)) return;
-  busy = true;
-  if (state.paadSadisStep >= 1) audio.playBell();
-  closeContext(false);
-  renderHud();
-}
-
-function enterStage({ reposition = true } = {}) {
+function showMenu() {
+  $("game-hud").hidden = $("completion-screen").hidden = true;
+  $("main-menu").hidden = false;
   busy = false;
-  currentDanceRound = Math.min(4, state.danceRounds + 1);
-  closeContext(false);
-  audio.stopMusic();
-  if (reposition) scene.setStage(state.stage, state);
-  else scene.syncState(state);
-
-  if (state.stage === STAGES.PORIS_DECLARATION) {
-    mode = "poris";
-    elements.hud.hidden = true;
-    elements.porisScreen.hidden = false;
-    scene.setPaused(true);
-    saveProgress();
-    $("#accept-poris").focus();
-    return;
-  }
-  if (state.stage === STAGES.COMPLETED) {
-    showCompletion();
-    return;
-  }
-  mode = "play";
-  elements.hud.hidden = false;
-  elements.porisScreen.hidden = true;
-  elements.completionScreen.hidden = true;
-  scene.setPaused(false);
-  renderHud();
-  scene.focus();
-}
-
-function advanceStage() {
-  if (busy) return;
-  const result = transitionRitual(state, { type: "ADVANCE" });
-  if (!result.changed) {
-    showToast(result.message);
-    return;
-  }
-  state = result.state;
-  showToast(result.message);
-  enterStage();
-}
-
-function showCompletion() {
-  mode = "completed";
-  closeContext(false);
-  elements.hud.hidden = true;
-  elements.porisScreen.hidden = true;
-  elements.completionScreen.hidden = false;
-  scene.setStage(STAGES.COMPLETED, state);
-  scene.setPaused(true);
-  audio.stopMusic();
-  audio.playGong();
-  saveProgress();
-  updateContinueButton();
-  $("#return-menu").focus();
-}
-
-function beginNewGame() {
-  if (!userGate.ensureLoggedIn()) return;
-  userGate.recordPlay();
   state = createRitualState();
-  const result = transitionRitual(state, { type: "START" });
-  state = result.state;
-  hasJourney = true;
-  mode = "story";
-  busy = false;
-  for (const screen of [elements.mainMenu, elements.hud, elements.porisScreen, elements.completionScreen, elements.pauseOverlay, elements.inventoryOverlay]) {
-    screen.hidden = true;
-  }
-  elements.storyScreen.hidden = false;
-  elements.storyText.textContent = STAGE_DETAILS.INTRODUCTION.narrative;
-  scene.setStage(STAGES.INTRODUCTION, state);
-  scene.setPaused(true);
-  saveProgress();
-  setAmbience(true);
-  elements.storyContinue.focus();
-}
-
-function continueStory() {
-  elements.storyScreen.hidden = true;
-  mode = "play";
-  advanceStage();
-}
-
-function continueSavedGame() {
-  if (!userGate.ensureLoggedIn()) return;
-  const saved = readSave();
-  if (!saved) return;
-  userGate.recordPlay();
-  state = saved;
-  hasJourney = true;
-  elements.mainMenu.hidden = true;
-  elements.completionScreen.hidden = true;
-  setAmbience(true);
-  if (state.stage === STAGES.INTRODUCTION) {
-    mode = "story";
-    elements.storyScreen.hidden = false;
-    elements.storyText.textContent = STAGE_DETAILS.INTRODUCTION.narrative;
-    scene.setStage(state.stage, state);
-    scene.setPaused(true);
-    elements.storyContinue.focus();
-    return;
-  }
-  elements.storyScreen.hidden = true;
-  enterStage();
-}
-
-function returnToMenu() {
-  saveProgress();
-  closeContext(false);
-  mode = "menu";
-  busy = false;
-  for (const screen of [elements.storyScreen, elements.hud, elements.porisScreen, elements.completionScreen, elements.pauseOverlay, elements.inventoryOverlay, elements.instructionsOverlay, elements.aboutOverlay]) {
-    screen.hidden = true;
-  }
-  elements.mainMenu.hidden = false;
   scene.setMenuView();
   scene.setPaused(true);
-  audio.stopMusic();
-  updateContinueButton();
-  userGate.refresh();
-  elements.newGame.focus();
+  syncAudio();
+  gate.refresh();
+}
+function begin(resume) {
+  if (!gate.ensureLoggedIn()) return;
+  const save = resume && restoreRitualState(progressStore.read());
+  if (resume && !save) return toast("This save cannot be resumed.");
+  gate.recordPlay();
+  state = save || transitionRitual(createRitualState(), { type: "START" }).state;
+  $("main-menu").hidden = $("completion-screen").hidden = true;
+  $("game-hud").hidden = false;
+  busy = false;
+  render(true);
+  if (state.stage === "RITUAL_DANCE" && state.danceRounds > 0 && eventReady(state)) observe();
+  else syncAudio();
+}
+$("new-game").onclick = $("replay-game").onclick = () => begin(false);
+$("continue-game").onclick = () => begin(true);
+$("return-menu").onclick = () => { close(); showMenu(); };
+
+function act(type, data = {}) {
+  if (!playing() || busy) return;
+  const result = transitionRitual(state, { type, ...data });
+  if (!result.changed) {
+    toast(result.message);
+    return false;
+  }
+  const moved = result.state.stage !== state.stage;
+  state = result.state;
+  if (type === "EXCHANGE") scene.playExchange(data.id);
+  if (type === "FOOD") scene.animateFood(data.id);
+  if (type === "DAY" || data.value?.startsWith?.("Soak for")) fade();
+  if (type === "COLLECT" || type === "REASSESS") focused = "";
+  render(moved);
+  if (result.message) toast(result.message);
+  return true;
 }
 
-function openOverlay(overlay, trigger) {
-  returnFocus = trigger ?? document.activeElement;
-  closeContext(false);
-  scene.setPaused(true);
-  overlay.hidden = false;
-  overlay.querySelector("button, input, select")?.focus();
-}
-
-function closeOverlay(overlay) {
-  overlay.hidden = true;
-  if (mode === "play" && !contextOpen) scene.setPaused(false);
-  if (overlay === elements.pauseOverlay && mode === "play") scene.focus();
-  else returnFocus?.focus();
-}
-
-function openPause() {
-  if (mode !== "play" || !elements.pauseOverlay.hidden) return;
-  openOverlay(elements.pauseOverlay, $("#pause-button"));
-}
-
-function renderInventory() {
-  elements.inventoryList.replaceChildren();
-  elements.inventoryModalCount.textContent = `${state.inventory.length} / ${REQUIRED_GAME_ITEMS.length}`;
-  REQUIRED_GAME_ITEMS.forEach((id, index) => {
-    const details = getDetailsById(id);
-    const collected = state.inventory.includes(id);
-    const item = createElement("article", `inventory-item${collected ? " is-collected" : " is-empty"}`);
-    const icon = createElement("span", "inventory-icon");
-    icon.append(createElement("span", "", collected ? "✓" : String(index + 1).padStart(2, "0")));
-    const copy = document.createElement("div");
-    copy.append(
-      createElement("strong", "", details.name),
-      createElement("p", "", details.description),
-      createElement("small", "", collected ? "Collected" : "Not yet collected")
-    );
-    item.append(icon, copy);
-    elements.inventoryList.append(item);
-  });
-}
-
-function openInventory() {
-  if (mode !== "play") return;
-  renderInventory();
-  openOverlay(elements.inventoryOverlay, $("#inventory-open"));
-}
-
-async function setAmbience(enabled) {
-  try {
-    if (enabled) await audio.start();
-    else await audio.stop();
-    elements.audioToggle.textContent = audio.enabled ? "Sound on" : "Sound off";
-    elements.audioToggle.setAttribute("aria-pressed", String(audio.enabled));
-  } catch (error) {
-    showToast(`Audio could not start: ${error.message}`);
+function fade() {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    $("oran-scene").animate([{ opacity: 1 }, { opacity: 0.12 }, { opacity: 1 }], 950);
   }
 }
-
-function saveSettings() {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      sensitivity: Number(elements.sensitivity.value),
-      quality: elements.quality.value
-    }));
-  } catch {
+function arrange(spec, type, submit) {
+  const selects = spec.map(([label, options]) => {
+    const el = node(node(tasks, "label", label), "select");
+    for (const option of ["Choose…", ...options]) node(el, "option", option);
+    return el;
+  });
+  button(tasks, submit, () => act(type, { value: selects.map(el => el.value) }), true);
+}
+function options(prompt, choices, type, extra = {}) {
+  info(prompt).className = "prompt";
+  for (const [label, value] of choices) choice(label, type, { ...extra, value });
+}
+function observe() {
+  if (busy || !playing()) return;
+  const started = state.stage === "PAAD_SADIS" ? scene.playPaadStep(state.paadSadisStep) : scene.playEvent(state.stage);
+  if (!started) return;
+  busy = true;
+  syncAudio();
+  renderTasks();
+  card.scrollTop = 0;
+}
+const events = {
+  ELDER_ARRIVAL: "Welcome the Gawia Elders",
+  STRUCTURE_CONSTRUCTION: "Watch the elders build",
+  SACRIFICIAL_OFFERING: "Observe the morning ceremony",
+  SADIS_PREPARATION: "Watch the preparations",
+  GONDANG_OGUONG: "Watch the procession form",
+  RITUAL_DANCE: "Watch all four rounds",
+  FINAL_OFFERING: "Watch the Pinyigar place the offering",
+  FEASTING: "Join the feast",
+  CLEARING_BORI_ORAN: "Watch the Pinyigar establish the Pakuob"
+};
+function interact(collect = false) {
+  if (!playing() || busy || !nearby || !scene.getActiveTargets().includes(nearby)) return;
+  const id = nearby;
+  if (state.stage === "FOOD_PREPARATION" && focused && focused !== id && story.foodPreparations.some(
+    food => food.id === focused && (state.foodSteps[focused] ?? 0) < food.steps.length
+  )) return toast("Finish the current station first.");
+  if (collect) {
+    if (state.stage !== "ITEM_COLLECTION") return;
+    if (!observed(state).includes(id)) return toast("Inspect the item with E first.");
+    return act("COLLECT", { id, value: id === "purut" ? "several" : id === "cooked-rice" ? "wrapped" : 1 });
+  }
+  focused = id;
+  if (state.stage === "AJANG_EXCHANGE") return act("EXCHANGE", { id });
+  if (state.stage === "FOOD_PREPARATION" || observed(state).includes(id)) {
+    renderTasks();
+    card.scrollTop = 0;
     return;
   }
+  act("INSPECT", { id });
 }
-
-let scene;
-try {
-  scene = createOranScene({
-    container: elements.scene,
-    onInteract,
-    onNearbyChange: handleNearbyChange,
-    onReady: () => {
-      elements.loading.hidden = true;
-    },
-    onAssetError: (error) => {
-      elements.loading.querySelector("p").textContent = "The high-detail assets could not be loaded";
-      elements.loading.querySelector("small").textContent = `${error.message} · Reload after checking the local asset files.`;
-    },
-    onEventComplete: (stageId) => {
-      if (state.stage !== stageId) return;
-      state = markEventComplete(state, stageId);
-      busy = false;
-      if ([STAGES.GONDANG_OGUONG, STAGES.RITUAL_DANCE].includes(stageId)) audio.stopMusic();
-      if (stageId === STAGES.CLEARING_BORI_ORAN) audio.playGong();
-      showToast(`${STAGE_DETAILS[stageId].title} complete`);
-      renderHud();
-    },
-    onDanceProgress: ({ completedRounds, currentRound, fraction }) => {
-      currentDanceRound = currentRound;
-      elements.danceRoundLabel.replaceChildren(document.createTextNode(`Round ${currentRound} `), createElement("span", "", "/ 4"));
-      elements.roundFill.style.width = `${fraction * 100}%`;
-      document.querySelectorAll(".round-marks i").forEach((mark, index) => {
-        mark.classList.toggle("is-complete", index < completedRounds);
-        mark.classList.toggle("is-current", index === completedRounds && completedRounds < 4);
-      });
-      if (completedRounds > state.danceRounds) {
-        state = setDanceProgress(state, completedRounds);
-        renderHud();
-        if (completedRounds < 4) showToast(`Round ${completedRounds} complete · ${4 - completedRounds} remaining`);
-      }
-    },
-    onPaadStepComplete: () => {
-      state = advancePaadSadis(state);
-      busy = false;
-      audio.playGong();
-      showToast(`Paad Sadis action ${state.paadSadisStep} of 4 complete`);
-      renderHud();
+function guidance(ids) {
+  const list = node(actions, "div");
+  list.className = "guide";
+  const here = ids.includes(nearby) ? nearby : "";
+  if (here) {
+    const name = getDetailsById(here).name;
+    if (state.stage === "ITEM_COLLECTION" && observed(state).includes(here)) {
+      const animal = here === "boar" || here === "live-chicken";
+      button(list, "F · " + (animal ? "Confirm with villager" : "Collect " + name), () => interact(true), true);
+    } else {
+      button(list, "E · " + (state.stage === "AJANG_EXCHANGE" ? "Exchange with " : "") + name, () => interact(), true);
     }
-  });
-} catch (error) {
-  elements.loading.querySelector("p").textContent = "The 3D scene could not start";
-  elements.loading.querySelector("small").textContent = error.message;
-  throw error;
+  }
+  const remaining = ids.filter(id => id !== here);
+  if (!remaining.length) return;
+  const destinations = node(list, "div");
+  destinations.className = "split";
+  for (const id of remaining) {
+    button(destinations, "Find " + getDetailsById(id).name, () => {
+      if (!scene.focusTarget(id)) return toast("Move closer and look towards the marker.");
+      scene.focus();
+    });
+  }
+}
+function renderActions() {
+  actions.replaceChildren();
+  if (!playing() || busy || (getStageProgress(state).complete && state.stage !== "FOOD_PREPARATION")) return;
+  const ids = scene.getActiveTargets();
+  if (state.stage === "FOOD_PREPARATION") {
+    if (foodReady(state)) {
+      if (state.skuud) return;
+      if (focused !== "skuud-station") guidance(ids);
+      button(actions, "Continue to the offerings", () => act("ADVANCE"), focused !== "skuud-station");
+      return;
+    }
+    if (story.foodPreparations.some(f => f.id === focused && (state.foodSteps[f.id] ?? 0) < f.steps.length)) return;
+    return guidance(ids.filter(id => state.foodSteps[id] !== getDetailsById(id).steps.length));
+  }
+  if (state.stage === "PAAD_SADIS" || (state.stage === "NGAWAH" && omen(state)) || !ids.length) return;
+  guidance(ids.filter(id => state.stage === "ITEM_COLLECTION" || !observed(state).includes(id)));
 }
 
-const restored = readSave();
-if (restored) {
-  state = restored;
-  hasJourney = true;
+function prepare() {
+  if (foodReady(state)) {
+    info("Optional activity · " + getDetailsById("skuud-station").description);
+    if (focused !== "skuud-station") info("Visit the Skuud station to try the combination, or continue to the offerings.");
+    if (focused === "skuud-station") arrange(SKUUD, "SKUUD", "Tie the Skuud");
+    return;
+  }
+  const food = story.foodPreparations.find(f => f.id === focused);
+  const step = state.foodSteps[focused] ?? 0;
+  if (!food || step === food.steps.length) {
+    if (food) info("✓ " + food.name + " prepared. " + food.description);
+    info("Visit a station and press E to begin.");
+    return;
+  }
+  info(food.name + " · " + (step + 1) + " / " + food.steps.length).className = "count";
+  options(food.steps[step], food.choices[step].map(value => [value, value]), "FOOD", { step, id: food.id });
 }
-updateContinueButton();
-
-try {
-  const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY));
-  const legacySettings = JSON.parse(localStorage.getItem(LEGACY_SETTINGS_KEY));
-  const sensitivity = settings?.sensitivity ?? legacySettings?.sensitivity;
-  if (sensitivity) elements.sensitivity.value = String(sensitivity);
-  if (["high", "balanced", "low"].includes(settings?.quality)) elements.quality.value = settings.quality;
-} catch {
-  // Default settings remain available.
+function ngawah() {
+  if (!state.scenario) {
+    options("Choose a forest observation to explore.", [["A quiet forest", "clear"], ["A sign on the ground", "snake"], ["A sound in the canopy", "griak"]], "SCENARIO");
+  } else if (state.reported) {
+    info("“Thank you for telling me. Leave the land untouched.”");
+    info("The interview does not specify what the community decides next. Try a separate observation as a learning exercise.");
+    choice("Start a fresh observation", "REASSESS", {}, true);
+  } else if (omen(state)) {
+    info(omen(state) === "snake" ? "A dead snake lies on the forest floor. This is a bad omen." : "You hear a Griak bird in the canopy. Its call is a bad omen.");
+    choice("Report the sign to your elder", "REPORT", {}, true);
+  } else {
+    if (focused === "forest-floor") info("Fallen leaves cover the ground. You see no dead snake.");
+    if (focused === "tree-sounds") info("You listen among the trees. No Griak call is heard.");
+    if (focused === "land-observation") info(getDetailsById(focused).description);
+    choice("Begin clearing the land", "CLEAR_LAND");
+  }
 }
-elements.sensitivityValue.value = Number(elements.sensitivity.value).toFixed(1);
-scene.setSensitivity(elements.sensitivity.value);
-scene.setQuality(elements.quality.value);
-scene.setPaused(true);
+function poris() {
+  const day = state.porisDays + 1;
+  info(["Day 1 · Gawia day", "Day 2 · Staying in the Kupuo", "Day 3 · Another path", "Day 4 · The final day"][day - 1]).className = "count";
+  if (day === 2) return options("Your family wants to visit its fields. May you leave the Kupuo today?", [["Yes", "yes"], ["No", "no"]], "DAY", { day });
+  const id = day === 1 ? "pakuob" : "side-path";
+  if (day !== 4 && !observed(state).includes(id)) return info("Approach the " + (day === 1 ? "village exit." : "alternative path."));
+  info(day === 4 ? "Stay within the village until the whole day has passed." : getDetailsById(id).description);
+  choice("Observe the rest of day " + day, "DAY", { day }, true);
+}
 
-elements.newGame.addEventListener("click", beginNewGame);
-elements.continueGame.addEventListener("click", continueSavedGame);
-elements.storyContinue.addEventListener("click", continueStory);
-elements.stageAction.addEventListener("click", () => {
+function renderTasks() {
+  tasks.replaceChildren();
+  actions.replaceChildren();
+  const s = detail();
+  const seen = observed(state);
   const progress = getStageProgress(state);
-  if (state.stage === STAGES.PAAD_SADIS && !progress.complete) beginPaadSadisStep();
-  else if (STAGE_DETAILS[state.stage].event && !progress.complete) {
-    if (state.stage === STAGES.SACRIFICIAL_OFFERING) openStageNotes();
-    else beginCeremony();
-  } else if (progress.complete) advanceStage();
-});
-elements.contextAction.addEventListener("click", () => contextActionHandler?.());
-$("#context-close").addEventListener("click", () => closeContext());
-elements.objectCardClose.addEventListener("click", dismissObjectInfo);
-$("#open-stage-notes").addEventListener("click", openStageNotes);
-$("#objective-read-notes").addEventListener("click", openStageNotes);
-$("#inventory-open").addEventListener("click", openInventory);
-$("#close-inventory").addEventListener("click", () => closeOverlay(elements.inventoryOverlay));
-$("#pause-button").addEventListener("click", openPause);
-$("#resume-simulation").addEventListener("click", () => closeOverlay(elements.pauseOverlay));
-$("#pause-menu").addEventListener("click", returnToMenu);
-$("#restart-game").addEventListener("click", beginNewGame);
-$("#return-menu").addEventListener("click", returnToMenu);
-$("#replay-story").addEventListener("click", beginNewGame);
-$("#accept-poris").addEventListener("click", advanceStage);
-$("#open-instructions").addEventListener("click", (event) => openOverlay(elements.instructionsOverlay, event.currentTarget));
-$("#close-instructions").addEventListener("click", () => closeOverlay(elements.instructionsOverlay));
-$("#open-about").addEventListener("click", (event) => openOverlay(elements.aboutOverlay, event.currentTarget));
-$("#close-about").addEventListener("click", () => closeOverlay(elements.aboutOverlay));
-elements.audioToggle.addEventListener("click", () => setAmbience(!audio.enabled));
-elements.sensitivity.addEventListener("input", () => {
-  elements.sensitivityValue.value = Number(elements.sensitivity.value).toFixed(1);
-  scene.setSensitivity(elements.sensitivity.value);
-  saveSettings();
-});
-elements.quality.addEventListener("change", () => {
-  scene.setQuality(elements.quality.value);
-  saveSettings();
-});
-
-document.querySelectorAll("[data-direction]").forEach((button) => {
-  const release = () => scene.setDirection(button.dataset.direction, false);
-  button.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    scene.setDirection(button.dataset.direction, true);
-  });
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointerleave", release);
-  button.addEventListener("pointercancel", release);
-});
-
-// Only a card whose text overflows takes pointer events, so the text can be scrolled; otherwise it stays click-through.
-const objectCardSizeObserver = new ResizeObserver(() => {
-  const card = elements.objectCard;
-  card.classList.toggle("is-scrollable", card.scrollHeight - card.clientHeight > 1);
-});
-objectCardSizeObserver.observe(elements.objectCard);
-
-touchLayout.addEventListener("change", () => {
-  refreshInteractionPrompt();
-  refreshObjectCard();
-});
-
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.repeat) {
-    const focusedControl = event.target instanceof HTMLElement
-      ? event.target.closest("button, input, select, textarea, a")
-      : null;
-    if (focusedControl && !focusedControl.closest("[hidden]")) return;
-    const continueButton = !elements.storyScreen.hidden ? elements.storyContinue
-      : contextOpen ? (elements.contextAction.hidden ? $("#context-close") : elements.contextAction)
-        : !elements.pauseOverlay.hidden ? $("#resume-simulation")
-          : !elements.inventoryOverlay.hidden ? $("#close-inventory")
-            : !elements.instructionsOverlay.hidden ? $("#close-instructions")
-              : !elements.aboutOverlay.hidden ? $("#close-about")
-                : !elements.porisScreen.hidden ? $("#accept-poris")
-                  : mode === "play" && !elements.stageAction.hidden ? elements.stageAction
-                    : null;
-    if (continueButton && !continueButton.disabled) {
-      event.preventDefault();
-      continueButton.click();
+  $("stage-status").textContent = progress.label;
+  if (busy) {
+    info(s.id === "PAAD_SADIS" ? s.steps[state.paadSadisStep] : "Observing · " + s.title);
+    if (s.id === "RITUAL_DANCE") {
+      const bar = node(tasks, "progress");
+      bar.setAttribute("aria-label", "Dance rounds");
+      bar.max = DANCE_ROUNDS;
+      bar.value = state.danceRounds;
+      $("stage-status").textContent = "Round " + (state.danceRounds + 1) + " of " + DANCE_ROUNDS;
     }
+    if (s.id === "SACRIFICIAL_OFFERING") info("Sina Atuk · " + getDetailsById("sina-atuk").description + " The ceremony continues off screen.");
+    if (s.id === "SADIS_PREPARATION") info("The Dayung Boris sing from the swing. Their song accompanies the preparation of the Sadis.");
     return;
   }
+  if (focused && seen.includes(focused) && [1, 3, 5, 6, 7, 9, 11].includes(s.scene)) {
+    info(getDetailsById(focused).name).className = "count";
+    info(getDetailsById(focused).description);
+  }
+  if (s.id === "FOOD_PREPARATION" && progress.complete && !state.skuud) {
+    prepare();
+    renderActions();
+    return;
+  }
+  if (progress.complete) {
+    if (s.id === "NGAWAH") {
+      info("You found neither of the two documented bad omens. Return to the village with your elder.");
+      observationReport(tasks);
+      return next("Submit observation report and return");
+    }
+    if (s.id === "FOOD_PREPARATION") info(getDetailsById("skuud-station").description);
+    if (s.id === "PORIS_DECLARATION") info("Four complete days have passed, beginning on Gawia day. The community can now leave the Kupuo.");
+    next(s.next === "COMPLETED" ? "Return to your family elder" : "Continue · " + STAGE_DETAILS[s.next].title);
+    return;
+  }
+  if (s.id === "FINAL_OFFERING" && state.call) info("Pinyigar · “" + story.call + "”").className = "caption";
+  if (eventReady(state)) {
+    button(tasks, events[s.id], observe, true);
+    return;
+  }
+  switch (s.id) {
+    case "INTRODUCTION":
+      if (!seen.length) {
+        info("You wake at the longhouse. Walk with WASD, drag to look and press E beside your elder. You can also use Find to approach a destination.");
+      } else {
+        info("Saya revealed this first Gawia of the farming year. We ask our ancestors for an abundant harvest of podi.");
+        const questions = node(tasks, "details");
+        node(questions, "summary", "Ask your family elder");
+        story.questions.forEach(({ prompt, answer }, id) => {
+          button(questions, prompt, () => {
+            if (!state.questions.includes(id)) act("ASK", { id });
+            reader(prompt);
+            entry("Family elder", answer);
+          });
+        });
+        options("When do we hold Gawia Poris Oran?", [["Every farming year", "annual"], ["When a major year-end Gawia is planned", "major"]], "YEAR");
+      }
+      break;
+    case "NGAWAH": ngawah(); break;
+    case "FOOD_PREPARATION": prepare(); break;
+    case "ITEM_COLLECTION": info("Press E to inspect and F to collect or confirm. Tab opens your inventory."); break;
+    case "STRUCTURE_CONSTRUCTION":
+      if (!state.authorised) options("Who may build the structures?", [["I will build them", "player"], ["The Gawia Elders", "elders"]], "BUILDER");
+      else if (s.requiredTargets.every(target => seen.includes(target))) arrange(STRUCTURES, "STRUCTURES", "Check the structures");
+      break;
+    case "SACRIFICIAL_OFFERING":
+      info(story.offeringNote);
+      options("Why does each family receive a portion?", [["To seek a good paddy harvest", "harvest"], ["To mark the end of Poris", "poris"]], "PURPOSE");
+      break;
+    case "PAAD_SADIS":
+      if (!state.platform) options("Where do the elders place the Sadis?", [[getDetailsById("bawar").name, "bawar"], ["Boris swing", "swing"], ["Depan Bori Oran", "path"]], "PLATFORM");
+      else button(tasks, "Observe · " + s.steps[state.paadSadisStep], observe, true);
+      break;
+    case "GONDANG_OGUONG": arrange(FORMATION, "FORMATION", "Check the formation"); break;
+    case "FINAL_OFFERING": choice("Witness the Pinyigar’s call", "CALL", {}, true); break;
+    case "AJANG_EXCHANGE":
+      if (!state.ajangReady) choice("Receive the Ajang prepared by the elder", "GIFTS", {}, true);
+      else info("Each designated exchange counts once in this simulation.");
+      break;
+    case "CLEARING_BORI_ORAN": choice(story.cleanup[state.cleaned], "CLEAN", { step: state.cleaned }, true); break;
+    case "PORIS_DECLARATION": poris(); break;
+  }
+  renderActions();
+}
+
+function render(moved) {
+  progressStore.write(state.stage === "COMPLETED" ? null : state);
+  const s = detail();
+  if (moved) {
+    nearby = focused = "";
+    scene.setStage(s.id, state);
+    $("story-passage").open = true;
+    $("toast").hidden = true;
+    fade();
+  } else {
+    scene.syncState(state);
+    $("story-passage").open = false;
+  }
+  if (s.id === "COMPLETED") {
+    $("game-hud").hidden = true;
+    $("ending-copy").textContent = s.narrative;
+    $("achievements").replaceChildren();
+    for (const achievement of story.achievements) {
+      if (achievement === "Discovered Skuud" && !state.skuud) continue;
+      node($("achievements"), "li", achievement);
+    }
+    $("completion-screen").hidden = false;
+    $("completion-screen").scrollTop = 0;
+    syncAudio();
+  }
+  scene.setPaused(!playing());
+  if (!playing()) return;
+  $("stage-number").textContent = s.kicker + " · Scene " + s.scene + " / 15";
+  $("stage-title").textContent = s.title;
+  $("stage-progress").value = s.scene;
+  $("speaker").textContent = s.scene <= 2 ? "Family elder" : "Story";
+  $("narration").textContent = s.narrative;
+  $("objective").textContent = s.objective;
+  renderTasks();
+  card.scrollTop = 0;
+  scene.focus();
+}
+window.addEventListener("keydown", event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === "Escape") {
-    if (!elements.instructionsOverlay.hidden) closeOverlay(elements.instructionsOverlay);
-    else if (!elements.aboutOverlay.hidden) closeOverlay(elements.aboutOverlay);
-    else if (!elements.inventoryOverlay.hidden) closeOverlay(elements.inventoryOverlay);
-    else if (!elements.pauseOverlay.hidden) closeOverlay(elements.pauseOverlay);
-    else if (contextOpen) closeContext();
-    else if (!elements.objectCard.hidden) dismissObjectInfo();
-    else if (mode === "play") openPause();
+    if (overlay) close();
+    else if (playing()) modal("pause-overlay");
     return;
   }
-  if (event.key.toLowerCase() === "i" && !event.repeat && mode === "play") {
-    if (event.target instanceof HTMLElement && event.target.closest("input, select, textarea")) return;
-    event.preventDefault();
-    if (elements.inventoryOverlay.hidden) openInventory();
-    else closeOverlay(elements.inventoryOverlay);
+  if (!playing() || event.target.closest?.("select,input")) return;
+  switch (event.key.toLowerCase()) {
+    case "tab": event.preventDefault(); inventory(); break;
+    case "e": interact(); break;
+    case "f": interact(true); break;
+    case "j": journal(); break;
+    case "g": glossary(); break;
   }
 });
+for (const control of document.querySelectorAll("[data-direction]")) {
+  control.onpointerdown = event => {
+    event.preventDefault();
+    control.setPointerCapture(event.pointerId);
+    scene.setDirection(control.dataset.direction, true);
+  };
+  control.onlostpointercapture = () => scene.setDirection(control.dataset.direction, false);
+}
+const overflow = new ResizeObserver(() => {
+  const hint = $("scroll-note");
+  hint.hidden = card.scrollHeight - hint.offsetHeight - card.clientHeight < 12;
+});
+for (const el of [card, tasks, actions, $("story-passage")]) overflow.observe(el);
 
-window.addEventListener("pagehide", saveProgress);
 
+const scene = createOranScene({
+  container: $("oran-scene"),
+  onReady() {
+    $("scene-loading").hidden = true;
+    $("new-game").disabled = false;
+    $("continue-game").disabled = false;
+    showMenu();
+  },
+  onNearbyChange(id) { nearby = id; renderActions(); },
+  onBoundary() {
+    if (Date.now() - lastBoundary > 3200) {
+      toast("Poris is still in effect. Remain within the Kupuo.");
+      lastBoundary = Date.now();
+    }
+  },
+  onDanceProgress(rounds) {
+    const bar = tasks.querySelector("progress");
+    if (bar) bar.value = rounds;
+    // Save each full circuit without restarting the music or animation.
+    // The last circuit is recorded by onEventComplete.
+    if (rounds >= DANCE_ROUNDS || Math.floor(rounds) <= state.danceRounds) return;
+    const result = transitionRitual(state, { type: "EVENT", id: "RITUAL_DANCE", fraction: 1 });
+    if (!result.changed) return;
+    state = result.state;
+    progressStore.write(state);
+    $("stage-status").textContent = "Round " + (state.danceRounds + 1) + " of " + DANCE_ROUNDS;
+  },
+  onEventComplete(id, result) {
+    busy = false;
+    syncAudio();
+    if (!act("EVENT", { id, ...result })) renderTasks();
+  },
+  onPaadStepComplete(step) {
+    busy = false;
+    act("BLESS", { step });
+  },
+  onAssetError(error) {
+    $("scene-loading").querySelector("p").textContent = "Unable to load the village";
+    $("scene-loading").querySelector("small").textContent = error.message;
+  }
+});
+const settings = read(SETTINGS_KEY) ?? read("gawia-poris-oran-settings-v1") ?? {};
+const quality = $("render-quality");
+const sensitivity = $("look-sensitivity");
+const volume = $("oran-music-volume");
+if (["low", "balanced", "high"].includes(settings.quality)) quality.value = settings.quality;
+sensitivity.value = settings.sensitivity ?? 1;
+volume.value = settings.volume ?? 0.45;
+function applySettings() {
+  scene.setQuality(quality.value);
+  scene.setSensitivity(sensitivity.value);
+  ambient.setVolume(Number(volume.value));
+  write(SETTINGS_KEY, { quality: quality.value, sensitivity: Number(sensitivity.value), volume: Number(volume.value) });
+}
+quality.onchange = sensitivity.onchange = volume.onchange = applySettings;
+applySettings();
+window.addEventListener("pagehide", () => ambient.stop());
 if (import.meta.env.DEV) {
-  window.__GAWIA__ = {
+  window.__ORAN__ = {
     getState: () => structuredClone(state),
     getScene: () => scene.getSnapshot(),
-    interact: onInteract,
-    closeContext,
-    stageAction: () => elements.stageAction.click(),
-    contextAction: () => elements.contextAction.click(),
-    advance: advanceStage,
-    focusTarget: (id) => scene.focusTarget(id),
-    scene,
-    get knowledge() { return RITUAL_KNOWLEDGE; }
+    focusTarget: id => scene.focusTarget(id),
+    inspectTarget: id => scene.inspectTarget(id)
   };
 }

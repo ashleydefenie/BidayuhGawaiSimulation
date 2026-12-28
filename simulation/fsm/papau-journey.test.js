@@ -1,61 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPapauJourney, PAPAU_OUTCOMES, PAPAU_STAGES } from "./papau-journey.js";
+import { PAPAU_KNOWLEDGE as story, createPapauJourney, validatePapauPreparation } from "./papau-journey.js";
+import { evaluatePapau } from "../evaluation/papau-scenarios.js";
 
-test("the Papau journey contains all ten supplied ceremony stages and preparation items", () => {
-  assert.equal(PAPAU_STAGES.length, 10);
-  assert.deepEqual(PAPAU_STAGES[0].items, [
-    "One live pig",
-    "Purut",
-    "Pogang",
-    "Sukoi",
-    "Old black banana skins",
-    "Egg shells",
-    "Pekasam ikan",
-    "Pekasam babi hutan",
-    "One or two bottles of tuak"
-  ]);
-  assert.equal(PAPAU_STAGES.at(-1).requiresOutcome, true);
+test("Papau has 25 main states and a parallel Sadis scene covering all 22 scenes", () => {
+  assert.equal(story.stages.length, 25);
+  assert.equal(story.parallel.scene, 11);
+  assert.equal(story.objects.length, 8);
+  assert.equal(story.familyCount, 6);
+  assert.equal(story.fields.length, 4);
+  const numbers = new Set([...story.stages, story.parallel].map(stage => stage.scene));
+  for (let i = 1; i <= 22; i++) assert.ok(numbers.has(i));
+  assert.match(story.stages.find(stage => stage.scene === 6).description, /out of view/);
 });
 
-test("advancing is location-gated and repeated stages at one place remain accessible", () => {
-  const journey = createPapauJourney();
-  assert.equal(journey.advance(), false);
-  journey.visit("botang-romin");
-  assert.equal(journey.advance(), true);
-  assert.equal(journey.getSnapshot().stage.title, "Slaughter the pig");
-  assert.equal(journey.getSnapshot().ready, true);
-  assert.equal(journey.advance(), true);
-  assert.equal(journey.getSnapshot().stage.title, "Prepare the procession");
+test("Papau journal requires nine distinct entries with one observation and one cultural reference", () => {
+  const ids = story.materials.map(item => item.id);
+  assert.equal(story.materials.filter(item => item.mode === "observe").length, 1);
+  assert.equal(story.materials.filter(item => item.mode === "journal").length, 1);
+  assert.ok(validatePapauPreparation(ids).valid);
+  for (const bad of [ids.slice(1), [...ids, ids[0]], [...ids, "unknown"]]) assert.ok(!validatePapauPreparation(bad).valid);
 });
 
-test("the sina atuk stage clearly describes its symbolic non-graphic presentation", () => {
-  const description = PAPAU_STAGES[1].description;
-  assert.match(description, /sina atuk/i);
-  assert.match(description, /animal remains off-screen/i);
-  assert.match(description, /no contact, wound or blood/i);
-});
-
-test("the final stage accepts either supplied omen outcome and reset starts a new journey", () => {
-  const journey = createPapauJourney();
-  for (const stage of PAPAU_STAGES.slice(0, -1)) {
-    journey.visit(stage.locationId);
-    assert.equal(journey.advance(), true);
-  }
-  journey.visit("papau-validation");
-  assert.equal(journey.advance(), false);
-  assert.equal(journey.chooseOutcome("unknown"), false);
-  assert.equal(journey.chooseOutcome("bad-omen"), true);
-  assert.equal(journey.getSnapshot().complete, true);
-  assert.equal(journey.getSnapshot().outcome, PAPAU_OUTCOMES["bad-omen"]);
-  assert.equal(journey.reset().stage.title, "Prepare the Gawia hut");
-  assert.equal(journey.getSnapshot().complete, false);
-
-  for (const stage of PAPAU_STAGES.slice(0, -1)) {
-    journey.visit(stage.locationId);
-    assert.equal(journey.advance(), true);
-  }
-  journey.visit("papau-validation");
-  assert.equal(journey.chooseOutcome("no-bad-omen"), true);
-  assert.equal(journey.getSnapshot().outcome, PAPAU_OUTCOMES["no-bad-omen"]);
-});
+for (const scenario of Object.keys(story.outcomes)) {
+  test("Papau applies preparation, formation, family and Poris checks · " + scenario, () => {
+    const journey = evaluatePapau(scenario);
+    assert.equal(journey.getSnapshot().outcome.label, story.outcomes[scenario].label);
+    assert.ok(journey.dispatch("OTHER_OUTCOME"));
+    const state = journey.getSnapshot();
+    assert.equal(state.id, "poris-declaration");
+    assert.notEqual(state.scenario, scenario);
+    assert.equal(state.days, 0);
+    assert.equal(state.basket, "attic");
+    assert.equal(state.report, "");
+    assert.equal(state.barrierRemoved, false);
+    assert.deepEqual(journey.reset(), createPapauJourney().getSnapshot());
+  });
+}

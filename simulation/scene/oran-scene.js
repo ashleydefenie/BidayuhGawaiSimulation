@@ -1,11 +1,12 @@
+import { createMovementKeys } from "./movement-keys.js";
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RITUAL_ITEMS, getDetailsById } from "../rules/oran-rules.js";
-import { STAGES, STAGE_DETAILS, STAGE_TARGETS } from "../fsm/oran-fsm.js";
+import { RITUAL_ITEMS, getDetailsById, constrainKupuo } from "../rules/oran-rules.js";
+import { DANCE_ROUNDS, STAGES, STAGE_DETAILS, STAGE_TARGETS, foodReady, observed } from "../fsm/oran-fsm.js";
 import { GameAssetManager } from "../assets/game-asset-manager.js";
 import { animateBidayuhCharacter, applyBidayuhCharacterStyle } from "./character-style.js";
 import { createPBRMaterialLibrary, applyWoodMaterials } from "./pbr-materials.js";
@@ -24,16 +25,16 @@ const PLAYER_RADIUS = 0.34;
 const DANCE_ROUND_SECONDS = 8;
 
 const STAGE_VIEWS = {
-  INTRODUCTION: { position: [10, PLAYER_HEIGHT, 16], target: [0, 1.4, 0] },
+  INTRODUCTION: { position: [8, PLAYER_HEIGHT, 16.8], target: [8, 1.45, 13] },
   NGAWAH: { position: [-9, PLAYER_HEIGHT, 17], target: [-15, 0.6, 13] },
   BORI_ORAN_EXPLORATION: { position: [0, PLAYER_HEIGHT, 11], target: [0, 1.5, 0] },
   FOOD_PREPARATION: { position: [15.5, PLAYER_HEIGHT, 16], target: [16, 1, 10] },
   ITEM_COLLECTION: { position: [10, PLAYER_HEIGHT, 13], target: [15, 1, 8] },
   ELDER_ARRIVAL: { position: [5, PLAYER_HEIGHT, 7], target: [4, 1.2, -5] },
-  STRUCTURE_CONSTRUCTION: { position: [5, PLAYER_HEIGHT, 7], target: [0, 1.3, 0] },
+  STRUCTURE_CONSTRUCTION: { position: [2.55, PLAYER_HEIGHT, 4.7], target: [0, 1.45, 0] },
   SACRIFICIAL_OFFERING: { position: [-1.5, PLAYER_HEIGHT, 3.5], target: [-5, 0.8, -3] },
   SADIS_PREPARATION: { position: [5, PLAYER_HEIGHT, 3], target: [6, 1.1, -5] },
-  PAAD_SADIS: { position: [4.5, PLAYER_HEIGHT, 4.5], target: [4.5, 1.1, -1] },
+  PAAD_SADIS: { position: [0, PLAYER_HEIGHT, 3.2], target: [0, 1.1, 0] },
   NGOPAK_BAWAR: { position: [0, PLAYER_HEIGHT, 4.2], target: [0, 1.35, 0] },
   GONDANG_OGUONG: { position: [0, PLAYER_HEIGHT, 7], target: [-2, 1.2, 0] },
   RITUAL_DANCE: { position: [0, PLAYER_HEIGHT, 7.5], target: [0, 1.2, 0] },
@@ -41,13 +42,12 @@ const STAGE_VIEWS = {
   FEASTING: { position: [11, PLAYER_HEIGHT, 10], target: [7, 1, 6] },
   AJANG_EXCHANGE: { position: [10, PLAYER_HEIGHT, 10], target: [6, 1.2, 4] },
   CLEARING_BORI_ORAN: { position: [0, PLAYER_HEIGHT, 12], target: [0, 1.2, 0] },
-  PORIS_DECLARATION: { position: [0, PLAYER_HEIGHT, 13], target: [0, 1, 10] },
+  PORIS_DECLARATION: { position: [0, PLAYER_HEIGHT, 6.6], target: [0, 1, 10] },
   COMPLETED: { position: [0, PLAYER_HEIGHT, 13], target: [0, 1, 10] }
 };
 
 const OBJECT_PLACEMENTS = {
   "bori-oran": [0, 0, -7],
-  sanggar: [4.5, 0, -1],
   bawar: [0, 0, 0],
   "depan-bori-oran": [0, 0, 5.5],
   tajur: [-3.5, 0, -1],
@@ -252,6 +252,7 @@ export function createOranScene({
   container,
   onInteract,
   onNearbyChange,
+  onBoundary,
   onReady,
   onAssetError,
   onEventComplete,
@@ -326,6 +327,7 @@ export function createOranScene({
   pathSegment(scene, [0, 12], [15, 15], 2.2);
   pathSegment(scene, [-2, 12], [-15, 15], 1.8);
   pathSegment(scene, [8, 3], [15, 9], 1.8);
+  pathSegment(scene, [7, 6], [16, 6], 1.8);
 
   const colliders = [];
   const houseModels = [];
@@ -434,6 +436,8 @@ export function createOranScene({
       const bounds = new THREE.Box3().setFromObject(object);
       const center = bounds.getCenter(new THREE.Vector3());
       label.position.set(center.x, Number.isFinite(bounds.max.y) ? bounds.max.y + 0.55 : position[1] + 2, center.z);
+      // Keep the name below the toolbar even with the tall bamboo foliage.
+      if (id === "bawar") label.position.y = 2.8;
       label.visible = false;
       scene.add(label);
       labels.push(label);
@@ -446,7 +450,6 @@ export function createOranScene({
 
   colliders.push(
     { type: "box", minX: -2.5, maxX: 2.5, minZ: -9, maxZ: -5.3 },
-    { type: "box", minX: 2, maxX: 7, minZ: -1.7, maxZ: -0.3 },
     { type: "circle", x: 0, z: 0, radius: 0.48 },
     { type: "box", minX: 11.3, maxX: 19.7, minZ: 10.3, maxZ: 11.8 },
     { type: "box", minX: 14.8, maxX: 17.2, minZ: 13.3, maxZ: 14.7 }
@@ -481,7 +484,7 @@ export function createOranScene({
 
   const nearbyBounds = new THREE.Box3();
   const meshBounds = new THREE.Box3();
-  const keys = new Set();
+  const keys = createMovementKeys(() => paused);
   const touchDirections = new Set();
   const clock = new THREE.Clock();
   let paused = true;
@@ -547,11 +550,17 @@ export function createOranScene({
   }
 
   async function attachPerformanceProps(model, role) {
-    if (role === "pinyigar") {
+    if (["pinyigar", "pinotog", "nyoma"].includes(role)) {
       const basket = await assetManager.instantiate("ritual/juah", { useLOD: false });
       basket.scale.setScalar(0.58);
       attachAtModelPoint(model, "wrist.L", basket, [-0.68, 0.9, 0.2]);
       model.userData.parts.juah = basket;
+    }
+    if (role === "pinyigar") {
+      const sadis = await assetManager.instantiate("ritual/sadis", { useLOD: false });
+      sadis.scale.setScalar(0.5);
+      attachAtModelPoint(model, "wrist.L", sadis, [-0.42, 0.9, 0.15]);
+      model.userData.sadis = sadis;
       const bells = await assetManager.instantiate("ritual/biraranh", { useLOD: false });
       bells.scale.setScalar(1.1);
       attachAtModelPoint(model, "wrist.R", bells, [0.68, 0.95, 0.2]);
@@ -615,7 +624,7 @@ export function createOranScene({
       const assetIds = [
         "environment/island-tree", "environment/island-tree-secondary", "environment/fern",
         "environment/grass", "environment/rocks", "environment/dead-trunk",
-        "architecture/baruk", "ritual/pogang", "ritual/jumuo-simongi", "ritual/biraranh",
+        "architecture/baruk", "ritual/pogang", "ritual/sadis", "ritual/biraranh",
         "characters/male", "characters/female",
         ...ritualAssetIds
       ];
@@ -651,9 +660,6 @@ export function createOranScene({
       preparationTable.position.set(15.7, 0, 7.8);
       collectionTable.removeFromParent();
       scene.add(preparationTable);
-      const jumuoSimongi = await assetManager.instantiate("ritual/jumuo-simongi", { useLOD: false });
-      jumuoSimongi.position.set(0, 1.12, 0.65);
-      jumuoSimongi.scale.setScalar(0.72);
 
       const culturalRoots = [...objects.entries()].filter(([id, object]) => object.parent === scene && id !== "pogang" && !characters[id]);
       for (const [id, original] of culturalRoots) {
@@ -673,7 +679,14 @@ export function createOranScene({
         scene.add(model);
         productionStats.culturalObjects += 1;
       }
-      objects.get("sanggar").add(jumuoSimongi);
+      // The Paad Sadis basket is already part of the Bawar model. The
+      // Pinyigar adds his own offering to the middle tier after the dance.
+      const finalOffering = await assetManager.instantiate("ritual/sadis", { useLOD: false });
+      finalOffering.position.set(0.1, 0.60, 0.12);
+      finalOffering.scale.setScalar(0.3);
+      finalOffering.visible = false;
+      objects.get("bawar").add(finalOffering);
+      objects.set("final-offering", finalOffering);
       const pogang = await assetManager.instantiate("ritual/pogang");
       const originalPogang = objects.get("pogang");
       const pogangBounds = new THREE.Box3().setFromObject(pogang);
@@ -739,7 +752,7 @@ export function createOranScene({
         const angle = index * 2.39996;
         const radius = 11.5 + (index % 8) * 2.1;
         return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      }).filter(([x, z]) => !(x > 9 && x < 22 && z > 7 && z < 17));
+      }).filter(([x, z]) => !(x > 7 && x < 22 && z > 4.5 && z < 17));
       await Promise.all(fernPlacements.map(async ([x, z], index) => {
         const model = await assetManager.instantiate("environment/fern");
         const bounds = new THREE.Box3().setFromObject(model);
@@ -776,6 +789,46 @@ export function createOranScene({
       ritualFireLight = new THREE.PointLight(0xff6b28, 9, 7, 2);
       ritualFireLight.position.set(-5, 0.65, -3);
       scene.add(ritualFireLight);
+      const elder = await assetManager.instantiate("characters/male", { useLOD: false });
+      applyBidayuhCharacterStyle(elder, { female: false });
+      register("family-elder", elder, [8, 0, 13]);
+      const timber = new THREE.MeshStandardMaterial({ color: 0x87583a });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x311f17 });
+      function beam(group, x, y, z, width, height, depth, material = timber) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        group.add(mesh);
+        return mesh;
+      }
+      const table = new THREE.Group();
+      beam(table, 0, 0.82, 0, 1.65, 0.1, 1.1);
+      for (const x of [-0.68, 0.68]) for (const z of [-0.4, 0.4]) beam(table, x, 0.42, z, 0.1, 0.84, 0.1);
+      const rice = await assetManager.instantiate("ritual/cooked-rice", { useLOD: false });
+      rice.position.set(0, 0.88, 0);
+      table.add(rice);
+      register("cooked-rice-station", table, [9.5, 0, 11]);
+      const carving = new THREE.Group();
+      beam(carving, 0, 0.8, 0, 0.38, 1.6, 0.35);
+      for (const x of [-0.09, 0.09]) beam(carving, x, 1.39, 0.18, 0.07, 0.04, 0.02, dark);
+      beam(carving, 0, 1.29, 0.19, 0.05, 0.12, 0.07);
+      beam(carving, 0, 1.17, 0.18, 0.18, 0.03, 0.02, dark);
+      register("carving", carving, [-1.9, 0, 5.5]);
+      const supports = new THREE.Group();
+      for (const x of [-0.32, 0.32]) beam(supports, x, 0.65, 0, 0.15, 1.5, 0.15).rotation.x = -0.46;
+      beam(supports, 0, 0.78, -0.05, 0.9, 0.12, 0.25);
+      register("sanar", supports, [1.9, 0, 5.5]);
+      const marker = new THREE.MeshBasicMaterial({ color: 0xe1bc69, side: THREE.DoubleSide });
+      const sites = { "forest-floor": [-12.5, 11.5], "tree-sounds": [-15, 16], "bawar-site": [0, 0],
+        "side-path": [10, 6] };
+      for (const [id, [x, z]] of Object.entries(sites)) {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.68, 36), marker);
+        ring.rotation.x = -Math.PI / 2;
+        register(id, ring, [x, 0.055, z]);
+      }
+      objects.set("headgear", characters.pinyigar.userData.parts.headCloth);
+      objects.get("juah").removeFromParent();
+      objects.set("juah", characters.pinyigar.userData.parts.juah);
       if (currentStage === STAGES.START) setMenuView();
       else setStage(currentStage, latestState);
       ready = true;
@@ -790,6 +843,10 @@ export function createOranScene({
     const width = container.clientWidth;
     const height = container.clientHeight;
     if (!width || !height) return;
+    const framed = currentStage !== STAGES.START && currentStage !== STAGES.COMPLETED;
+    const portrait = width <= 700;
+    camera.setViewOffset(width, height, framed && !portrait ? -Math.min(205, width * 0.22) : 0,
+      framed && portrait ? height * 0.2 : 0, width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
@@ -884,27 +941,31 @@ export function createOranScene({
     if (![STAGES.FINAL_OFFERING, STAGES.CLEARING_BORI_ORAN].includes(stageId)) playPerformance(characters.pinyigar, "Carry");
     if (stageId === STAGES.ELDER_ARRIVAL || stageId === STAGES.STRUCTURE_CONSTRUCTION) {
       characters.pinyigar.position.set(1.8, 0, 1.8);
-      characters.pinotog.position.set(4.8, 0, 1);
+      characters.pinotog.position.set(1.5, 0, -1.2);
       characters.nyoma.position.set(-2, 0, 1.5);
       setObjectScale("bawar", 1);
-      setObjectScale("sanggar", 1);
       setObjectScale("tajur", 1);
     } else if (stageId === STAGES.SADIS_PREPARATION) {
+      characters.pinyigar.position.set(3.2, 0, -2.5);
       characters.pinyigar.userData.parts.headCloth.visible = true;
       characters["dayung-boris"].position.set(7, 0.85, -6);
       extraDayung[0].position.set(8, 0.85, -6);
       extraDayung[1].position.set(6.4, 0, -4.5);
     } else if (stageId === STAGES.GONDANG_OGUONG || stageId === STAGES.RITUAL_DANCE) {
-      troupe.forEach((character, index) => character.position.set(0, 0, 3.4 + index * 0.75));
+      troupe.forEach((character, index) => {
+        const angle = Math.PI / 2 - index * 0.32;
+        character.position.set(Math.cos(angle) * 3.35, 0, Math.sin(angle) * 3.35);
+        character.rotation.y = -angle;
+      });
     } else if (stageId === STAGES.FINAL_OFFERING) {
       characters.pinyigar.position.set(0, 0, 1.5);
-      characters.pinyigar.userData.parts.juah.visible = false;
-      objects.get("bawar-sadis").visible = true;
+      characters.pinyigar.userData.sadis.visible = false;
+      objects.get("final-offering").visible = true;
     } else if (stageId === STAGES.FEASTING || stageId === STAGES.AJANG_EXCHANGE) {
       const seats = [[5, 0, 5], [8.8, 0, 5], [6, 0, 8], [9, 0, 8], [5, 0, 7]];
       troupe.forEach((character, index) => character.position.set(...seats[index]));
     } else if (stageId === STAGES.CLEARING_BORI_ORAN) {
-      for (const id of ["bori-oran", "sanggar", "bawar", "tajur", "gondang-oguong", "depan-bori-oran"]) objects.get(id).visible = false;
+      for (const id of ["bori-oran", "bawar", "tajur", "gondang-oguong", "depan-bori-oran"]) objects.get(id).visible = false;
       setObjectScale("pakuob", 1);
       objects.get("pakuob").visible = true;
       characters.pinyigar.position.set(1.5, 0, 9);
@@ -912,11 +973,13 @@ export function createOranScene({
   }
 
   function setStage(stageId, state = null) {
-    if (state) latestState = state;
+    latestState = state;
     ceremony = null;
     keys.clear();
     touchDirections.clear();
     currentStage = stageId;
+    sunlight.position.x = -18;
+    sunlight.color.set(0xffdfaa);
     activeTargets = STAGE_TARGETS[stageId] ?? [];
     if (nearbyId) {
       nearbyId = "";
@@ -934,14 +997,12 @@ export function createOranScene({
     objects.get("pakuob").visible = false;
     objects.get("pakuob").scale.setScalar(0.01);
     objects.get("sina-atuk").visible = stageId === STAGES.SACRIFICIAL_OFFERING;
-    objects.get("griak-bird").visible = stageId === STAGES.NGAWAH;
-    objects.get("dead-snake").visible = stageId === STAGES.NGAWAH;
+    for (const id of ["bori-oran", "depan-bori-oran", "gondang-oguong"]) setObjectScale(id, 1);
+    objects.get("live-chicken").position.set(...getDetailsById("live-chicken").position);
     objects.get("land-observation").visible = true;
-    objects.get("bawar-sadis").visible = [STAGES.NGOPAK_BAWAR, STAGES.FINAL_OFFERING].includes(stageId)
-      || stageId === STAGES.GONDANG_OGUONG
-      || stageId === STAGES.RITUAL_DANCE;
-    objects.get("sanggar").getObjectByName("sanggar-offerings").visible = state?.paadSadisStep > 0
-      || [STAGES.NGOPAK_BAWAR, STAGES.GONDANG_OGUONG, STAGES.RITUAL_DANCE, STAGES.FINAL_OFFERING, STAGES.FEASTING, STAGES.AJANG_EXCHANGE].includes(stageId);
+    objects.get("bawar-sadis").visible = state?.paadSadisStep > 0;
+    const finalOffering = objects.get("final-offering");
+    if (finalOffering) finalOffering.visible = Boolean(state?.eventCompleted[STAGES.FINAL_OFFERING]);
 
     if (stageId === STAGES.ELDER_ARRIVAL && !state?.eventCompleted[stageId]) {
       characters.pinyigar.position.set(4, 0, -19);
@@ -950,15 +1011,45 @@ export function createOranScene({
     }
     if (stageId === STAGES.STRUCTURE_CONSTRUCTION && !state?.eventCompleted[stageId]) {
       setObjectScale("bawar", 0.01);
-      setObjectScale("sanggar", 0.01);
       setObjectScale("tajur", 0.01);
     } else {
       setObjectScale("bawar", 1);
-      setObjectScale("sanggar", 1);
       setObjectScale("tajur", 1);
     }
 
     const sceneNumber = STAGE_DETAILS[stageId]?.scene ?? 0;
+    for (const id of ["bawar", "tajur"]) objects.get(id).visible = sceneNumber >= 7;
+    for (const id of ["carving", "sanar"]) if (objects.has(id)) objects.get(id).visible = sceneNumber >= 3 && sceneNumber < 15;
+    if (objects.has("family-elder")) objects.get("family-elder").visible = stageId === STAGES.INTRODUCTION || stageId === STAGES.COMPLETED;
+    const performance = sceneNumber === 12 || sceneNumber === 13;
+    const leader = characters.pinyigar.userData;
+    if (leader.sadis) {
+      leader.sadis.visible = performance;
+      for (const elder of [characters.pinyigar, characters.pinotog, characters.nyoma]) {
+        const { juah, headCloth } = elder.userData.parts;
+        juah.visible = headCloth.visible = stageId === STAGES.SADIS_PREPARATION;
+      }
+      leader.parts.bells.visible = performance;
+    }
+    if (stageId === STAGES.STRUCTURE_CONSTRUCTION) {
+      characters.pinyigar.position.set(1.8, 0, 1.8);
+      characters.pinotog.position.set(1.5, 0, -1.2);
+      characters.nyoma.position.set(-2, 0, 1.5);
+    }
+    if (stageId === STAGES.SADIS_PREPARATION) {
+      characters.pinotog.position.set(1.6, 0, -3.8);
+      characters.nyoma.position.set(4.7, 0, -3.6);
+    }
+    if (stageId === STAGES.GONDANG_OGUONG) {
+      characters.pinyigar.position.set(-1.35, 0, 3.2);
+      characters.pinyimong.position.set(-2.5, 0, 2.4);
+    }
+    if (stageId === STAGES.PAAD_SADIS) {
+      characters.pinyigar.position.set(-0.95, 0, -0.35);
+      characters.pinyigar.rotation.y = Math.atan2(0.95, 0.35);
+    }
+    if (stageId === STAGES.RITUAL_DANCE || stageId === STAGES.FINAL_OFFERING) applyCompletedEvent(STAGES.GONDANG_OGUONG);
+    if (stageId === STAGES.AJANG_EXCHANGE) applyCompletedEvent(STAGES.FEASTING);
     const charactersVisible = sceneNumber >= 6;
     [...Object.values(characters), ...extraDayung].forEach((character) => { character.visible = charactersVisible; });
     if (state?.eventCompleted[stageId]) applyCompletedEvent(stageId);
@@ -970,27 +1061,58 @@ export function createOranScene({
     camera.fov = 66;
     camera.updateProjectionMatrix();
     renderer.domElement.classList.remove("is-looking");
+    resize();
+    syncTargets(state);
     updateLabels();
   }
 
+  function syncTargets(state) {
+    activeTargets = STAGE_TARGETS[currentStage] ?? [];
+    const stage = STAGE_DETAILS[currentStage];
+    if (stage.event && (!state?.eventCompleted[currentStage] || ![6, 7, 9].includes(stage.scene))) activeTargets = [];
+    if (currentStage === STAGES.NGAWAH && (!state.scenario || state.reported)) activeTargets = [];
+    if (currentStage === STAGES.FOOD_PREPARATION && foodReady(state)) activeTargets = state.skuud ? [] : ["skuud-station"];
+    if (currentStage === STAGES.AJANG_EXCHANGE) activeTargets = state.ajangReady ? activeTargets.filter(id => !state.ajangRecipients.includes(id)) : [];
+    if (currentStage === STAGES.PORIS_DECLARATION) {
+      sunlight.position.x = [-18, 16, 7, -12, -18][state.porisDays];
+      sunlight.color.set([0xffdfaa, 0xffebb5, 0xffc087, 0xffb577, 0xffdfaa][state.porisDays]);
+      activeTargets = [["pakuob"], [], ["side-path"], [], []][state.porisDays];
+      objects.get("pakuob").visible = state.porisDays < 4;
+    }
+    if (state && [3, 6, 7, 9, 11].includes(stage.scene)) activeTargets = activeTargets.filter(id => !observed(state).includes(id));
+    if (currentStage === STAGES.ITEM_COLLECTION) activeTargets = activeTargets.filter(id => !state.inventory.includes(id));
+    objects.get("griak-bird").visible = currentStage === STAGES.NGAWAH && state.scenario === "griak";
+    objects.get("dead-snake").visible = currentStage === STAGES.NGAWAH && state.scenario === "snake";
+    for (const id of ["forest-floor", "tree-sounds", "bawar-site", "side-path"]) {
+      if (objects.has(id)) objects.get(id).visible = activeTargets.includes(id);
+    }
+    if (currentStage === STAGES.COMPLETED) objects.get("pakuob").visible = false;
+  }
+
   function syncState(state) {
+    syncTargets(state);
     latestState = state;
     for (const item of RITUAL_ITEMS.filter((entry) => entry.collectible)) {
       const object = objects.get(item.id);
       if (object) object.visible = !state.inventory.includes(item.id);
     }
-    if (state.paadSadisStep > 0) objects.get("sanggar").getObjectByName("sanggar-offerings").visible = true;
+    objects.get("bawar-sadis").visible = state.paadSadisStep > 0;
     updateLabels();
   }
 
   function updateLabels() {
+    // Keep one legible destination in the scene. Every other stop is available in the guide.
+    const destination = activeTargets.includes(nearbyId) ? nearbyId : activeTargets[0];
     for (const label of labels) {
       const id = label.userData.labelFor;
       const object = objects.get(id);
+      if (characters[id] && activeTargets.includes(id)) label.position.copy(object.position).y += 2.65;
       const distance = camera.position.distanceTo(label.position);
-      label.visible = activeTargets.includes(id)
+      const scale = Math.min(1, distance * 0.18);
+      label.scale.set(2.6 * scale, 0.57 * scale, 1);
+      label.visible = id === destination && !(id === "family-elder" && container.clientWidth <= 700)
         && object?.visible !== false
-        && distance < 18;
+        && distance < 18 && !ceremony;
     }
   }
 
@@ -1008,7 +1130,7 @@ export function createOranScene({
       SACRIFICIAL_OFFERING: 6,
       SADIS_PREPARATION: 6,
       GONDANG_OGUONG: 5,
-      RITUAL_DANCE: DANCE_ROUND_SECONDS * 4,
+      RITUAL_DANCE: DANCE_ROUNDS * DANCE_ROUND_SECONDS,
       FINAL_OFFERING: 5,
       FEASTING: 5,
       CLEARING_BORI_ORAN: 7
@@ -1032,12 +1154,11 @@ export function createOranScene({
     ceremony = {
       kind: "event",
       stage: stageId,
-      elapsed: 0,
+      elapsed: stageId === STAGES.RITUAL_DANCE ? latestState.danceRounds * DANCE_ROUND_SECONDS : 0,
       duration: durations[stageId],
       starts: new Map([...Object.values(characters), ...extraDayung].map((character) => [character, character.position.clone()])),
-      scales: new Map(["bawar", "sanggar", "tajur", "pakuob"].map((id) => [id, objects.get(id).scale.x]))
+      scales: new Map(["bawar", "tajur", "pakuob"].map((id) => [id, objects.get(id).scale.x]))
     };
-    if (stageId === STAGES.RITUAL_DANCE) onDanceProgress?.({ completedRounds: 0, currentRound: 1, fraction: 0 });
     return true;
   }
 
@@ -1106,7 +1227,7 @@ export function createOranScene({
       if (ceremony.step >= 1) {
         const chicken = objects.get("live-chicken");
         chicken.visible = true;
-        chicken.position.set(3.7, 1.3 + Math.sin(progress * Math.PI) * 0.35, -0.5);
+        chicken.position.set(-0.46, 1.1 + Math.sin(progress * Math.PI) * 0.35, 0.05);
       }
       if (progress >= 1) {
         const step = ceremony.step;
@@ -1119,7 +1240,7 @@ export function createOranScene({
     const stage = ceremony.stage;
     if (stage === STAGES.ELDER_ARRIVAL) {
       const arrivals = [characters.pinyigar, characters.pinotog, characters.nyoma];
-      const destinations = [[1.8, 0, 1.8], [4.8, 0, 1], [-2, 0, 1.5]];
+      const destinations = [[1.8, 0, 1.8], [1.5, 0, -1.2], [-2, 0, 1.5]];
       arrivals.forEach((character, index) => {
         const start = ceremony.starts.get(character);
         character.position.lerpVectors(start, new THREE.Vector3(...destinations[index]), eased);
@@ -1127,7 +1248,7 @@ export function createOranScene({
         walkAnimation(character, time + index * 0.2);
       });
     } else if (stage === STAGES.STRUCTURE_CONSTRUCTION) {
-      for (const id of ["bawar", "sanggar", "tajur"]) setObjectScale(id, Math.max(0.01, eased));
+      for (const id of ["bawar", "tajur"]) setObjectScale(id, Math.max(0.01, eased));
       [characters.pinyigar, characters.pinotog, characters.nyoma].forEach((character, index) => {
         const parts = character.userData.parts;
         parts.rightArm.rotation.x = -0.8 + Math.sin(time * 7 + index) * 0.75;
@@ -1152,16 +1273,18 @@ export function createOranScene({
     } else if (stage === STAGES.GONDANG_OGUONG) {
       troupe.forEach((character, index) => {
         const start = ceremony.starts.get(character);
-        const end = new THREE.Vector3(0, 0, 3.4 + index * 0.75);
+        const angle = Math.PI / 2 - index * 0.32;
+        const end = new THREE.Vector3(Math.cos(angle) * 3.35, 0, Math.sin(angle) * 3.35);
         character.position.lerpVectors(start, end, eased);
         character.rotation.y = Math.PI;
         walkAnimation(character, time + index * 0.2, 0.32);
       });
       characters.pinyimong.userData.parts.rightArm.rotation.x = -0.6 + Math.sin(time * 7) * 0.45;
     } else if (stage === STAGES.RITUAL_DANCE) {
-      const theta = -Math.PI / 2 + progress * Math.PI * 8;
+      const rounds = time / DANCE_ROUND_SECONDS;
+      const theta = Math.PI / 2 + rounds * Math.PI * 2;
       troupe.forEach((character, index) => {
-        const offset = index * 0.19;
+        const offset = index * 0.32;
         const angle = theta - offset;
         character.position.x = Math.cos(angle) * 3.35;
         character.position.z = Math.sin(angle) * 3.35;
@@ -1169,12 +1292,7 @@ export function createOranScene({
         danceAnimation(character, time, index);
       });
       characters.pinyimong.userData.parts.rightArm.rotation.x = -0.5 + Math.sin(time * 7) * 0.4;
-      const completedRounds = Math.min(4, Math.floor(time / DANCE_ROUND_SECONDS));
-      onDanceProgress?.({
-        completedRounds,
-        currentRound: Math.min(4, completedRounds + 1),
-        fraction: (time % DANCE_ROUND_SECONDS) / DANCE_ROUND_SECONDS
-      });
+      onDanceProgress?.(rounds);
     } else if (stage === STAGES.FINAL_OFFERING) {
       const leader = characters.pinyigar;
       leader.position.set(0, 0, THREE.MathUtils.lerp(3.35, 1.25, eased));
@@ -1182,8 +1300,8 @@ export function createOranScene({
       leader.userData.parts.rightArm.rotation.x = progress < 0.4 ? -Math.sin(progress / 0.4 * Math.PI) * 1.7 : -0.4;
       leader.userData.parts.leftArm.rotation.x = -eased * 1.2;
       if (progress > 0.72) {
-        leader.userData.parts.juah.visible = false;
-        objects.get("bawar-sadis").visible = true;
+        leader.userData.sadis.visible = false;
+        objects.get("final-offering").visible = true;
       }
     } else if (stage === STAGES.FEASTING) {
       const seats = [[5, 0, 5], [8.8, 0, 5], [6, 0, 8], [9, 0, 8], [5, 0, 7]];
@@ -1195,7 +1313,7 @@ export function createOranScene({
       });
     } else if (stage === STAGES.CLEARING_BORI_ORAN) {
       const clearingProgress = THREE.MathUtils.clamp((progress - 0.15) / 0.55, 0, 1);
-      for (const id of ["bori-oran", "sanggar", "bawar", "tajur", "gondang-oguong", "depan-bori-oran"]) {
+      for (const id of ["bori-oran", "bawar", "tajur", "gondang-oguong", "depan-bori-oran"]) {
         objects.get(id).scale.setScalar(Math.max(0.01, 1 - clearingProgress));
         if (clearingProgress >= 1) objects.get(id).visible = false;
       }
@@ -1209,7 +1327,12 @@ export function createOranScene({
       const completedStage = ceremony.stage;
       ceremony = null;
       applyCompletedEvent(completedStage);
-      onEventComplete?.(completedStage);
+      onEventComplete?.(completedStage, {
+        fraction: progress,
+        juah: [characters.pinyigar, characters.pinotog, characters.nyoma]
+          .every(elder => elder.userData.parts.juah?.visible && elder.userData.parts.headCloth.visible),
+        value: objects.get("final-offering").visible ? "bawar" : null
+      });
     }
   }
 
@@ -1230,8 +1353,9 @@ export function createOranScene({
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -WORLD_LIMIT, WORLD_LIMIT);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -WORLD_LIMIT, WORLD_LIMIT);
     const resolved = resolvePlayerPosition(camera.position.x, camera.position.z, colliders);
-    camera.position.x = resolved.x;
-    camera.position.z = resolved.z;
+    const bounded = constrainKupuo(latestState, resolved.x, resolved.z);
+    if (bounded.x !== resolved.x || bounded.z !== resolved.z) onBoundary?.();
+    Object.assign(camera.position, bounded);
     bobTime += delta * 9;
     camera.position.y = PLAYER_HEIGHT + Math.sin(bobTime) * 0.025;
   }
@@ -1312,29 +1436,6 @@ export function createOranScene({
     else renderer.render(scene, camera);
   }
 
-  function directionForKey(key) {
-    const normalized = key.toLowerCase();
-    if (normalized === "w" || key === "ArrowUp") return "up";
-    if (normalized === "s" || key === "ArrowDown") return "down";
-    if (normalized === "a" || key === "ArrowLeft") return "left";
-    if (normalized === "d" || key === "ArrowRight") return "right";
-    return "";
-  }
-
-  function handleKeyDown(event) {
-    if (paused || event.target instanceof HTMLElement && event.target.closest("button, input, select, textarea, a")) return;
-    const direction = directionForKey(event.key);
-    if (direction) {
-      event.preventDefault();
-      keys.add(direction);
-    }
-  }
-
-  function handleKeyUp(event) {
-    const direction = directionForKey(event.key);
-    if (direction) keys.delete(direction);
-  }
-
   function handlePointerDown(event) {
     if (paused || event.button !== 0) return;
     dragPointer = event.pointerId;
@@ -1381,8 +1482,8 @@ export function createOranScene({
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(container);
-  window.addEventListener("keydown", handleKeyDown);
-  window.addEventListener("keyup", handleKeyUp);
+  window.addEventListener("keydown", keys.keyDown);
+  window.addEventListener("keyup", keys.keyUp);
   window.addEventListener("blur", handleBlur);
   renderer.domElement.addEventListener("pointerdown", handlePointerDown);
   renderer.domElement.addEventListener("pointermove", handlePointerMove);
@@ -1416,8 +1517,7 @@ export function createOranScene({
     },
     setPaused(value) {
       paused = value;
-      keys.clear();
-      touchDirections.clear();
+      handleBlur();
     },
     setSensitivity(value) {
       lookSensitivity = THREE.MathUtils.clamp(Number(value) || 1, 0.5, 2);
@@ -1440,7 +1540,7 @@ export function createOranScene({
     },
     focusTarget(id) {
       const object = objects.get(id);
-      if (!object) return false;
+      if (!object || !activeTargets.includes(id) || !isShownInScene(object)) return false;
       const bounds = new THREE.Box3();
       expandVisibleBounds(object, bounds);
       if (bounds.isEmpty()) return false;
@@ -1448,8 +1548,16 @@ export function createOranScene({
       const offset = new THREE.Vector3(0, Math.max(0.3, center.y * 0.2), 1.3);
       camera.position.copy(center).add(offset);
       camera.position.y = Math.max(PLAYER_HEIGHT, camera.position.y);
+      if (id === "pakuob") camera.position.z = 8.35;
+      if (id === "side-path") {
+        camera.position.set(8.15, PLAYER_HEIGHT, 6);
+        center.y = 1.05;
+      }
+      if (id === "tree-sounds") center.y = 3.1;
+      Object.assign(camera.position, constrainKupuo(latestState, camera.position.x, camera.position.z));
       camera.lookAt(center);
-      return true;
+      updateNearby();
+      return nearbyId === id;
     },
     inspectTarget(id) {
       const object = objects.get(id);
@@ -1467,6 +1575,7 @@ export function createOranScene({
         })()
       };
     },
+    getActiveTargets() { return [...activeTargets]; },
     getNearbyCandidates() {
       const { x, z } = camera.position;
       return activeTargets.map((id) => {
@@ -1488,6 +1597,7 @@ export function createOranScene({
     getSnapshot() {
       return {
         stage: currentStage,
+        ready,
         activeTargets: [...activeTargets],
         nearbyId,
         camera: camera.position.toArray(),
@@ -1509,8 +1619,8 @@ export function createOranScene({
       disposed = true;
       cancelAnimationFrame(animationId);
       resizeObserver.disconnect();
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("keydown", keys.keyDown);
+      window.removeEventListener("keyup", keys.keyUp);
       window.removeEventListener("blur", handleBlur);
       renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
       renderer.domElement.removeEventListener("pointermove", handlePointerMove);

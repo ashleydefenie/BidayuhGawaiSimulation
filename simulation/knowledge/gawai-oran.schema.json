@@ -3,110 +3,342 @@
   "$id": "gawai-oran.schema.json",
   "title": "Gawia Poris Oran knowledge model",
   "type": "object",
-  "required": ["schemaVersion", "ritualId", "name", "community", "requiredItemIds", "foodPreparations", "items", "interactables", "stages"],
+  "required": [
+    "schemaVersion",
+    "ritualId",
+    "name",
+    "community",
+    "sourceAttribution",
+    "requiredItemIds",
+    "foodPreparations",
+    "items",
+    "interactables",
+    "stages",
+    "call",
+    "offeringNote",
+    "cleanup",
+    "achievements",
+    "questions",
+    "glossary"
+  ],
   "additionalProperties": false,
   "properties": {
-    "schemaVersion": { "const": "2.0.0" },
-    "ritualId": { "const": "gawia-poris-oran" },
-    "name": { "const": "Gawia Poris Oran" },
-    "community": { "const": "Bidayuh" },
-    "requiredItemIds": { "$ref": "#/$defs/stringList" },
+    "schemaVersion": {
+      "const": "3.0.0"
+    },
+    "ritualId": {
+      "const": "gawia-poris-oran"
+    },
+    "name": {
+      "const": "Gawia Poris Oran"
+    },
+    "community": {
+      "const": "Bidayuh"
+    },
+    "sourceAttribution": {
+      "$ref": "#/$defs/sourceAttribution"
+    },
+    "requiredItemIds": {
+      "$ref": "#/$defs/stringList"
+    },
     "foodPreparations": {
       "type": "array",
       "minItems": 4,
       "maxItems": 4,
-      "items": { "$ref": "#/$defs/food" }
+      "items": {
+        "$ref": "#/$defs/food"
+      }
     },
     "items": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "#/$defs/item" }
+      "items": {
+        "$ref": "#/$defs/item"
+      }
     },
     "interactables": {
       "type": "array",
-      "items": { "$ref": "#/$defs/interactable" }
+      "items": {
+        "$ref": "#/$defs/interactable"
+      }
     },
     "stages": {
       "type": "array",
       "minItems": 20,
       "maxItems": 20,
-      "items": { "$ref": "#/$defs/stage" }
+      "items": {
+        "$ref": "#/$defs/stage"
+      }
+    },
+    "call": {
+      "type": "string"
+    },
+    "offeringNote": {
+      "type": "string"
+    },
+    "cleanup": {
+      "$ref": "#/$defs/stringList"
+    },
+    "achievements": {
+      "$ref": "#/$defs/stringList"
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "prompt",
+          "answer"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "minItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "term",
+          "definition"
+        ],
+        "properties": {
+          "term": {
+            "type": "string",
+            "minLength": 1
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   },
   "$defs": {
+    "sourceAttribution": {
+      "type": "object",
+      "required": [
+        "mainResource",
+        "contributors"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mainResource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contributors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceContributor"
+          }
+        },
+        "contributorNote": {
+          "type": "string"
+        }
+      }
+    },
+    "sourceContributor": {
+      "type": "object",
+      "required": [
+        "role",
+        "name",
+        "description"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "stringList": {
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "food": {
       "type": "object",
-      "required": ["id", "name", "description", "steps"],
+      "required": [
+        "id",
+        "name",
+        "description",
+        "steps",
+        "choices",
+        "answers"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
         "steps": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stringList"
+          }
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stringList"
+          }
         }
       }
     },
     "item": {
       "type": "object",
-      "required": ["id", "name", "description"],
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "category": { "type": "string" },
-        "collectible": { "type": "boolean" },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "collectible": {
+          "type": "boolean"
+        },
         "position": {
           "type": "array",
           "minItems": 3,
           "maxItems": 3,
-          "items": { "type": "number" }
+          "items": {
+            "type": "number"
+          }
         }
       }
     },
     "interactable": {
       "type": "object",
-      "required": ["id", "name", "description"],
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" }
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
       }
     },
     "stage": {
       "type": "object",
-      "required": ["id", "key", "scene", "title", "kicker", "objective", "narrative", "requiredTargets", "next"],
+      "required": [
+        "id",
+        "key",
+        "scene",
+        "title",
+        "kicker",
+        "objective",
+        "narrative",
+        "requiredTargets",
+        "next"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
-        "key": { "type": "string" },
-        "scene": { "type": "integer", "minimum": 0, "maximum": 15 },
-        "title": { "type": "string" },
-        "kicker": { "type": "string" },
-        "objective": { "type": "string" },
-        "narrative": { "type": "string" },
+        "id": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "scene": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "title": {
+          "type": "string"
+        },
+        "kicker": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string"
+        },
+        "narrative": {
+          "type": "string"
+        },
         "requiredTargets": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "event": { "type": "string" },
+        "event": {
+          "type": "string"
+        },
         "steps": {
           "type": "array",
           "minItems": 1,
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "next": { "type": ["string", "null"] }
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     }
   }

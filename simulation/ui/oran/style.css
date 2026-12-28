@@ -1,1 +1,25 @@
-@import "../shared/simulation-base.css";
+@import "../shared/journey.css";
+.oran-shell .menu-title-block h1 { font-size: clamp(48px, 7vw, 94px); }
+.oran-story select { text-overflow: ellipsis; }
+.oran-story .guide { margin-top: 12px; }
+.oran-story .guide button { text-align: left; }
+.oran-story .guide summary { padding: 8px 0; }
+.oran-story .count { font-weight: 600; }
+.oran-story .prompt { color: var(--gold-bright); }
+.oran-story .caption { font: italic 1.25rem/1.4 Georgia, serif; }
+.oran-shell .story-tools { flex-wrap: wrap; justify-content: end; }
+@media (max-width: 700px) {
+  .oran-shell .story-tools { max-width: calc(100vw - 18px); gap: 3px; }
+  .oran-shell .story-tools button { padding: 6px 4px; }
+}
+.oran-shell #inventory-open::before { content: none; }
+.oran-shell #reader-content .checklist { display: grid; gap: 6px; margin: 10px 0; }
+@media (max-width: 920px) {
+  .oran-shell #inventory-open span { display: none; }
+  .oran-shell #inventory-open::before { content: "Items"; }
+}
+@media (max-width: 700px) {
+  .oran-shell .story-tools { justify-content: center; }
+  #game-shell .oran-story #scroll-note { margin-top: 4px; }
+  .oran-story #stage-status { padding: 5px 8px; }
+}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  COMMUNAL_CORRIDOR,
+  COMMUNAL_CORRIDOR, CIRCLE_SPOT, DANCE_RADIUS, inDanceFormation,
   FAMILY_ROOMS,
   HOUSEHOLD_SPOTS,
   JULANG_SPOTS,
@@ -158,16 +158,23 @@ test("the procession starts on its first point and stops on the Sanggar anchor",
   assert.ok(distanceBetween(processionPoseAt(PROCESSION_LENGTH + 10), SANGGAR_ANCHOR) < EPSILON, "walks past the anchor");
 });
 
-test("the procession pauses at the entrance and completes a circular lap around the Sanggar", () => {
+test("the procession crosses the entrance and ends at the gathering", () => {
   const entrance = processionPoseAt(PROCESSION_WAIT_DISTANCE);
   assert.ok(distanceBetween(entrance, { x: 0, z: COMMUNAL_CORRIDOR.maxZ }) < EPSILON);
+  assert.equal(PROCESSION_PATH.at(-1), SANGGAR_ANCHOR);
+  assert.ok(PROCESSION_PATH.filter((point) => point === SANGGAR_ANCHOR).length === 1);
+});
 
-  const firstAnchor = PROCESSION_PATH.findIndex((point) => point.x === SANGGAR_ANCHOR.x && point.z === SANGGAR_ANCHOR.z);
-  const circle = PROCESSION_PATH.slice(firstAnchor + 1);
-  assert.ok(distanceBetween(circle.at(-1), SANGGAR_ANCHOR) < EPSILON);
-  for (const point of circle) {
-    assert.ok(Math.abs(Math.hypot(point.x - SANGGAR_CENTRE.x, point.z - SANGGAR_CENTRE.z) - 3.2) < EPSILON);
+test("the guided circle stays clear of walls and leaving it interrupts participation", () => {
+  assert.equal(inDanceFormation(CIRCLE_SPOT.x, CIRCLE_SPOT.z), true);
+  for (let angle = 0; angle < Math.PI * 2; angle += 0.1) {
+    const x = Math.cos(angle) * DANCE_RADIUS;
+    const z = SANGGAR_CENTRE.z + Math.sin(angle) * DANCE_RADIUS;
+    assert.ok(inDanceFormation(x, z));
+    assert.ok(clearanceFromColliders({ x, z }) > PLAYER_RADIUS);
   }
+  assert.equal(inDanceFormation(0, SANGGAR_CENTRE.z), false);
+  assert.equal(inDanceFormation(DANCE_RADIUS + 1, SANGGAR_CENTRE.z), false);
 });
 
 test("the procession faces the way it walks, including after each corner", () => {

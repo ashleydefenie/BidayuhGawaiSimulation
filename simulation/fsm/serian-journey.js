@@ -1,241 +1,151 @@
+import knowledge from "../knowledge/gawai-mparing-sawa.json" with { type: "json" };
 import {
-  AGREEMENT_STATUS,
-  AGREEMENT_VOTE,
-  JULANG_ITEMS,
-  SERIAN_HOUSEHOLDS,
-  SERIAN_SAJEN,
-  adjustSajen,
-  agreementStatusFor,
-  createAgreement,
-  createJulang,
-  recordAgreementVote,
-  setJulangPresence,
-  validateOfferings
+  FOODS, MIPIS, QUESTIONS, VESSELS, canFinishDance, hasAll, paddyHint, validateHousehold
 } from "../rules/serian-rules.js";
-import serianKnowledge from "../knowledge/gawai-mparing-sawa.json" with { type: "json" };
 
-export const SERIAN_STAGES = Object.freeze(serianKnowledge.stages.map((stage) => Object.freeze(stage)));
-
-export const STAGE = Object.freeze(Object.fromEntries(SERIAN_STAGES.map((stage) => [stage.key, stage.id])));
-
-export const SERIAN_OUTCOME = Object.freeze({
-  IN_PROGRESS: "in-progress",
-  COMPLETE: "complete"
-});
-
-const FINAL_STAGE = SERIAN_STAGES.at(-1).id;
-const HOUSEHOLD_IDS = SERIAN_HOUSEHOLDS.map((household) => household.id);
-const STAGE_IDS = SERIAN_STAGES.map((stage) => stage.id);
-const SAJEN_IDS = SERIAN_SAJEN.map((item) => item.id);
-const VOTE_VALUES = Object.values(AGREEMENT_VOTE);
-const SAVE_VERSION = 1;
-const PREPARATION_ONLY = "Julang items can only be arranged during family offering preparation.";
-
-const PROCEED_MESSAGES = Object.freeze({
-  [STAGE.AGREEMENT]: "Continue to household preparation."
-});
-
-function stageTitle(stageId) {
-  return SERIAN_STAGES.find((stage) => stage.id === stageId).title;
-}
-
-function result(state, message, changed = true) {
-  return { state, changed, message };
-}
-
-function markComplete(completedStages, stageId) {
-  return completedStages.includes(stageId) ? completedStages : [...completedStages, stageId];
-}
+export const SERIAN_STAGES = knowledge.stages;
+export const STAGE = Object.freeze(Object.fromEntries(SERIAN_STAGES.map(({ key, id }) => [key, id])));
+export const SERIAN_OUTCOME = Object.freeze({ IN_PROGRESS: "in-progress", COMPLETE: "complete" });
+const SAVE_VERSION = 2;
 
 export function createSerianJourney() {
   return {
-    version: SAVE_VERSION,
-    stage: STAGE.ARRIVAL,
-    outcome: SERIAN_OUTCOME.IN_PROGRESS,
-    completedStages: [],
-    agreement: createAgreement(),
-    julangs: Object.fromEntries(HOUSEHOLD_IDS.map((id) => [id, createJulang()])),
-    sanggarInspected: false
+    version: SAVE_VERSION, stage: STAGE.START, outcome: SERIAN_OUTCOME.IN_PROGRESS,
+    completedStages: [], answers: [], representative: false, vessel: null, seeds: false,
+    placed: false, foods: [], notesRead: false, reviewed: false, sanggarInspected: false,
+    called: false, invited: false, bireheInspected: false, presented: false,
+    inCircle: false, danced: false, witnessed: []
   };
-}
-
-function advance(state) {
-  if (state.stage === STAGE.AGREEMENT && state.agreement.status === AGREEMENT_STATUS.CONSULTING) {
-    return result(state, "Every household must answer before the ceremony can continue.", false);
-  }
-  if (state.stage === STAGE.AGREEMENT && state.agreement.status === AGREEMENT_STATUS.OBJECTED) {
-    return result(state, "An objection means the ceremony cannot take place.", false);
-  }
-  if (state.stage === STAGE.VERIFICATION) {
-    return result(state, "Verify the offerings before the ceremony can continue.", false);
-  }
-  if (state.stage === STAGE.SANGGAR && !state.sanggarInspected) {
-    return result(state, "Inspect the Sanggar before the ceremony can continue.", false);
-  }
-
-  const completedStages = markComplete(state.completedStages, state.stage);
-  if (state.stage === FINAL_STAGE) {
-    return {
-      state: { ...state, outcome: SERIAN_OUTCOME.COMPLETE, completedStages },
-      changed: true,
-      message: "Ceremony complete."
-    };
-  }
-
-  const next = state.stage + 1;
-  return {
-    state: { ...state, stage: next, completedStages },
-    changed: true,
-    message: PROCEED_MESSAGES[state.stage] ?? stageTitle(next)
-  };
-}
-
-function vote(state, { householdId, vote: answer }) {
-  if (state.stage !== STAGE.AGREEMENT) {
-    return result(state, "Households answer only during community agreement.", false);
-  }
-  const agreement = recordAgreementVote(state.agreement, householdId, answer);
-  if (agreement === state.agreement) {
-    return result(state, "That answer cannot be recorded.", false);
-  }
-  if (answer === AGREEMENT_VOTE.OBJECT) {
-    const label = SERIAN_HOUSEHOLDS.find((household) => household.id === householdId).label;
-    return { state: { ...state, agreement }, changed: true, message: `${label} objected. The ceremony cannot take place.` };
-  }
-  const message = agreement.status === AGREEMENT_STATUS.AGREED ? "All households agree." : "Answer recorded.";
-  return { state: { ...state, agreement }, changed: true, message };
-}
-
-function updateJulang(state, householdId, update) {
-  const julang = state.julangs[householdId];
-  if (!julang) return result(state, "Unknown household.", false);
-  const next = update(julang);
-  if (next === julang) return result(state, "Nothing changed.", false);
-  return {
-    state: { ...state, julangs: { ...state.julangs, [householdId]: next } },
-    changed: true,
-    message: "Julang updated."
-  };
-}
-
-function setPresence(state, { householdId, item, present }) {
-  if (state.stage !== STAGE.PREPARATION) return result(state, PREPARATION_ONLY, false);
-  return updateJulang(state, householdId, (julang) => setJulangPresence(julang, item, present));
-}
-
-function adjustOffering(state, { householdId, sajenId, delta }) {
-  if (state.stage !== STAGE.PREPARATION) return result(state, PREPARATION_ONLY, false);
-  if (!Number.isInteger(delta)) return result(state, "Offering quantities change by whole numbers.", false);
-  return updateJulang(state, householdId, (julang) => adjustSajen(julang, sajenId, delta));
-}
-
-function verify(state) {
-  if (state.stage !== STAGE.VERIFICATION) {
-    return result(state, "Offerings are verified at the verification stage.", false);
-  }
-  if (!validateOfferings(state.julangs).valid) {
-    return {
-      state: {
-        ...state,
-        stage: STAGE.PREPARATION,
-        completedStages: state.completedStages.filter((id) => id !== STAGE.PREPARATION)
-      },
-      changed: true,
-      message: "Ceremony cannot begin yet."
-    };
-  }
-  return {
-    state: {
-      ...state,
-      stage: STAGE.SANGGAR,
-      completedStages: markComplete(state.completedStages, STAGE.VERIFICATION)
-    },
-    changed: true,
-    message: "Ceremony preparation is ready."
-  };
-}
-
-function inspectSanggar(state) {
-  if (state.stage !== STAGE.SANGGAR) return result(state, "The Sanggar is inspected at its stage.", false);
-  if (state.sanggarInspected) return result(state, "The Sanggar has already been inspected.", false);
-  return { state: { ...state, sanggarInspected: true }, changed: true, message: "The Sanggar has been inspected." };
 }
 
 export function transitionSerianJourney(state, action) {
-  if (action.type === "RESTART") {
-    if (state.outcome === SERIAN_OUTCOME.IN_PROGRESS) {
-      return result(state, "The ceremony is already in progress.", false);
+  const { stage } = state;
+  const { type, id } = action;
+  const reject = (message) => ({ state, message, changed: false });
+  const update = (fields, message = "") => ({ state: { ...state, ...fields }, message, changed: true });
+  const advance = (fields = {}, message = "") => {
+    const next = stage + 1;
+    const complete = next === STAGE.COMPLETED;
+    return update({
+      ...fields, stage: next,
+      completedStages: [...state.completedStages, stage, ...(complete ? [next] : [])],
+      outcome: complete ? SERIAN_OUTCOME.COMPLETE : SERIAN_OUTCOME.IN_PROGRESS
+    }, message);
+  };
+
+  if (type === "RESTART") return update(createSerianJourney());
+  if (stage === STAGE.COMPLETED) return reject("Replay to represent your family again.");
+  if (type === "PRESENT_BIREHE" && !state.invited) return reject("Wait for the Tua Gawai to invite the unseen guests during Tabur.");
+  switch (stage) {
+    case STAGE.START:
+      if (type === "START") return advance();
+      break;
+    case STAGE.INTRODUCTION:
+      if (type === "SPEAK_TO_ELDER") return advance();
+      break;
+    case STAGE.HOUSEHOLD_REPRESENTATIVE:
+      if (type === "ASK" && QUESTIONS.some((item) => item.id === id) && !state.answers.includes(id)) {
+        return update({ answers: [...state.answers, id] });
+      }
+      if (type === "ACCEPT_ROLE" && hasAll(QUESTIONS, state.answers)) return advance({ representative: true });
+      return reject("Ask all three questions and agree to represent your household.");
+    case STAGE.LONGHOUSE_EXPLORATION:
+      if (type === "FIND_MAT" && state.representative) return advance();
+      break;
+    case STAGE.PADDY_PREPARATION:
+      if (id === "beras") return reject("Beras is uncooked rice. Find Biji Padi, the golden paddy seeds, for your tray.");
+      if (type === "SELECT_VESSEL") {
+        if (!VESSELS.includes(id)) return reject("An ordinary plate won’t hold our offering. Choose a Julang or Tampi.");
+        if (state.vessel !== id && !state.placed) return update({ vessel: id }, paddyHint({ ...state, vessel: id }));
+      }
+      if (type === "COLLECT_SEEDS" && id === "padi" && state.vessel && !state.seeds) return update({ seeds: true });
+      if (type === "PLACE_SEEDS" && VESSELS.includes(state.vessel) && state.seeds) return advance({ placed: true });
+      return reject(paddyHint(state));
+    case STAGE.SAJEN_EXPLORATION:
+      if (type === "IDENTIFY" && FOODS.some((entry) => entry.id === id) && !state.foods.includes(id)) {
+        return update({ foods: [...state.foods, id] });
+      }
+      if (type === "READ_NOTES" && !state.notesRead) return update({ notesRead: true });
+      if (type === "FINISH_GALLERY" && validateHousehold(state).valid) return advance();
+      return reject(validateHousehold(state).message);
+    case STAGE.HOUSEHOLD_VALIDATION: {
+      const review = validateHousehold(state);
+      if (!review.valid) return reject(review.message);
+      if (type === "REVIEW") return advance({ reviewed: true }, review.message);
+      return reject("Review your tray with your elder before joining the gathering.");
     }
-    return { state: createSerianJourney(), changed: true, message: stageTitle(STAGE.ARRIVAL) };
+    case STAGE.SANGGAR_DISCOVERY:
+      if (type === "INSPECT_SANGGAR" && state.reviewed) return advance({ sanggarInspected: true });
+      return reject("Inspect the Sanggar on the Tanju Gawai first.");
+    case STAGE.BAMBOO_WELCOME:
+      if (type === "GUESTS_ARRIVED" && state.sanggarInspected) return advance();
+      break;
+    case STAGE.TRADITIONAL_PROCESSION:
+      if (type === "WELCOME_CALL" && !state.called) return update({ called: true }, "TRA TRAAA!!");
+      if (type === "PROCESSION_COMPLETE" && state.called) return advance();
+      return reject(state.called ? "Follow the performers to the ceremonial area." : "Join the welcoming call at the entrance.");
+    case STAGE.CEREMONIAL_SACRIFICE:
+      if (type === "SACRIFICE_OBSERVED") return advance();
+      break;
+    case STAGE.TABUR_CEREMONY:
+      if (type === "TABUR_OBSERVED") return advance({ invited: true });
+      break;
+    case STAGE.BIREHE_CEREMONY:
+      if (type === "INSPECT_BIREHE" && !state.bireheInspected) return update({ bireheInspected: true });
+      if (type === "PRESENT_BIREHE" && state.bireheInspected && !state.presented) return update({ presented: true });
+      if (type === "ANSWER_BIREHE" && state.presented && state.invited) {
+        return id === "unseen" ? advance({}, "Correct! Birehe is served to the unseen guests invited during Tabur.")
+          : reject("Think back to Tabur. Who did the Tua Gawai invite?");
+      }
+      return reject("Inspect the porridge and watch its presentation first.");
+    case STAGE.CIRCLE_FORMATION:
+      if (type === "JOIN_CIRCLE") return advance({ inCircle: true });
+      break;
+    case STAGE.COMMUNITY_DANCE:
+      if (type === "FORMATION" && typeof action.inside === "boolean" && state.inCircle !== action.inside) {
+        return update({ inCircle: action.inside }, action.inside ? "You are moving with the community again." : "Return to the circle around the Sanggar.");
+      }
+      if (!state.inCircle) return reject("Return to the circle around the Sanggar.");
+      if (type === "WITNESS_MIPIS" && MIPIS.includes(id) && !state.witnessed.includes(id)) {
+        return update({ danced: true, witnessed: [...state.witnessed, id] });
+      }
+      if (type === "DANCE_COMPLETE" && canFinishDance(state)) return advance();
+      return reject("Stay with the villagers to witness both Mipis ceremonies.");
+    case STAGE.CLOSING_REFLECTION:
+      if (type === "FINISH_REFLECTION" && canFinishDance(state)) return advance();
+      break;
   }
-  if (state.outcome !== SERIAN_OUTCOME.IN_PROGRESS) {
-    return result(state, "The ceremony has ended. Restart to play again.", false);
-  }
-
-  switch (action.type) {
-    case "ADVANCE": return advance(state);
-    case "VOTE": return vote(state, action);
-    case "SET_PRESENCE": return setPresence(state, action);
-    case "ADJUST_SAJEN": return adjustOffering(state, action);
-    case "VERIFY": return verify(state);
-    case "INSPECT_SANGGAR": return inspectSanggar(state);
-    default: return result(state, "That action is not available in the current ceremony stage.", false);
-  }
+  return reject(SERIAN_STAGES[stage - 1].objective);
 }
 
-function isPlainObject(value) {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function hasExactKeys(value, keys) {
-  const actual = isPlainObject(value) ? Object.keys(value) : [];
-  return actual.length === keys.length && keys.every((key) => actual.includes(key));
-}
-
-function isValidJulang(julang) {
-  return isPlainObject(julang)
-    && hasExactKeys(julang.presence, JULANG_ITEMS)
-    && hasExactKeys(julang.sajen, SAJEN_IDS)
-    && JULANG_ITEMS.every((item) => typeof julang.presence[item] === "boolean")
-    && SAJEN_IDS.every((id) => Number.isInteger(julang.sajen[id]) && julang.sajen[id] >= 0);
-}
-
-function isUnpacked(julang) {
-  return JULANG_ITEMS.every((item) => julang.presence[item] === false)
-    && SAJEN_IDS.every((id) => julang.sajen[id] === 0);
-}
-
-function isValidJulangs(julangs, stage) {
-  if (!hasExactKeys(julangs, HOUSEHOLD_IDS) || !HOUSEHOLD_IDS.every((id) => isValidJulang(julangs[id]))) return false;
-  return stage >= STAGE.PREPARATION || HOUSEHOLD_IDS.every((id) => isUnpacked(julangs[id]));
-}
-
-function isValidAgreement(agreement, stage) {
-  if (!isPlainObject(agreement) || !isPlainObject(agreement.votes)) return false;
-  const { votes } = agreement;
-  const voteIds = Object.keys(votes);
-  if (!voteIds.every((id) => HOUSEHOLD_IDS.includes(id) && VOTE_VALUES.includes(votes[id]))) return false;
-  if (agreement.status !== agreementStatusFor(votes)) return false;
-  if (stage === STAGE.ARRIVAL) return voteIds.length === 0;
-  return stage === STAGE.AGREEMENT || voteIds.length === HOUSEHOLD_IDS.length;
-}
-
+// Validate partial discoveries as well as each completed milestone. An older
+// six-household run has no equivalent progress in the representative's story.
 export function isValidSerianSave(save) {
-  if (!isPlainObject(save) || save.version !== SAVE_VERSION) return false;
-  const { stage, outcome, completedStages, agreement, julangs, sanggarInspected } = save;
-  // Finished runs are never saved, so a restored save always resumes play.
-  if (!STAGE_IDS.includes(stage) || outcome !== SERIAN_OUTCOME.IN_PROGRESS) return false;
-  if (!Array.isArray(completedStages) || completedStages.length !== stage - 1) return false;
-  if (!completedStages.every((id, index) => id === index + 1)) return false;
-  if (typeof sanggarInspected !== "boolean") return false;
-  if (!isValidAgreement(agreement, stage) || !isValidJulangs(julangs, stage)) return false;
-  if (sanggarInspected && stage < STAGE.SANGGAR) return false;
-  if (stage > STAGE.SANGGAR && !sanggarInspected) return false;
-  return stage < STAGE.SANGGAR || validateOfferings(julangs).valid;
+  if (!save || save.version !== SAVE_VERSION || save.outcome !== SERIAN_OUTCOME.IN_PROGRESS) return false;
+  const { stage, completedStages, vessel, seeds, foods, notesRead, presented, bireheInspected, witnessed } = save;
+  if (!Number.isInteger(stage) || stage <= STAGE.START || stage >= STAGE.COMPLETED) return false;
+  if (!Array.isArray(completedStages) || completedStages.length !== stage - 1 || !completedStages.every((id, i) => id === i + 1)) return false;
+  const validList = (ids, allowed, from) => Array.isArray(ids) && new Set(ids).size === ids.length
+    && ids.every((id) => allowed.includes(id)) && (stage >= from || !ids.length);
+  if (!validList(save.answers, QUESTIONS.map((q) => q.id), STAGE.HOUSEHOLD_REPRESENTATIVE)
+    || !validList(foods, FOODS.map((food) => food.id), STAGE.SAJEN_EXPLORATION)
+    || !validList(witnessed, MIPIS, STAGE.COMMUNITY_DANCE)) return false;
+  const flags = ["representative", "seeds", "placed", "notesRead", "reviewed", "sanggarInspected", "called",
+    "invited", "bireheInspected", "presented", "inCircle", "danced"];
+  if (!flags.every((flag) => typeof save[flag] === "boolean")) return false;
+  if (save.representative !== (stage > STAGE.HOUSEHOLD_REPRESENTATIVE) || save.representative && !hasAll(QUESTIONS, save.answers)) return false;
+  if (vessel !== null && (!VESSELS.includes(vessel) || stage < STAGE.PADDY_PREPARATION)) return false;
+  if (seeds && !vessel || save.placed !== (stage > STAGE.PADDY_PREPARATION) || save.placed && !seeds) return false;
+  if (notesRead && stage < STAGE.SAJEN_EXPLORATION || stage > STAGE.SAJEN_EXPLORATION && !validateHousehold(save).valid) return false;
+  if (save.reviewed !== (stage > STAGE.HOUSEHOLD_VALIDATION) || save.sanggarInspected !== (stage > STAGE.SANGGAR_DISCOVERY)) return false;
+  if (stage !== STAGE.TRADITIONAL_PROCESSION && save.called !== (stage > STAGE.TRADITIONAL_PROCESSION)) return false;
+  if (save.invited !== (stage > STAGE.TABUR_CEREMONY) || presented && !bireheInspected) return false;
+  if (stage < STAGE.BIREHE_CEREMONY && bireheInspected || stage > STAGE.BIREHE_CEREMONY && !presented) return false;
+  if (save.danced !== Boolean(witnessed.length) || stage < STAGE.COMMUNITY_DANCE && save.inCircle) return false;
+  return stage <= STAGE.COMMUNITY_DANCE || canFinishDance(save);
 }
 
 export function parseSerianSave(raw) {
-  if (typeof raw !== "string") return null;
   try {
     const save = JSON.parse(raw);
     return isValidSerianSave(save) ? save : null;

@@ -3,42 +3,42 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#140d0b">
+    <meta name="theme-color" content="#100a09">
     <meta
       name="description"
-      content="Discover Bidayuh Gawai traditions through an interactive cultural experience."
+      content="Enter your name to explore Bidayuh Gawai traditions through an interactive cultural experience."
     >
-    <title>Adat Gawai Bidayuh — Samah Jaga Adat Jah</title>
-    <!-- The intro page has its own styling, separate from the homepage. -->
+    <title>Bidayuh Gawai Ritual Simulation</title>
     <link rel="stylesheet" href="./loading.css">
-    <link rel="stylesheet" href="/pages/shared/non-simulation.css">
   </head>
   <body>
-    <main class="loading-page" aria-label="Adat Gawai Bidayuh introduction">
+    <main class="loading-page">
       <section class="intro-content" aria-labelledby="page-title">
-        <p class="eyebrow">A living heritage of Sarawak</p>
-        <h1 id="page-title">Adat Gawai Bidayuh</h1>
-        <p class="subtitle">Samah Jaga Adat Jah</p>
-        <span class="divider" aria-hidden="true"></span>
-        <p class="description">
-          Discover the rich heritage of Gawai Bidayuh through an interactive
-          experience exploring traditional customs, rituals, and cultural practices.
-        </p>
-        <a class="start-link" href="/pages/home/index.html">
-          Enter System <span aria-hidden="true">→</span>
-        </a>
-      </section>
+        <div class="logo-stage">
+          <img class="splash-logo" src="/images/site/logo.png" alt="Adat Gawai Bidayuh">
+        </div>
 
-      <footer class="loading-footer">
-        <p class="source-credit">
-          Main cultural data resource: <strong>Majlis Adat Istiadat Sarawak</strong>
+        <h1 id="page-title">Bidayuh Gawai Ritual Simulation</h1>
+        <p class="tagline">
+          <span>Preserving  the  past  for  generations  to  come</span>
         </p>
-        <p class="institution-credit">UiTM Cawangan Sarawak, Kota Samarahan 2</p>
-        <p class="respect-note">
-          Shared with respect for Bidayuh communities and the knowledge holders who carry these traditions.
-        </p>
-      </footer>
+
+        <form class="player-name-form" id="player-name-form" novalidate>
+          <label class="visually-hidden" for="player-name">Your name</label>
+          <input
+            class="player-name-input"
+            id="player-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            aria-describedby="player-name-status"
+            required
+          >
+          <button class="enter-button" type="submit"><span class="enter-label">Enter</span></button>
+        </form>
+        <p class="player-name-status" id="player-name-status" role="status" aria-live="polite"></p>
+      </section>
     </main>
-      <script src="/scripts/minimum-font-size.js"></script>
+    <script type="module" src="./landing.js"></script>
   </body>
 </html>

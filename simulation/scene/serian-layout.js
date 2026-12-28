@@ -34,7 +34,7 @@ export const SANGGAR_FOOTPRINT = Object.freeze({
   minZ: SANGGAR_CENTRE.z - SANGGAR_RADIUS,
   maxZ: SANGGAR_CENTRE.z + SANGGAR_RADIUS
 });
-// The entry to the circular procession route stays just outside the Sanggar's footprint.
+// The procession ends just outside the Sanggar's footprint.
 export const SANGGAR_ANCHOR = Object.freeze({ x: SANGGAR_CENTRE.x, z: SANGGAR_CENTRE.z + 3.2 });
 export const RING_RADIUS = 4.6;
 export const JULANG_TRAY_Z = -9.5;
@@ -47,16 +47,7 @@ export const PROCESSION_PATH = Object.freeze([
   Object.freeze({ x: 0, z: -5 }),
   Object.freeze({ x: 0, z: COMMUNAL_CORRIDOR.maxZ }),
   Object.freeze({ x: 0, z: -9.5 }),
-  SANGGAR_ANCHOR,
-  ...Array.from({ length: 12 }, (_, index) => {
-    const step = index + 1;
-    if (step === 12) return SANGGAR_ANCHOR;
-    const angle = Math.PI / 2 - step * Math.PI / 6;
-    return Object.freeze({
-      x: SANGGAR_CENTRE.x + 3.2 * Math.cos(angle),
-      z: SANGGAR_CENTRE.z + 3.2 * Math.sin(angle)
-    });
-  })
+  SANGGAR_ANCHOR
 ]);
 const PROCESSION_SEGMENT_LENGTHS = Object.freeze(PROCESSION_PATH.slice(1).map((point, index) =>
   Math.hypot(point.x - PROCESSION_PATH[index].x, point.z - PROCESSION_PATH[index].z)
@@ -202,4 +193,12 @@ export function chooseNearbyTarget(candidates, currentId = "", { enter = NEAR_EN
 export function isInsideLonghouse(x, z) {
   return x >= LONGHOUSE_INTERIOR.minX && x <= LONGHOUSE_INTERIOR.maxX
     && z >= LONGHOUSE_INTERIOR.minZ && z <= LONGHOUSE_INTERIOR.maxZ + WALL_THICKNESS;
+}
+
+// Illustrative movement for the simulation. Progress depends on time in the
+// gathering, never on the number of turns, steps or a direction of travel.
+export const DANCE_RADIUS = 3.8;
+export const CIRCLE_SPOT = Object.freeze({ x: DANCE_RADIUS, z: SANGGAR_CENTRE.z });
+export function inDanceFormation(x, z) {
+  return Math.abs(Math.hypot(x - SANGGAR_CENTRE.x, z - SANGGAR_CENTRE.z) - DANCE_RADIUS) <= 0.8;
 }

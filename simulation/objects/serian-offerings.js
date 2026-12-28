@@ -174,17 +174,6 @@ function riceBowl(materials) {
   return group;
 }
 
-function asaam(materials) {
-  const group = new THREE.Group();
-  mesh(lathe([[0.075, 0], [0.08, 0.02], [0.08, 0.29], [0.084, 0.3], [0.071, 0.3], [0.069, 0.035], [0.075, 0]], 96), materials.bamboo, group);
-  group.add(grains(materials.rice, 150, 0.063, 0.28));
-  for (let index = 0; index < 8; index += 1) {
-    const piece = mesh(rounded([0.028, 0.022, 0.034], 0.009), materials.chicken, group, [Math.sin(index) * 0.035, 0.29, Math.cos(index) * 0.035], [index * 0.2, index, 0]);
-    piece.scale.setScalar(0.9);
-  }
-  return group;
-}
-
 export function createSerianOffering(id, materials) {
   let group;
   if (id === "telur-ayam") group = chickenEgg(materials);
@@ -192,11 +181,11 @@ export function createSerianOffering(id, materials) {
   else if (id === "kuih-sekepeng") group = kuihSekepeng(materials);
   else if (id === "tembakau") group = tobaccoRoll(materials);
   else if (id === "rokok-dan-apung") group = tobaccoRoll(materials, true);
-  else if (id === "pangkang" || id === "sungkoi-bungkus") group = leafPacket(materials, id === "pangkang" ? [0.2, 0.07, 0.16] : [0.17, 0.065, 0.22]);
+  else if (id === "pangkang" || id === "sungkoi-tungkus") group = leafPacket(materials, id === "pangkang" ? [0.2, 0.07, 0.16] : [0.17, 0.065, 0.22]);
   else if (id === "tuak") group = tuakCup(materials);
   else if (id === "sagon") group = sagonSpoon(materials);
   else if (id === "beras") group = riceBowl(materials);
-  else if (id === "asaam") group = asaam(materials);
+  else if (id === "asaam") group = leafPacket(materials, [0.24, 0.11, 0.16]);
   else if (id === "padi") {
     group = new THREE.Group();
     group.add(grains(materials.padi, 240, 0.18));

@@ -125,26 +125,42 @@ document.querySelectorAll(".start-simulation").forEach((button) => {
 
 const filters = [...document.querySelectorAll("[data-filter]")];
 const ritualCards = [...document.querySelectorAll(".ritual-card[data-place]")];
+const searchInput = document.querySelector("#ritual-search");
+let selectedPlace = "all";
+
+function updateRitualList() {
+  const query = searchInput.value.trim().toLocaleLowerCase();
+  let visible = 0;
+
+  ritualCards.forEach((card) => {
+    const matchesPlace = selectedPlace === "all" || card.dataset.place === selectedPlace;
+    const matchesSearch = !query || card.textContent.toLocaleLowerCase().includes(query);
+    card.hidden = !(matchesPlace && matchesSearch);
+    if (!card.hidden) visible += 1;
+  });
+
+  const placeName = selectedPlace === "all"
+    ? ""
+    : ` in ${selectedPlace[0].toUpperCase()}${selectedPlace.slice(1)}`;
+  filterStatus.textContent = query
+    ? `${visible} matching ${visible === 1 ? "ritual" : "rituals"}${placeName}.`
+    : selectedPlace === "all"
+      ? `Showing all ${visible} celebrations.`
+      : `Showing ${visible} ${visible === 1 ? "celebration" : "celebrations"}${placeName}.`;
+}
 
 filters.forEach((filter) => {
   filter.addEventListener("click", () => {
-    const selected = filter.dataset.filter;
+    selectedPlace = filter.dataset.filter;
     filters.forEach((button) => {
       const active = button === filter;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
-    let visible = 0;
-    ritualCards.forEach((card) => {
-      const matches = selected === "all" || card.dataset.place === selected;
-      card.hidden = !matches;
-      if (matches) visible += 1;
-    });
-    const placeName = selected === "all" ? "all" : selected[0].toUpperCase() + selected.slice(1);
-    filterStatus.textContent = selected === "all"
-      ? `Showing all ${visible} celebrations.`
-      : `Showing ${visible} ${visible === 1 ? "celebration" : "celebrations"} for ${placeName}.`;
+    updateRitualList();
   });
 });
+
+searchInput.addEventListener("input", updateRitualList);
 
 renderPlayer();

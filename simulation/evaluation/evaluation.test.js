@@ -4,6 +4,10 @@ import { performance } from "node:perf_hooks";
 import Ajv2020 from "ajv/dist/2020.js";
 import model from "../knowledge/gawai-oran.json" with { type: "json" };
 import schema from "../knowledge/gawai-oran.schema.json" with { type: "json" };
+import papauModel from "../knowledge/gawai-papau.json" with { type: "json" };
+import papauSchema from "../knowledge/gawai-papau.schema.json" with { type: "json" };
+import serianModel from "../knowledge/gawai-mparing-sawa.json" with { type: "json" };
+import serianSchema from "../knowledge/gawai-mparing-sawa.schema.json" with { type: "json" };
 import { createRitualState, isValidSavedState, transitionRitual } from "../fsm/oran-fsm.js";
 import { checkCulturalConstraint, validateOfferingSet } from "../rules/oran-rules.js";
 
@@ -11,6 +15,14 @@ test("the rebuilt knowledge model conforms to its JSON Schema", () => {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   const validate = ajv.compile(schema);
   assert.equal(validate(model), true, ajv.errorsText(validate.errors));
+});
+
+test("Papau and Mparing Sawa knowledge records conform to strict JSON Schemas", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  const validatePapau = ajv.compile(papauSchema);
+  const validateSerian = ajv.compile(serianSchema);
+  assert.equal(validatePapau(papauModel), true, ajv.errorsText(validatePapau.errors));
+  assert.equal(validateSerian(serianModel), true, ajv.errorsText(validateSerian.errors));
 });
 
 test("every required item, food station, target and next-stage reference is valid", () => {
@@ -52,10 +64,10 @@ test("the model preserves required cultural terms and final four-day Poris infor
   const text = JSON.stringify(model);
   for (const term of [
     "Gawia Poris Oran", "Ngawah", "Bori Oran", "Sanggar", "Bawar", "Depan Bori Oran",
-    "Purut", "Pogang", "Sukoi", "Skuud", "Pinyigar", "Pinotog", "Nyoma tukang nai sirangan",
+    "Purut", "Pogang", "Sukoi", "Skuud", "Pinyigar", "Pinotog", "Nyoma Tukang Nai Sirangan",
     "Sadis", "Dayung Boris", "Juah", "Paad Sadis", "Ngopak Bawar", "Taya", "Ngoma", "Gonuot",
-    "Gondang Oguong", "Pinyimong", "Sanang gong", "Biraranh", "Nyigar", "Ngirindang", "Ajang",
-    "Pakuob", "Poris", "Ieng Sumuk Ieng Babai", "Saya", "podi", "Kupuo", "griak"
+    "Gondang Oguong", "Pinyimong", "Sanang gong", "Birarang", "Nyigar", "Ngirindang", "Ajang",
+    "Pakuob", "Poris", "Ieng Sumuk Ieng Babai", "Saya", "podi", "Kupuo", "Griak"
   ]) assert.ok(text.includes(term), `missing cultural term: ${term}`);
   const poris = model.stages.find((stage) => stage.id === "PORIS_DECLARATION");
   assert.match(poris.narrative, /four days counting from the Gawia day/);
@@ -65,13 +77,16 @@ test("the model preserves required cultural terms and final four-day Poris infor
 
 test("the supplied sacrificial sequence remains complete and explicitly non-graphic", () => {
   const stage = model.stages.find((entry) => entry.id === "SACRIFICIAL_OFFERING");
-  for (const detail of [
-    "sina atuk", "long steel knife", "piercing it through the heart", "washed and burnt over a wood fire",
-    "skin is scraped of all hairs", "cut open from the front", "Organs are taken out and roasted until half-cooked",
-    "chopped into small cubes", "distributed to each family", "four days after Gawia Poris Oran has ended",
-    "good podi harvest"
-  ]) assert.ok(stage.narrative.includes(detail), detail);
-  assert.match(stage.kicker, /non-graphic/);
+  assert.match(stage.narrative, /Sina Atuk/);
+  assert.match(stage.narrative, /long steel knife/);
+  assert.match(stage.narrative, /off screen/);
+  assert.match(stage.narrative, /wood fire/);
+  assert.match(model.offeringNote, /partially cooked/);
+  assert.match(model.offeringNote, /distributed to participating families/);
+  assert.match(model.offeringNote, /good paddy harvest/);
+  assert.match(model.offeringNote, /four days after Gawia Poris Oran ends/);
+  assert.match(model.offeringNote, /awaits confirmation/);
+  assert.match(stage.kicker, /non-graphic/i);
   assert.equal(checkCulturalConstraint(stage.id, "graphic-animation").allowed, false);
 });
 

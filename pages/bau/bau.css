@@ -131,6 +131,12 @@ a {
   text-align: right;
 }
 
+.page-intro a {
+  color: var(--heritage-red);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
 /* Top-level buttons switch between overview, origins, and ceremony information. */
 .section-tabs {
   display: grid;
@@ -332,7 +338,7 @@ a {
 .account-card p:not(.card-label) {
   margin: 12px 0 0;
   color: var(--muted);
-  font-size: clamp(18px, 1.35vw, 18px);
+  font-size: 18px;
   line-height: 1.6;
 }
 
@@ -403,7 +409,7 @@ a {
 .gawai-detail > p:not(.stage-label) {
   margin: 0 auto;
   color: var(--muted);
-  font-size: clamp(18px, 1.4vw, 18px);
+  font-size: 18px;
   line-height: 1.55;
 }
 

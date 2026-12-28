@@ -20,8 +20,8 @@ body {
   background: var(--guide-canvas);
   color: var(--guide-ink);
   font-family: Inter, "Avenir Next", Avenir, "Segoe UI", sans-serif;
-  font-size: 26px;
-  line-height: 1.35;
+  font-size: 18px;
+  line-height: 1.55;
 }
 
 button,
@@ -54,7 +54,7 @@ img { display: block; max-width: 100%; }
   gap: 13px;
   color: var(--guide-ink);
   font-family: Baskerville, "Baskerville Old Face", Georgia, serif;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -67,7 +67,7 @@ img { display: block; max-width: 100%; }
   place-items: center;
   border: 2px solid var(--guide-red);
   color: var(--guide-red);
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .guide-brand small {
@@ -90,7 +90,7 @@ img { display: block; max-width: 100%; }
   border: 1px solid transparent;
   border-radius: 999px;
   color: #453a2e;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 650;
   text-decoration: none;
 }
@@ -105,7 +105,7 @@ img { display: block; max-width: 100%; }
   padding: 8px 16px;
   border: 1px solid var(--guide-gold);
   border-radius: 8px;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   text-align: center;
   text-decoration: none;

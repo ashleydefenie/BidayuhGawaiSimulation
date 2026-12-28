@@ -1,508 +1,540 @@
 import { createPadawanScene } from "../../scene/padawan-scene.js";
-import { createPadawanAudio } from "../../audio/padawan-audio.js";
+import { AmbientAudio } from "../../audio/ambient-audio.js";
+import gongUrl from "../../audio/Gong Sound Effect.mp3";
+import { createProgressStore, replayDecisions } from "../../session/progress.js";
 import { mountSimulationFrontPage } from "../../session/user-session.js";
 import {
-  createPadawanJourney,
-  PADAWAN_STAGE,
-  PADAWAN_STAGES,
-  transitionPadawanJourney
+  createPadawanJourney, PADAWAN_STAGE as S, pendingTargets, PERIH_DAYS, transitionPadawanJourney
 } from "../../fsm/padawan-journey.js";
-import { PADAWAN_DUKUN_PANTANG, PADAWAN_GLOSSARY, PADAWAN_PREPARATION_ITEMS, PADAWAN_TIMING, validatePanggahReadiness } from "../../rules/padawan-rules.js";
+import { PADAWAN_KNOWLEDGE as story } from "../../rules/padawan-rules.js";
 
-const $ = (selector) => document.querySelector(selector);
-const elements = {
-  container: $("#padawan-scene"), loading: $("#scene-loading"), menu: $("#main-menu"), hud: $("#game-hud"),
-  begin: $("#begin-panggah"), readiness: $("#readiness-overlay"), readinessResults: $("#readiness-results"),
-  readinessStatus: $("#readiness-status"), month: $("#ritual-month"), padi: $("#padi-present"),
-  years: $("#years-since-last"), dukun: $("#dukun-available"), confirmReadiness: $("#confirm-readiness"),
-  cancelReadiness: $("#cancel-readiness"), stageNumber: $("#stage-number"), stageTitle: $("#stage-title"),
-  objectiveFraction: $("#objective-fraction"), objectiveHeading: $("#objective-heading"),
-  objectiveDescription: $("#objective-description"), objectiveList: $("#objective-list"), stageAction: $("#stage-action"),
-  stageStatus: $("#stage-status"), stageHint: $("#stage-next-hint"), narrativeKicker: $("#narrative-kicker"), narrativeText: $("#narrative-text"),
-  nearby: $("#nearby-card"), nearbyTitle: $("#nearby-title"), nearbyDescription: $("#nearby-description"),
-  interaction: $("#interaction-prompt"), perihActions: $("#perih-actions"), perihDay: $("#perih-day-label"),
-  advancePerihDay: $("#advance-perih-day"), observeBeganSandek: $("#observe-began-sandek"),
-  readDukunPantang: $("#read-dukun-pantang"), finishPerih: $("#finish-perih"), pause: $("#pause-overlay"), scope: $("#scope-overlay"),
-  glossary: $("#glossary-overlay"), glossaryList: $("#glossary-list"), completion: $("#completion-screen"),
-  cinematic: $("#cinematic-transition"), cinematicTitle: $("#cinematic-title"), toast: $("#toast"),
-  quality: $("#render-quality")
-};
-
-const REQUIRED_OBJECTIVES = [
-  ["panggah", "Enter Panggah (Baruk)"],
-  ["materials", "Inspect all 12 ritual materials"],
-  ["guna", "Learn about the Guna visit"],
-  ["procession", "Observe the return procession"],
-  ["panggah-ceremony", "Learn about the main ceremony"],
-  ["perih", "Observe four days of Perih"],
-  ["began-sandek", "Observe Began Sandek from inside"],
-  ["dukun-pantang", "Review Dukun Pantang"],
-  ["biya", "Reach Biya"],
-  ["pak-biya", "Observe Pak Biya"],
-  ["nyaruok", "Complete the Nyaruok journey"]
-];
-const OBJECTIVE_CHECKS = new Map(
-  REQUIRED_OBJECTIVES.map(([id]) => [id, document.querySelector(`[data-objective="${id}"] input`)]).filter(([, input]) => input)
-);
-const STAGE_ACTIONS = {
-  [PADAWAN_STAGE.ARRIVAL]: "Continue to ritual materials",
-  [PADAWAN_STAGE.PREPARATION]: "Continue to Guna",
-  [PADAWAN_STAGE.GUNA]: "Continue to return procession",
-  [PADAWAN_STAGE.PROCESSION]: "Start the return procession",
-  [PADAWAN_STAGE.PANGGAH]: "Observe ceremony inside Baruk",
-  [PADAWAN_STAGE.PERIH]: "Advance through Perih",
-  [PADAWAN_STAGE.BIYA]: "Reach Biya",
-  [PADAWAN_STAGE.PAK_BIYA]: "Complete Pak Biya observation",
-  [PADAWAN_STAGE.NYARUOK]: "Complete Nyaruok",
-  [PADAWAN_STAGE.COMPLETE]: "Return to completion"
-};
-
+const $ = id => document.getElementById(id);
+const card = document.querySelector(".panggah-story");
+const tasks = $("tasks");
+const interactions = $("interactions");
+const reference = $("reader-content");
+const ambient = new AmbientAudio();
+const gong = new Audio(gongUrl);
+gong.loop = true;
+gong.volume = 0.2;
+const scenes = story.stages.filter(stage => stage.scene);
+const target = id => [...story.materials, ...story.interactables].find(item => item.id === id);
 let journey = createPadawanJourney();
-const audio = createPadawanAudio();
-let mode = "menu";
-let sceneReady = false;
-let previousOverlay = "play";
-let currentStage = "";
-let toastTimer = 0;
+let decisions = [];
+let nearby = null;
+let watching = false;
+let sound = true;
+let overlay = null;
+let toastTimer;
 
-function showToast(message) {
-  window.clearTimeout(toastTimer);
-  elements.toast.textContent = message;
-  elements.toast.hidden = false;
-  toastTimer = window.setTimeout(() => { elements.toast.hidden = true; }, 3500);
+const current = () => story.stages.find(stage => stage.id === journey.stage);
+const playing = () => !overlay && !$("game-hud").hidden && $("transition").hidden;
+function node(parent, tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function button(parent, title, handler, primary = false) {
+  const element = node(parent, "button", title);
+  element.type = "button";
+  element.classList.toggle("primary", primary);
+  element.addEventListener("click", handler);
+  return element;
+}
+function toast(message) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3400);
+}
+function syncScrollHint() {
+  const hint = $("scroll-note");
+  hint.hidden = card.scrollHeight - hint.offsetHeight - card.clientHeight < 12;
+}
+const cardObserver = new ResizeObserver(syncScrollHint);
+for (const element of [card, tasks, interactions, $("story-passage")]) cardObserver.observe(element);
+
+
+const progressStore = createProgressStore("padawan", { onError: toast });
+const userGate = mountSimulationFrontPage({
+  simulationId: "padawan", showFeedback: toast,
+  onPlayerChange(username) {
+    progressStore.select(username);
+    updateContinue();
+  }
+});
+
+function syncSound() {
+  const active = sound && playing() && ![S.SYMBOLIC_CEREMONY, S.GUNA_OFFERING].includes(journey.stage);
+  if (active) {
+    ambient.setVolume(journey.stage === S.JOURNEY_TO_GUNA || journey.perihDay === 3 && journey.perihActive ? 0.75 : 0.25);
+    ambient.start().catch(() => {});
+  } else ambient.stop().catch(() => {});
+  if (active && [S.SEBBANG_SARANG_PROCESSION, S.PAK_BIYA].includes(journey.stage)) {
+    gong.play().catch(() => {});
+  } else gong.pause();
 }
 
-const userGate = mountSimulationFrontPage({ simulationId: "padawan", showFeedback: showToast });
+function openOverlay(id) {
+  overlay = $(id);
+  overlay.hidden = false;
+  $("game-hud").inert = $("main-menu").inert = $("completion-screen").inert = true;
+  scene.setPaused(true);
+  syncSound();
+  overlay.querySelector("button").focus();
+}
+function closeOverlay() {
+  overlay.hidden = true;
+  overlay = null;
+  $("game-hud").inert = $("main-menu").inert = $("completion-screen").inert = false;
+  scene.setPaused(!playing());
+  syncSound();
+}
+function reader(title) {
+  $("reader-title").textContent = title;
+  reference.replaceChildren();
+  reference.scrollTop = 0;
+  openOverlay("reader");
+}
+function glossary() {
+  reader("Glossary");
+  for (const { term, definition } of story.glossary) {
+    node(reference, "h3", term);
+    node(reference, "p", definition);
+  }
+}
+function prohibitions() {
+  node(reference, "h3", "Dukun · Ceremonial Pantang");
+  for (const rule of story.pantang) node(reference, "p", rule.description);
+  node(reference, "h3", "Villagers and visitors · Four days of Perih");
+  for (const rule of story.villageRestrictions) node(reference, "p", rule.description);
+  node(reference, "h3", "The return from Guna");
+  node(reference, "p", "Stay at the side of the longhouse until the Dukun have entered the Panggah.");
+}
+function journal() {
+  reader("Traditional knowledge journal");
+  node(reference, "h3", current().title);
+  node(reference, "p", current().objective);
+  if (journey.perihActive) node(reference, "p", "Perih · Day " + journey.perihDay + " of 4 · " + journey.daysCompleted + " days observed");
+  button(reference, "Explore the glossary", glossary);
+  node(reference, "h3", "Ritual preparation · " + journey.collectedItems.length + " / 12");
+  for (const item of story.materials) {
+    const done = journey.collectedItems.includes(item.id);
+    node(reference, "p", (done ? "✓ " : "○ ") + item.name + " · " + item.location + " — " + (done ? item.description : item.hint));
+    if (!done && journey.stage === S.ITEM_COLLECTION) {
+      button(reference, "Find " + item.name, () => { closeOverlay(); scene.focusTarget(item.id); });
+    }
+  }
+  node(reference, "h3", "Discovered places and people");
+  node(reference, "p", journey.visited.map(id => target(id).name).join(" · "));
+  node(reference, "h3", "Completed events");
+  for (const event of scenes.slice(0, current().scene - 1)) node(reference, "p", "✓ " + event.summary);
+  prohibitions();
+}
+$("open-scope-menu").onclick = () => {
+  reader("About this experience");
+  node(reference, "p", "People from Kampung Annah Rais explained how they used to celebrate Gawai Panggah. The conversations, village layout, object locations and tasks are examples created for this simulation. Community experts still need to review them.");
+  node(reference, "p", "You play a young villager. Guided viewpoints let you observe the Dukun at Guna and on the hill. The central ritual takes place off screen. The story describes spiritual beliefs in their ceremonial context.");
+  node(reference, "p", "A general gong sound marks two scenes. Authentic Sebbang Sarang and Sebbang Berkit recordings were unavailable. Their different purposes are explained in the story.");
+};
+$("review").onclick = () => {
+  reader("Cultural knowledge");
+  for (const event of scenes) {
+    node(reference, "h3", event.scene + " · " + event.title);
+    node(reference, "p", event.summary);
+  }
+  for (const item of story.materials) node(reference, "p", item.name + " — " + item.description);
+};
+$("review-pantang").onclick = () => { reader("Traditional prohibitions"); prohibitions(); };
+$("review-glossary").onclick = $("glossary").onclick = glossary;
+$("journal").onclick = journal;
+$("close-reader").onclick = $("resume-button").onclick = closeOverlay;
+$("pause-button").onclick = () => openOverlay("pause-overlay");
+$("sound").onclick = () => {
+  sound = !sound;
+  $("sound").textContent = sound ? "Sound on" : "Sound off";
+  $("sound").setAttribute("aria-pressed", String(sound));
+  syncSound();
+};
 
-function readinessInput() {
-  return {
-    month: Number(elements.month.value),
-    padiPresent: elements.padi.value === "true",
-    yearsSinceLast: Number(elements.years.value),
-    qualifiedDukunAvailable: elements.dukun.value === "true"
+function readiness() {
+  const form = node(tasks, "form", "");
+  function select(id, prompt, options) {
+    const field = node(node(form, "label", prompt), "select", "");
+    field.id = id;
+    for (const [key, name] of options) node(field, "option", name).value = key;
+    return field;
+  }
+  const years = node(node(form, "label", "Years since the last Gawai Panggah"), "input", "");
+  years.type = "number";
+  years.id = "years-since-last";
+  years.placeholder = "Years";
+  years.required = true;
+  const month = select("ritual-month", "Month", [[6, "June"], [7, "July"], [8, "August"], [9, "September"]]);
+  const answers = [["true", "Yes"], ["false", "No"]];
+  const paddy = select("padi-present", "Paddy still present?", answers);
+  const dukun = select("dukun-available", "Qualified Dukun available?", answers);
+  const submit = node(form, "button", "Check the conditions");
+  submit.className = "primary";
+  submit.id = "confirm-readiness";
+  form.onsubmit = event => {
+    event.preventDefault();
+    act("CHECK_READINESS", { input: {
+      yearsSinceLast: Number(years.value), month: Number(month.value),
+      padiPresent: paddy.value === "true", qualifiedDukunAvailable: dukun.value === "true"
+    } });
   };
 }
 
-function renderReadiness(result = validatePanggahReadiness(readinessInput())) {
-  elements.readinessResults.replaceChildren(...result.checks.map((check) => {
-    const item = document.createElement("li");
-    item.className = check.passed ? "is-passed" : "is-blocked";
-    item.textContent = `${check.passed ? "✓" : "×"} ${check.label}`;
-    return item;
-  }));
-  elements.readinessStatus.textContent = result.allowed
-    ? "All required conditions are satisfied for this learning scenario."
-    : `The ritual cannot proceed: ${result.reasons.join("; ")}.`;
-  elements.readinessStatus.classList.toggle("is-blocked", !result.allowed);
-  return result;
+function interact(collect = false) {
+  if (!playing() || !nearby || watching) return;
+  if (journey.stage === S.ITEM_COLLECTION) {
+    act(collect ? "COLLECT_ITEM" : "INSPECT_ITEM", { id: nearby.id });
+  } else if (!collect) act("VISIT", { id: nearby.id });
 }
-
-function setObjectiveChecks() {
-  OBJECTIVE_CHECKS.forEach((checkbox, id) => {
-    const visited = journey.visited.includes(id)
-      || (id === "materials" && PADAWAN_PREPARATION_ITEMS.every((item) => journey.inspectedItems.includes(item.id)))
-      || (id === "procession" && journey.processionComplete)
-      || (id === "panggah-ceremony" && journey.ceremonyObserved)
-      || (id === "perih" && journey.perihDay >= 4)
-      || (id === "began-sandek" && journey.beganSandekObserved)
-      || (id === "dukun-pantang" && journey.dukunPantangRead)
-      || (id === "biya" && journey.biyaComplete)
-      || (id === "pak-biya" && journey.pakBiyaComplete)
-      || (id === "nyaruok" && journey.visited.includes("nyaruok"));
-    checkbox.checked = visited;
-  });
-}
-
-function stageActionState(stage) {
-  const allMaterials = PADAWAN_PREPARATION_ITEMS.every((item) => journey.inspectedItems.includes(item.id));
-  switch (stage.id) {
-    case PADAWAN_STAGE.ARRIVAL: return { disabled: !journey.visited.includes("panggah"), text: "Continue to ritual materials" };
-    case PADAWAN_STAGE.PREPARATION: return { disabled: !allMaterials, text: `Continue to Guna · ${journey.inspectedItems.length} / ${PADAWAN_PREPARATION_ITEMS.length}` };
-    case PADAWAN_STAGE.GUNA: return { disabled: !journey.visited.includes("guna"), text: "Continue to return procession" };
-    case PADAWAN_STAGE.PROCESSION: return { disabled: journey.processionComplete, text: journey.processionComplete ? "Continue to Panggah" : "Start the return procession" };
-    case PADAWAN_STAGE.PANGGAH: return { disabled: journey.ceremonyObserved, text: "Observe ceremony inside Baruk" };
-    case PADAWAN_STAGE.PERIH: return { disabled: true, text: "Perih restrictions remain active" };
-    case PADAWAN_STAGE.BIYA: return { disabled: journey.biyaComplete, text: "Reach Biya and lift restrictions" };
-    case PADAWAN_STAGE.PAK_BIYA: return { disabled: journey.pakBiyaComplete, text: "Complete Pak Biya observation" };
-    case PADAWAN_STAGE.NYARUOK: return { disabled: !journey.visited.includes("nyaruok"), text: "Complete Nyaruok" };
-    default: return { disabled: false, text: "Journey complete" };
+function renderInteractions() {
+  interactions.replaceChildren();
+  const [pending] = pendingTargets(journey);
+  if (!pending || watching) return;
+  const item = target(pending);
+  const collecting = journey.stage === S.ITEM_COLLECTION;
+  if (nearby) {
+    button(interactions, "E · " + (collecting ? "Inspect " : "") + nearby.title, () => interact(), true);
+    if (collecting) button(interactions, "F · Collect " + nearby.title, () => interact(true));
+  }
+  if (!nearby || nearby.id !== pending) {
+    if (collecting) node(interactions, "p", item.location + " · " + item.hint);
+    button(interactions, "Find " + item.name + " →", () => scene.focusTarget(pending));
   }
 }
 
-function stageStatus(stage) {
-  if (stage.id === PADAWAN_STAGE.PREPARATION) {
-    return `${journey.inspectedItems.length} of ${PADAWAN_PREPARATION_ITEMS.length} materials inspected. No quantities are specified.`;
-  }
-  if (stage.id === PADAWAN_STAGE.PROCESSION) {
-    return journey.processionComplete ? "The dukun have reached Panggah." : "Stay beside the route. Entering the central path is blocked.";
-  }
-  if (stage.id === PADAWAN_STAGE.PERIH) {
-    return `Perih day ${journey.perihDay} of ${PADAWAN_TIMING.perihDurationDays} · Began Sandek ${journey.beganSandekObserved ? "observed" : "not yet observed"} · Dukun Pantang ${journey.dukunPantangRead ? "reviewed" : "not yet reviewed"}.`;
-  }
-  if (stage.id === PADAWAN_STAGE.PAK_BIYA) return `${PADAWAN_TIMING.pakBiyaApproximateHour}:00 a.m. · Authentic Sebbang Berkit audio was not supplied.`;
-  if (stage.id === PADAWAN_STAGE.PANGGAH) return "You are inside Panggah (Baruk). The main ceremony is represented respectfully off-screen; the sacred expression is shown only as cultural context, never as a player command or audio cue.";
-  return journey.visited.includes(stage.target) ? `You have visited ${stage.title.toLowerCase()}.` : "Walk close to a labelled location to inspect it automatically.";
-}
-
-function stageNextHint(stage) {
-  if (stage.id === PADAWAN_STAGE.COMPLETE) return "Journey complete. Return to the menu or replay from the completion screen.";
-  if (stage.id === PADAWAN_STAGE.ARRIVAL && !journey.visited.includes("panggah")) {
-    return "Cross the shared bamboo courtyard to the Baruk at the longhouse's front end, then enter through its doorway.";
-  }
-  if (stage.id === PADAWAN_STAGE.PERIH) {
-    return elements.finishPerih.disabled
-      ? "Next: advance through all four days, observe Began Sandek and read Dukun Pantang. Then select Continue to Biya."
-      : "Next: select Continue to Biya.";
-  }
-  const action = stageActionState(stage);
-  if (action.disabled) return `Next: ${stage.objective} Walk close to the labelled target; inspection happens automatically.`;
-  return `Next: select “${action.text}”.`;
-}
-
-function renderJourney(message = "") {
-  const stageIndex = PADAWAN_STAGES.findIndex((stage) => stage.id === journey.stage);
-  const stage = PADAWAN_STAGES[stageIndex] ?? PADAWAN_STAGES[0];
-  if (currentStage !== stage.id) {
-    currentStage = stage.id;
-    scene.setStage(stage.id);
-  }
-  elements.stageNumber.textContent = `STAGE ${String(stageIndex + 1).padStart(2, "0")} / ${PADAWAN_STAGES.length}`;
-  elements.stageTitle.textContent = stage.title;
-  elements.objectiveFraction.textContent = `${String(stageIndex + 1).padStart(2, "0")} / ${PADAWAN_STAGES.length}`;
-  elements.objectiveHeading.textContent = stage.title;
-  elements.objectiveDescription.textContent = stage.objective;
-  elements.narrativeKicker.textContent = stage.id === PADAWAN_STAGE.PERIH ? `Perih · Day ${journey.perihDay} of ${PADAWAN_TIMING.perihDurationDays}` : "Kampung Annah Rais";
-  elements.narrativeText.textContent = stage.narrative;
-  elements.stageStatus.textContent = message || stageStatus(stage);
-  const action = stageActionState(stage);
-  elements.stageAction.textContent = action.text;
-  elements.stageAction.disabled = action.disabled;
-  elements.stageAction.hidden = stage.id === PADAWAN_STAGE.PERIH || stage.id === PADAWAN_STAGE.COMPLETE;
-  elements.perihActions.hidden = stage.id !== PADAWAN_STAGE.PERIH;
-  elements.perihDay.textContent = `Day ${journey.perihDay} of ${PADAWAN_TIMING.perihDurationDays}`;
-  elements.advancePerihDay.disabled = journey.perihDay >= PADAWAN_TIMING.perihDurationDays;
-  elements.advancePerihDay.textContent = journey.perihDay >= PADAWAN_TIMING.perihDurationDays ? "Four days observed" : `Advance to day ${journey.perihDay + 1}`;
-  elements.observeBeganSandek.disabled = journey.perihDay < 1 || journey.beganSandekObserved;
-  elements.observeBeganSandek.textContent = journey.beganSandekObserved ? "Began Sandek observed" : "Observe Began Sandek from inside during Perih";
-  elements.readDukunPantang.disabled = journey.dukunPantangRead;
-  elements.readDukunPantang.textContent = journey.dukunPantangRead ? "Dukun Pantang reviewed" : "Read Dukun Pantang";
-  elements.finishPerih.disabled = journey.perihDay < PADAWAN_TIMING.perihDurationDays || !journey.beganSandekObserved || !journey.dukunPantangRead;
-  elements.stageHint.textContent = stageNextHint(stage);
-  setObjectiveChecks();
-}
-
-function updateTransition(action) {
-  const result = transitionPadawanJourney(journey, action);
-  if (result.changed) journey = result.state;
-  renderJourney(result.message);
-  if (!result.changed && result.message) showToast(result.message);
-  return result;
-}
-
-function showNearby(target) {
-  elements.nearby.hidden = !target;
-  if (target) {
-    elements.nearbyTitle.textContent = target.title;
-    elements.nearbyDescription.textContent = target.description;
-    elements.interaction.innerHTML = "<span class=\"mouse-icon\" aria-hidden=\"true\"></span><span>Inspected automatically · WASD to move</span>";
-    handleInteraction(target);
-  } else {
-    elements.interaction.innerHTML = "<span class=\"mouse-icon\" aria-hidden=\"true\"></span><span>Drag to look · WASD to move · Approach labels to inspect</span>";
-  }
-}
-
-function handleInteraction(target) {
-  if (mode !== "play" || !target) return;
-  if (target.id === "panggah" && journey.stage === PADAWAN_STAGE.ARRIVAL) {
-    if (!journey.visited.includes("panggah")) updateTransition({ type: "VISIT", id: "panggah", label: "Panggah (Baruk)" });
-    return;
-  }
-  if (target.id === "dukun-briefing" && journey.stage === PADAWAN_STAGE.ARRIVAL) {
-    showToast("Qualified dukun lead the ceremony. Their responsibilities include presenting offerings at Guna and returning to Panggah.");
-    return;
-  }
-  if (PADAWAN_PREPARATION_ITEMS.some((item) => item.id === target.id) && journey.stage === PADAWAN_STAGE.PREPARATION) {
-    const item = PADAWAN_PREPARATION_ITEMS.find((candidate) => candidate.id === target.id);
-    if (journey.inspectedItems.includes(item.id)) return;
-    const result = updateTransition({ type: "INSPECT_ITEM", id: item.id, label: item.name });
-    if (result.changed) showToast(`${item.name} added to the checklist. ${result.state.inspectedItems.length}/${PADAWAN_PREPARATION_ITEMS.length}`);
-    return;
-  }
-  if (target.id === "guna" && journey.stage === PADAWAN_STAGE.GUNA) {
-    if (!journey.visited.includes("guna")) updateTransition({ type: "VISIT", id: "guna", label: "Guna" });
-    return;
-  }
-  if (target.id === "panggah" && journey.stage === PADAWAN_STAGE.PANGGAH) {
-    showToast("Use the learning panel to observe the respectful off-screen transition.");
-    return;
-  }
-  if (target.id === "home" && journey.stage === PADAWAN_STAGE.PERIH) {
-    showToast("Villagers remain within their homes during Perih.");
-    return;
-  }
-  if (target.id === "nyaruok" && journey.stage === PADAWAN_STAGE.NYARUOK) {
-    if (!journey.visited.includes("nyaruok")) updateTransition({ type: "VISIT", id: "nyaruok", label: "Nyaruok route" });
-    return;
-  }
-  showToast("This location is not part of the current stage.");
-}
-
-function applyArrival() {
-  mode = "play";
-  elements.readiness.hidden = true;
-  elements.menu.hidden = true;
-  elements.hud.hidden = false;
-  elements.completion.hidden = true;
-  journey = createPadawanJourney();
-  const result = updateTransition({ type: "BEGIN", readiness: readinessInput() });
-  if (!result.changed) {
-    mode = "readiness";
-    elements.readiness.hidden = false;
-    return;
-  }
-  currentStage = "";
-  userGate.recordPlay();
-  scene.begin();
-  renderJourney(result.message);
-}
-
-function openReadiness() {
-  if (!sceneReady) return;
-  if (!userGate.ensureLoggedIn()) return;
-  mode = "readiness";
-  renderReadiness();
-  elements.readiness.hidden = false;
-  elements.menu.hidden = true;
-}
-
-function showOverlay(overlay) {
-  previousOverlay = mode;
-  mode = "overlay";
-  audio.pauseAll();
+async function fade(text, callback) {
+  const curtain = $("transition");
+  curtain.textContent = text;
+  curtain.hidden = false;
   scene.setPaused(true);
-  elements[overlay].hidden = false;
+  $("game-hud").inert = true;
+  syncSound();
+  await new Promise(resolve => setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 350 : 1750));
+  curtain.hidden = true;
+  $("game-hud").inert = false;
+  callback();
+  scene.setPaused(!playing());
+  syncSound();
 }
-
-function closeOverlay(overlay) {
-  elements[overlay].hidden = true;
-  if (previousOverlay === "play") {
-    mode = "play";
-    if (journey.stage === PADAWAN_STAGE.PROCESSION) audio.play("sebbangSarang");
-    scene.setPaused(false);
-  } else {
-    mode = "menu";
+async function watchProcession() {
+  watching = true;
+  tasks.replaceChildren();
+  node(tasks, "p", "Remain here as the Dukun pass. Watch the entrance to the Panggah.");
+  const entered = await scene.startProcession();
+  watching = false;
+  if (entered) act("PROCESSION_COMPLETE", { entered });
+}
+function decision(question, allow, refuse, type, id, reverse) {
+  node(tasks, "p", question);
+  const choices = [[allow, true], [refuse, false]];
+  for (const [title, value] of reverse ? choices.reverse() : choices) {
+    button(tasks, title, () => act(type, { id, allow: value }));
   }
 }
-
-async function showCinematic(title, duration = 1600, onTransition) {
-  const resumeAfter = mode === "play";
-  scene.setPaused(true);
-  audio.pauseAll();
-  elements.cinematicTitle.textContent = title;
-  elements.cinematic.hidden = false;
-  elements.hud.classList.add("showing-cinematic");
-  requestAnimationFrame(() => elements.cinematic.classList.add("is-visible"));
-  await new Promise((resolve) => window.setTimeout(resolve, duration));
-  onTransition?.();
-  elements.cinematic.classList.remove("is-visible");
-  await new Promise((resolve) => window.setTimeout(resolve, 350));
-  elements.cinematic.hidden = true;
-  elements.hud.classList.remove("showing-cinematic");
-  if (resumeAfter && mode === "play") scene.setPaused(false);
-}
-
-function advancePerihDay() {
-  if (journey.perihDay >= 4) return;
-  const result = updateTransition({ type: "PERIH_DAY" });
-  const hours = [10, 17, 6, 13];
-  scene.setTimeOfDay(hours[Math.max(0, result.state.perihDay - 1)]);
-}
-
-elements.begin.addEventListener("click", openReadiness);
-elements.confirmReadiness.addEventListener("click", () => {
-  const result = renderReadiness();
-  if (result.allowed) applyArrival();
-});
-[elements.month, elements.padi, elements.years, elements.dukun].forEach((input) => input.addEventListener("change", () => renderReadiness()));
-elements.cancelReadiness.addEventListener("click", () => {
-  mode = "menu";
-  elements.readiness.hidden = true;
-  elements.menu.hidden = false;
-});
-elements.stageAction.addEventListener("click", async () => {
-  const stage = journey.stage;
-  if (stage === PADAWAN_STAGE.PROCESSION) {
-    elements.stageAction.disabled = true;
-    elements.stageStatus.textContent = "Sebbang Sarang would accompany the procession; no authentic recording was supplied.";
-    audio.play("sebbangSarang", { restart: true });
-    const completed = await scene.startProcession();
-    audio.pause("sebbangSarang");
-    if (completed && mode === "play") {
-      updateTransition({ type: "PROCESSION_COMPLETE" });
-      await showCinematic(
-        "The dukun return to Panggah. Participants gather inside the Baruk for the main ceremony.",
-        1600,
-        () => updateTransition({ type: "ADVANCE" })
-      );
-    }
+function renderTasks() {
+  tasks.replaceChildren();
+  const advance = title => button(tasks, title, () => act("ADVANCE"), true);
+  const info = text => node(tasks, "p", text);
+  const { stage } = journey;
+  const waiting = pendingTargets(journey).length > 0;
+  if ([S.SEBBANG_SARANG_PROCESSION, S.PAK_BIYA].includes(stage)) {
+    info("Illustrative gong cue · Original Sebbang recordings unavailable.");
+  }
+  if (stage === S.ITEM_COLLECTION) {
+    $("objective").textContent = "Ritual preparation · " + journey.collectedItems.length + " / 12 collected";
+    if (!journey.collectedItems.length) info("Inspect each material with E and collect it with F, or tap the buttons below.");
+    if (!waiting) advance("Meet the Dukun");
     return;
   }
-  if (stage === PADAWAN_STAGE.PANGGAH) {
-    elements.stageAction.disabled = true;
-    await showCinematic(
-      "The main ceremony takes place inside Panggah (Baruk) and is represented through a respectful off-screen transition.",
-      1600,
-      () => {
-        updateTransition({ type: "OBSERVE_CEREMONY" });
-        updateTransition({ type: "ADVANCE" });
+  if (waiting) return;
+  switch (stage) {
+    case S.ELDER_INTRODUCTION:
+      for (const q of story.elderQuestions) {
+        const prefix = journey.answers.includes(q.id) ? "✓ " : "";
+        button(tasks, prefix + q.name, () => act("ASK", { id: q.id }));
       }
-    );
-    return;
-  }
-  if (stage === PADAWAN_STAGE.BIYA) {
-    updateTransition({ type: "BIYA_COMPLETE" });
-    updateTransition({ type: "ADVANCE" });
-    return;
-  }
-  if (stage === PADAWAN_STAGE.PAK_BIYA) {
-    scene.setTimeOfDay(PADAWAN_TIMING.pakBiyaApproximateHour);
-    audio.play("sebbangBerkit", { restart: true });
-    await showCinematic(`Pak Biya · approximately ${PADAWAN_TIMING.pakBiyaApproximateHour}:00 a.m. · no authentic Sebbang Berkit recording was supplied`);
-    audio.pause("sebbangBerkit");
-    updateTransition({ type: "PAK_BIYA_COMPLETE" });
-    updateTransition({ type: "ADVANCE" });
-    return;
-  }
-  updateTransition({ type: "ADVANCE" });
-  if (journey.stage === PADAWAN_STAGE.COMPLETE) {
-    mode = "complete";
-    elements.hud.hidden = true;
-    elements.completion.hidden = false;
-    scene.setPaused(true);
-  }
-});
-elements.advancePerihDay.addEventListener("click", advancePerihDay);
-elements.observeBeganSandek.addEventListener("click", async () => {
-  if (journey.perihDay < 1 || journey.beganSandekObserved) return;
-  await showCinematic("Began Sandek · observed from inside the permitted residential area");
-  updateTransition({ type: "OBSERVE_BEGAN_SANDEK" });
-});
-elements.readDukunPantang.addEventListener("click", () => {
-  updateTransition({ type: "READ_DUKUN_PANTANG" });
-  showToast(PADAWAN_DUKUN_PANTANG.map((rule) => rule.description).join(" "));
-});
-elements.finishPerih.addEventListener("click", () => {
-  if (elements.finishPerih.disabled) return;
-  updateTransition({ type: "ADVANCE" });
-});
-
-$("#pause-button").addEventListener("click", () => {
-  if (mode !== "play") return;
-  mode = "paused";
-  audio.pauseAll();
-  elements.pause.hidden = false;
-  scene.setPaused(true);
-});
-$("#resume-button").addEventListener("click", () => {
-  elements.pause.hidden = true;
-  mode = "play";
-  if (journey.stage === PADAWAN_STAGE.PROCESSION) audio.play("sebbangSarang");
-  scene.setPaused(false);
-});
-$("#return-menu").addEventListener("click", () => {
-  audio.stopAll();
-  elements.pause.hidden = true;
-  elements.hud.hidden = true;
-  elements.menu.hidden = false;
-  mode = "menu";
-  scene.setPaused(true);
-  userGate.refresh();
-});
-$("#open-scope-menu").addEventListener("click", () => {
-  previousOverlay = "menu";
-  mode = "overlay";
-  elements.scope.hidden = false;
-});
-$("#open-scope").addEventListener("click", () => showOverlay("scope"));
-$("#close-scope").addEventListener("click", () => closeOverlay("scope"));
-$("#glossary-open").addEventListener("click", () => showOverlay("glossary"));
-$("#close-glossary").addEventListener("click", () => closeOverlay("glossary"));
-$("#completion-menu").addEventListener("click", () => { window.location.href = "/pages/home/index.html"; });
-$("#replay-game").addEventListener("click", () => {
-  elements.completion.hidden = true;
-  elements.menu.hidden = false;
-  journey = createPadawanJourney();
-  currentStage = "";
-  mode = "menu";
-  scene.setTimeOfDay(12);
-  scene.setPaused(true);
-  userGate.refresh();
-});
-elements.quality.addEventListener("change", () => scene.setQuality(elements.quality.value));
-
-elements.glossaryList.replaceChildren(...PADAWAN_GLOSSARY.map(([term, definition]) => {
-  const row = document.createElement("div");
-  const dt = document.createElement("dt");
-  const dd = document.createElement("dd");
-  dt.textContent = term;
-  dd.textContent = definition;
-  row.append(dt, dd);
-  return row;
-}));
-
-window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    if (mode === "play") {
-      mode = "paused";
-      elements.pause.hidden = false;
-      scene.setPaused(true);
-    } else if (mode === "overlay") {
-      if (!elements.scope.hidden) closeOverlay("scope");
-      if (!elements.glossary.hidden) closeOverlay("glossary");
-    } else if (mode === "paused") {
-      elements.pause.hidden = true;
-      mode = "play";
-      if (journey.stage === PADAWAN_STAGE.PROCESSION) audio.play("sebbangSarang");
-      scene.setPaused(false);
+      if (journey.answers.length === story.elderQuestions.length) advance("Look towards the fields");
+      break;
+    case S.RITUAL_READINESS:
+      readiness();
+      break;
+    case S.VILLAGE_EXPLORATION:
+      button(tasks, "Read the journal", journal);
+      advance("Gather the materials");
+      break;
+    case S.DUKUN_TABOO_TRAINING: {
+      const index = journey.taboos.length;
+      const rule = story.pantang[index];
+      if (!rule) {
+        info("The interview identifies no other food restrictions. You return to your role as a villager.");
+        advance("Return to the mat");
+        break;
+      }
+      const [action, subject] = rule.action.split("-");
+      info("Dukun’s perspective · " + (index + 1) + " / 6");
+      if (action === "walk") {
+        decision("Which path can you take?", "Pass under the clothesline", "Go around it", "TABOO_CHOICE", rule.action);
+      } else if (action === "feed") {
+        decision("A villager asks you to feed a " + subject + ".", "Feed the " + subject, "Decline the request", "TABOO_CHOICE", rule.action, index % 2);
+      } else {
+        const food = subject === "rebung" ? "Rebung (bamboo shoots)" : "Paku (edible fern)";
+        decision("May you eat " + food + " during the ceremony?", "Yes", "No", "TABOO_CHOICE", rule.action, index % 2);
+      }
+      break;
     }
+    case S.PREPARATION_VALIDATION:
+      info("✓ Five years · " + (journey.readiness.month === 7 ? "July" : "August") + " · Paddy absent");
+      info("✓ Qualified Dukun · 12 materials · All six Pantang decisions");
+      advance("Follow the Dukun to Guna");
+      break;
+    case S.JOURNEY_TO_GUNA:
+      advance("Observe the offering at Guna");
+      break;
+    case S.GUNA_OFFERING:
+      if (!journey.gunaOffering) {
+        button(tasks, "Witness the offering", () => fade("At Guna the Dukun present the offerings.", () => act("OBSERVE_GUNA")), true);
+      } else {
+        info("Dukun — “When you hear Sebbang Sarang, stay at the side of the longhouse. Keep the middle clear.”");
+        advance("Return to the longhouse");
+      }
+      break;
+    case S.SEBBANG_SARANG_PROCESSION:
+      button(tasks, "Watch the return procession", watchProcession, true);
+      break;
+    case S.PANGGAH_ENTRY:
+      info(target("panggah").description);
+      advance("Observe the symbolic ceremony");
+      break;
+    case S.SYMBOLIC_CEREMONY: {
+      const call = story.sacredExpressions[0];
+      if (!journey.ceremonyObserved) {
+        button(tasks, "Witness the transition", () => fade("The Dukun carry out the symbolic ceremony off screen.", () => act("OBSERVE_CEREMONY")), true);
+      } else {
+        node(tasks, "h3", "The sacred call");
+        info("“" + call.term + "” — " + call.context + " " + call.restriction);
+        advance("The following morning");
+      }
+      break;
+    }
+    case S.PERIH_START:
+      advance("Approach the doorway");
+      break;
+    case S.PERIH_RESTRICTIONS: {
+      const day = PERIH_DAYS[journey.daysCompleted];
+      if (!day) {
+        info("Four days observed. Perih remains in effect until Biya.");
+        advance("Observe Began Sandek on the hill");
+      } else {
+        info("Perih · Day " + journey.perihDay + " of 4");
+        decision(day.question, day.allow, day.refuse, "PERIH_CHOICE", day.action, journey.perihDay === 3);
+      }
+      break;
+    }
+    case S.BEGAN_SANDEK:
+      button(tasks, "Return home for Biya", () => fade("Four days have passed. Biya lifts the restrictions.", () => act("OBSERVE_BEGAN_SANDEK")), true);
+      break;
+    case S.BIYA:
+      button(tasks, "Continue to Pak Biya", () => fade("4:00 AM · Pak Biya", () => act("ADVANCE")), true);
+      break;
+    case S.PAK_BIYA:
+      for (const cue of story.musicCues) {
+        const details = node(tasks, "details", "");
+        node(details, "summary", cue.name);
+        node(details, "p", cue.context);
+      }
+      info("Which type of Sebbang accompanies the return of the Dukun from Guna?");
+      for (const cue of story.musicCues) button(tasks, cue.name, () => act("PAK_BIYA_ANSWER", { id: cue.id }));
+      break;
+    case S.NYARUOK:
+      advance("Greet the neighbouring community");
+      break;
+    case S.HISTORICAL_REFLECTION:
+      if (journey.reflectionRead) {
+        node(tasks, "h3", "1990 · Kampung Annah Rais");
+        info(current().summary);
+        info("Those who witnessed it kept its memory alive. By listening to their stories and recording what they knew, another generation can learn about Annah Rais.");
+        advance("Finish the story");
+      } else {
+        button(tasks, "Look back at Annah Rais", () => fade("1990 · Kampung Annah Rais", () => {
+          scene.showLonghouse();
+          act("REFLECT");
+        }), true);
+      }
+      break;
+  }
+}
+
+function act(type, data = {}) {
+  const action = { type, ...data };
+  const result = transitionPadawanJourney(journey, action);
+  const status = $("stage-status");
+  status.classList.toggle("error", !result.changed);
+  status.textContent = result.message;
+  if (!result.changed) {
+    $("story-passage").open = false;
+    if (type === "PERIH_CHOICE" && data.id === "leave-house") scene.returnIndoors();
+    card.scrollTop = 0;
+    return;
+  }
+  const moved = journey.stage !== result.state.stage;
+  journey = result.state;
+  decisions.push(action);
+  progressStore.write(journey.complete ? null : decisions);
+  renderStage(moved, type);
+}
+function renderStage(moved, type) {
+  const status = $("stage-status");
+  const stage = current();
+  if (moved) {
+    nearby = null;
+    $("toast").hidden = true;
+    $("game-hud").hidden = journey.complete;
+    $("completion-screen").hidden = !journey.complete;
+    scene.setStage(stage.id);
+    scene.setPaused(journey.complete);
+    scene.setTimeOfDay(stage.id === S.PAK_BIYA ? story.timing.pakBiyaApproximateHour : 10);
+    syncSound();
+    if (journey.complete) {
+      $("completion-screen").scrollTop = 0;
+      return;
+    }
+    $("stage-number").textContent = stage.phase + " · Scene " + stage.scene + " / " + scenes.length;
+    if (stage.scene === 1) $("stage-number").textContent += " · 1990";
+    $("stage-title").textContent = stage.title;
+    $("stage-progress").value = stage.scene;
+    $("story-passage").open = true;
+    $("speaker").textContent = stage.speaker;
+    $("narration").textContent = stage.narrative;
+    $("objective").textContent = stage.objective;
+    $("journal").hidden = stage.scene < 4;
+    if (stage.id === S.VILLAGE_EXPLORATION) toast("All four conditions are met. Preparations can begin.");
+    if (stage.id === S.BIYA) toast("Biya · Village restrictions lifted");
+    if (stage.id === S.NYARUOK) toast("Correct. Sebbang Sarang marked the return. The following day, Nyaruok begins.");
+  }
+  if (!moved) $("story-passage").open = false;
+  if (type === "PERIH_CHOICE" || type === "RESUME" && stage.id === S.PERIH_RESTRICTIONS) {
+    if (journey.daysCompleted < 4 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      $("padawan-scene").animate([{ opacity: 1 }, { opacity: 0.12 }, { opacity: 1 }], 900);
+    }
+    scene.setTimeOfDay([9, 12, 16, 8, 17][journey.daysCompleted]);
+    syncSound();
+  }
+  if (stage.id === S.PANGGAH_ENTRY && type === "VISIT") status.textContent = "";
+  if (stage.id === S.PERIH_RESTRICTIONS) {
+    $("objective").textContent = "Perih · " + PERIH_DAYS.map((_, i) =>
+      (i < journey.daysCompleted ? "✓ " : "") + "Day " + (i + 1)).join(" · ");
+  }
+  scene.setObjective(pendingTargets(journey)[0], journey.collectedItems, journey.perihDay);
+  renderTasks();
+  renderInteractions();
+  card.scrollTop = 0;
+  syncScrollHint();
+}
+function savedJourney() {
+  const actions = progressStore.read();
+  let restored = createPadawanJourney();
+  const valid = replayDecisions(actions, action => {
+    const result = transitionPadawanJourney(restored, action);
+    restored = result.state;
+    return result.changed;
+  });
+  return valid && !restored.complete ? { restored, actions } : null;
+}
+function updateContinue() {
+  const save = savedJourney();
+  $("continue-game").hidden = !save;
+  if (save) $("continue-game").textContent = "Continue · " + story.stages.find(s => s.id === save.restored.stage).title;
+}
+function begin(resume = false) {
+  if (!userGate.ensureLoggedIn()) return;
+  const save = resume && savedJourney();
+  if (resume && !save) return updateContinue();
+  userGate.recordPlay();
+  decisions = save ? save.actions : [];
+  journey = save ? save.restored : createPadawanJourney();
+  $("main-menu").hidden = true;
+  if (save) {
+    $("stage-status").textContent = "";
+    $("stage-status").classList.remove("error");
+    renderStage(true, "RESUME");
+  } else act("BEGIN");
+}
+$("begin-panggah").onclick = $("replay-game").onclick = () => begin();
+$("continue-game").onclick = () => begin(true);
+$("return-menu").onclick = () => {
+  $("game-hud").hidden = true;
+  closeOverlay();
+  journey = createPadawanJourney();
+  scene.setStage(S.START);
+  scene.setTimeOfDay(10);
+  $("main-menu").hidden = false;
+  userGate.refresh();
+};
+$("render-quality").onchange = event => scene.setQuality(event.target.value);
+for (const achievement of [
+  "Learned the purpose of Gawai Panggah", "Understood the five-year cycle", "Identified the hot and cold belief",
+  "Discovered twelve ritual materials", "Learned the Dukun’s prohibitions", "Witnessed the offering at Guna",
+  "Respected the procession boundary", "Understood the symbolic ceremony", "Observed four days of Perih",
+  "Witnessed Began Sandek", "Experienced Biya", "Distinguished both Sebbang traditions", "Completed Nyaruok",
+  "Discovered the historical significance of 1990"
+]) node($("achievements"), "li", achievement);
+
+window.addEventListener("keydown", event => {
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === "Escape") {
+    if (overlay) closeOverlay();
+    else if (playing()) openOverlay("pause-overlay");
+    return;
+  }
+  if (!playing() || event.target.closest?.("input,select")) return;
+  switch (event.key.toLowerCase()) {
+    case "e": interact(); break;
+    case "f": interact(true); break;
+    case "g": glossary(); break;
+    case "j": if (!$("journal").hidden) journal(); break;
   }
 });
-
-document.querySelectorAll(".touch-controls [data-direction]").forEach((button) => {
-  const direction = button.dataset.direction;
-  const press = (event) => { event.preventDefault(); scene.setDirection(direction, true); };
-  const release = (event) => { event.preventDefault(); scene.setDirection(direction, false); };
-  button.addEventListener("pointerdown", press);
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointerleave", release);
-  button.addEventListener("pointercancel", release);
-});
+for (const control of document.querySelectorAll("[data-direction]")) {
+  control.onpointerdown = event => {
+    event.preventDefault();
+    control.setPointerCapture(event.pointerId);
+    scene.setDirection(control.dataset.direction, true);
+  };
+  control.onlostpointercapture = () => scene.setDirection(control.dataset.direction, false);
+}
+$("begin-panggah").disabled = true;
 const scene = createPadawanScene({
-  container: elements.container,
-  onReady: () => {
-    sceneReady = true;
-    elements.loading.hidden = true;
-    elements.begin.disabled = false;
+  container: $("padawan-scene"),
+  onReady() {
+    $("scene-loading").hidden = true;
+    $("begin-panggah").disabled = false;
+    $("continue-game").disabled = false;
   },
-  onNearbyChange: showNearby,
-  onRestriction: showToast,
-  onAreaChange: (area) => showToast(
-    area === "inside-baruk"
-      ? "You entered Panggah (Baruk). The main ceremony takes place inside."
-      : "You stepped outside the Baruk."
-  ),
-  onAssetError: (error) => {
-    elements.loading.querySelector("p").textContent = "The Padawan scene could not be loaded";
-    elements.loading.querySelector("small").textContent = error.message;
+  onNearbyChange(item) {
+    nearby = item;
+    renderInteractions();
+  },
+  onGongDistance(distance) {
+    gong.volume = Math.max(0.1, 0.65 - distance * 0.045);
+  },
+  onRestriction: toast,
+  onAssetError(error) {
+    $("scene-loading").querySelector("p").textContent = "The Padawan scene could not be loaded";
+    $("scene-loading").querySelector("small").textContent = error.message;
   }
 });
-elements.begin.disabled = true;
-scene.setQuality(elements.quality.value);
-
+scene.setQuality($("render-quality").value);
 if (import.meta.env.DEV) {
   window.__PADAWAN__ = {
     getJourney: () => structuredClone(journey),
     getScene: () => scene.getSnapshot(),
-    focusTarget: (id) => scene.focusTarget(id)
+    focusTarget: id => scene.focusTarget(id)
   };
 }

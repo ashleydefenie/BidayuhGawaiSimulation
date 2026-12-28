@@ -51,6 +51,12 @@ test("model preserves supplied terms and cultural boundaries", () => {
   }
   assert.match(model.sacredExpressions[0].restriction, /must not be spoken casually/i);
   assert.match(model.sacredExpressions[0].simulationUse, /never a player command/i);
+  const perih = model.stages.find(({ id }) => id === "began-sandek");
+  assert.deepEqual(model.stages.filter(stage => stage.scene).map(stage => stage.scene), Array.from({ length: 19 }, (_, i) => i + 1));
+  assert.equal(model.stages.filter(stage => stage.phase === "Offering").length, 3);
+  assert.equal(JSON.stringify(model.stages).includes(model.sacredExpressions[0].term), false);
+  assert.match(perih.narrative, /viewpoint on the hill/i);
+  assert.match(perih.narrative, /villager remains at home/i);
   assert.equal(model.visualConstraints.find(({ id }) => id === "guna-appearance").allowed, false);
   assert.equal(model.visualConstraints.find(({ id }) => id === "spirits").allowed, false);
   assert.equal(model.visualConstraints.find(({ id }) => id === "nyaruok-destination").allowed, false);

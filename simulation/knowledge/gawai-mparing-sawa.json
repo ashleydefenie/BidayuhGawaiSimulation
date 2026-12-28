@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "ritualId": "gawai-mparing-sawa-kampung-pichin",
   "name": "Gawai Mparing Sawa",
   "localName": "Mparing Sawa – Penghabis Tahun",
@@ -7,165 +7,344 @@
   "location": "Kampung Pichin, Serian",
   "dateRange": "1 June until the middle of June",
   "overview": {
-    "title": "Completing a farming cycle",
-    "intro": "Gawai Mparing Sawa is a community observance in Kampung Pichin, Serian.",
-    "highlightTitle": "Purpose and setting",
-    "highlight": "The project account places the observance from 1 June until the middle of June. It gives thanks for the completed farming cycle and prepares the community for a new agricultural cycle.",
+    "title": "The End of a Farming Cycle",
+    "intro": "In Kampung Pichin, Serian, the paddy harvest is over. From 1 June until mid-June, Bidayuh families gather in the longhouse for Gawai Mparing Sawa, also known as Penghabis Tahun.",
+    "highlightTitle": "The Last Harvest, A New Beginning",
+    "highlight": "This year, your family has chosen you to represent them for the first time. With your elder and the Tua Gawai as guides, follow the paddy seeds from your family mat to the gathering at the Sanggar.",
     "facts": [
-      ["Give thanks", "The account describes gratitude to the tampa-tampa padi and ancestor spirits."],
-      ["Gather", "Household representatives meet and confirm agreement."],
-      ["Prepare", "The community prepares offerings and observes the ritual sequence."]
+      [
+        "Give thanks",
+        "The tampa-tampa padi are the places where the harvest is stored. The community gives thanks to these places for safeguarding the paddy."
+      ],
+      [
+        "Remember the ancestors",
+        "Families honour the spirits of their ancestors with gratitude and affection."
+      ],
+      [
+        "Look ahead",
+        "Marking the end of the farming year helps everyone prepare mentally for the work of the next cycle."
+      ]
     ]
   },
   "sourceAttribution": {
     "mainResource": "Majlis Adat Istiadat Sarawak",
     "contributors": [
       {
-        "role": "Ritual knowledge shared by",
+        "role": "Knowledge holders",
         "name": "Madam Marteena Joe and Dr Chali Ungang",
-        "description": "Their shared accounts inform the ritual story and explanations in this guide and its related learning experience."
+        "description": "They told stories about Gawai Mparing Sawa and explained how people in Kampung Pichin perform the rituals."
       }
     ]
   },
-  "agreementRequirement": {
-    "requiresUnanimousAgreement": true,
-    "representativesPerHousehold": 1,
-    "description": "Every person in the longhouse must agree to holding Gawai Mparing Sawa. Every household sends one representative. If even one person objects, the ceremony cannot take place."
-  },
   "simulationRepresentation": {
-    "householdCount": 6,
-    "householdsAreIllustrative": true,
-    "note": "The six family units are an editable simulation roster, not an official Kampung Pichin household list.",
-    "representativeOfferingNote": "For this simulation, one household’s complete Julang, padi and exact Sajen quantities represent all six households.",
-    "quantityRule": "Missing materials and excess quantities both fail verification."
+    "note": "The family conversations, tasks, layout and dance timing illustrate this story. They do not prescribe ritual steps, a direction or a number of rounds.",
+    "offeringParticipationNote": "Each household sends one representative and brings Biji Padi in either a Julang or a Tampi. The Tua Gawai advises the families on the Sajen. Quantities below are those recorded in the interview.",
+    "timingNote": "The Tua Gawai invites the unseen guests before they are served Birehe. This story places Tabur after the sacrifice. Its exact timing relative to the procession and sacrifice still needs confirmation in Kampung Pichin."
   },
   "households": [
-    { "id": "household-1", "label": "Household 1" },
-    { "id": "household-2", "label": "Household 2" },
-    { "id": "household-3", "label": "Household 3" },
-    { "id": "household-4", "label": "Household 4" },
-    { "id": "household-5", "label": "Household 5" },
-    { "id": "household-6", "label": "Household 6" }
-  ],
-  "requiredPresenceItems": [
-    { "id": "julang", "name": "Julang", "quantitySpecified": false },
-    { "id": "padi", "name": "Padi", "quantitySpecified": false }
+    {"id": "household-1", "label": "Household 1"},
+    {"id": "household-2", "label": "Household 2"},
+    {"id": "household-3", "label": "Household 3"},
+    {"id": "household-4", "label": "Household 4"},
+    {"id": "household-5", "label": "Household 5"},
+    {"id": "household-6", "label": "Household 6"}
   ],
   "sajen": [
-    { "id": "telur-ayam", "name": "Telur ayam", "quantity": 1, "unit": "biji", "description": "Cooked chicken egg" },
-    { "id": "dahang", "name": "Dahang", "quantity": 2, "unit": "ketul", "description": "Pekasam ikan" },
-    { "id": "kuih-sekepeng", "name": "Kuih Sekepeng", "quantity": 5, "unit": "keping kecil", "description": "Wheat flour, water and sugar, cooked using minyak engkabang or margarine" },
-    { "id": "tembakau", "name": "Tembakau", "quantity": 1, "unit": "gulung", "description": "Tobacco" },
-    { "id": "rokok-dan-apung", "name": "Rokok dan Apung", "quantity": 1, "unit": "gulung", "description": "Cigarettes and Apong", "sourceNote": "The available account does not confirm what Apung contains." },
-    { "id": "pangkang", "name": "Pangkang", "quantity": 1, "unit": "kerat", "description": "Glutinous rice" },
-    { "id": "tuak", "name": "Tuak", "quantity": 1, "unit": "cawan", "description": "Fermented rice drink" },
-    { "id": "sagon", "name": "Sagon", "quantity": 1, "unit": "sudu kecil", "description": "Santan atau kelapa kering" },
-    { "id": "beras", "name": "Beras", "quantity": 1, "unit": "mangkuk", "description": "Rice" },
-    { "id": "sungkoi-bungkus", "name": "Sungkoi bungkus", "quantity": 1, "unit": "bungkus", "description": "Wrapped rice" },
-    { "id": "asaam", "name": "Asaam", "quantity": 1, "unit": "bungkus", "description": "Rice cooked together with chicken inside bamboo" }
+    {"id": "telur-ayam", "name": "Telur Ayam Masak", "quantity": 1, "unit": "biji", "description": "Cooked chicken egg", "display": "food"},
+    {"id": "dahang", "name": "Dahang", "quantity": 2, "unit": "ketul", "description": "Pekasam ikan, or fermented fish", "display": "food"},
+    {"id": "kuih-sekepeng", "name": "Kuih Sekepeng", "quantity": 5, "unit": "keping kecil", "description": "A pastry made from wheat flour, water and sugar, cooked in engkabang oil or margarine", "display": "food"},
+    {"id": "tembakau", "name": "Tembakau", "quantity": 1, "unit": "gulung", "description": "Tobacco", "display": "information"},
+    {"id": "rokok-dan-apung", "name": "Rokok dan Apung", "quantity": 1, "unit": "gulung", "description": "Traditional cigarette and apong leaf", "display": "information"},
+    {"id": "pangkang", "name": "Pangkang", "quantity": 1, "unit": "kerat", "description": "Glutinous rice", "display": "food"},
+    {"id": "tuak", "name": "Tuak", "quantity": 1, "unit": "cawan", "description": "Air tapai beras, a fermented rice beverage", "display": "information"},
+    {"id": "sagon", "name": "Sagon", "quantity": 1, "unit": "sudu kecil", "description": "Coconut milk or dried coconut", "display": "food"},
+    {"id": "beras", "name": "Beras", "quantity": 1, "unit": "mangkuk", "description": "Uncooked rice. Biji Padi are the paddy seeds carried separately in your tray.", "display": "food"},
+    {"id": "sungkoi-tungkus", "name": "Sungkoi Tungkus", "quantity": 1, "unit": "bungkus", "description": "Traditional wrapped food", "display": "food"},
+    {"id": "asaam", "name": "Asaam", "quantity": 1, "unit": "bungkus", "description": "An offering recorded by its local name, Asaam", "display": "food"}
   ],
   "glossary": [
-    { "term": "Julang", "meaning": "Brass tray" },
-    { "term": "Sajen", "meaning": "Materials or elements used as offerings" },
-    { "term": "Tua Gawai", "meaning": "Gawai leader" },
-    { "term": "Dahang", "meaning": "Pekasam ikan" },
-    { "term": "Sekepeng", "meaning": "Snack made from wheat flour, water and sugar, cooked using minyak engkabang or margarine" },
-    { "term": "Daun Apung", "meaning": "Apong leaf" },
-    { "term": "Tuak", "meaning": "Fermented rice drink" },
-    { "term": "Sagon", "meaning": "Coconut milk or dried coconut" },
-    { "term": "Sungkoi bungkus", "meaning": "Wrapped rice" },
-    { "term": "Asaam", "meaning": "Rice cooked together with chicken inside bamboo" }
+    {"term": "Mparing Sawa", "meaning": "Penghabis Tahun, the end of a farming cycle."},
+    {"term": "Tampa-tampa padi", "meaning": "Places where paddy is stored."},
+    {"term": "Julang", "meaning": "Talam tembaga, a brass tray."},
+    {"term": "Tampi", "meaning": "A woven winnowing tray used to separate grains."},
+    {"term": "Biji Padi", "meaning": "Paddy seeds brought by each household."},
+    {"term": "Beras", "meaning": "Uncooked rice, recorded separately from Biji Padi."},
+    {"term": "Sajen", "meaning": "Materials brought as ritual offerings."},
+    {"term": "Tua Gawai", "meaning": "The leader of the Gawai ceremony."},
+    {"term": "Dahang", "meaning": "Pekasam ikan, or fermented fish."},
+    {"term": "Sekepeng", "meaning": "A pastry of wheat flour, water and sugar cooked in engkabang oil or margarine."},
+    {"term": "Daun Apung", "meaning": "Daun apong, or apong leaf."},
+    {"term": "Tuak", "meaning": "Air tapai beras, a fermented rice beverage."},
+    {"term": "Sagon", "meaning": "Coconut milk or dried coconut."},
+    {"term": "Pangkang", "meaning": "Glutinous rice."},
+    {"term": "Sungkoi Tungkus", "meaning": "Traditional wrapped food."},
+    {"term": "Asaam", "meaning": "The local name of a wrapped offering."},
+    {"term": "Sanggar", "meaning": "The required ceremonial structure around which the villagers dance."},
+    {"term": "Tanju Gawai", "meaning": "The ceremonial area where the Sanggar stands and Tabur takes place."},
+    {"term": "Sebbang", "meaning": "Musical accompaniment associated with the procession."},
+    {"term": "Tabur", "meaning": "The Tua Gawai’s invitation to the unseen guests."},
+    {"term": "Birehe", "meaning": "Bubur nasi ayam, chicken rice porridge presented to the unseen guests."},
+    {"term": "Mipis Ratus", "meaning": "One of two ceremonies the Tua Gawai performs during the communal dance."},
+    {"term": "Mipis Ihang Padi", "meaning": "Performed alongside Mipis Ratus to seek protection for the community and blessings for paddy cultivation."}
+  ],
+  "audioSlots": [
+    {"id": "bamboo", "label": "Bidayuh bamboo music to call guests", "sourceAsset": "Bidayuh Traditional Music.mp3", "supplied": true, "reviewStatus": "source-context-and-permission-require-validation"},
+    {"id": "ritual", "label": "Bidayuh traditional ritual music", "sourceAsset": "Bidayuh Traditional Music - after 14s.mp3", "supplied": true, "reviewStatus": "source-context-and-permission-require-validation"},
+    {"id": "gong", "label": "Gong or sebbang accompaniment", "sourceAsset": "Gong Sound Effect.mp3", "supplied": true, "reviewStatus": "instrument-and-context-require-validation"},
+    {"id": "crowd", "label": "Crowd ambience", "sourceAsset": null, "supplied": false, "reviewStatus": "recording-not-supplied"}
   ],
   "stages": [
     {
       "id": 1,
-      "key": "ARRIVAL",
-      "title": "Arrival at the longhouse",
-      "objective": "Arrive at the Bidayuh longhouse in Kampung Pichin.",
-      "narrative": "Gawai Mparing Sawa, Mparing Sawa – Penghabis Tahun, takes place from 1 June until the middle of June. It marks the completion of one farming cycle and preparation for a new agricultural cycle.",
-      "action": "Enter the longhouse",
-      "guideSummary": "Gather at the longhouse in Kampung Pichin."
+      "key": "START",
+      "phase": "Preparation",
+      "scenes": [],
+      "title": "The Last Harvest, A New Beginning",
+      "speaker": "Family elder",
+      "objective": "Begin your journey in Kampung Pichin.",
+      "narrative": "Before a new farming cycle begins, we must remember those who came before us and give thanks for everything we have received.",
+      "action": "Begin Mparing Sawa",
+      "guideSummary": "Enter the story as a young Bidayuh villager."
     },
     {
       "id": 2,
-      "key": "AGREEMENT",
-      "title": "Community agreement",
-      "objective": "Record a collective answer from every household.",
-      "narrative": "Every person in the longhouse must agree to holding Gawai Mparing Sawa. Every household sends one representative. If even one person objects, the ceremony cannot take place.",
-      "action": "Community agreement is required",
-      "guideSummary": "Record all six household answers; one objection pauses the ceremony."
+      "key": "INTRODUCTION",
+      "phase": "Preparation",
+      "scenes": [
+        1
+      ],
+      "title": "The end of the farming year",
+      "speaker": "Narrator",
+      "objective": "Speak to your family elder by the woven mat.",
+      "narrative": "June has come to Kampung Pichin, Serian. The last paddy is in storage. From 1 June until mid-June, families gather for Gawai Mparing Sawa, or Penghabis Tahun. You have watched before. Today, your elder has a question for you.",
+      "action": "Speak to your elder",
+      "guideSummary": "The harvest is over. A family elder is waiting by the mat."
     },
     {
       "id": 3,
-      "key": "REPRESENTATIVES",
-      "title": "Household representatives",
-      "objective": "Confirm that every household representative has gathered.",
-      "narrative": "One representative from every household participates inside the longhouse. The gathered representatives are present around the Sanggar before family preparation begins.",
-      "action": "Prepare family offerings",
-      "guideSummary": "Six household representatives gather inside around the Sanggar."
+      "key": "HOUSEHOLD_REPRESENTATIVE",
+      "phase": "Preparation",
+      "scenes": [
+        2
+      ],
+      "title": "Chosen by your family",
+      "speaker": "Family elder",
+      "objective": "Ask your elder about the celebration.",
+      "narrative": "“Every household sends someone. This year, we’ve chosen you. Before you go, what would you like to ask me?”",
+      "action": "Represent my family",
+      "guideSummary": "Learn why families give thanks, honour their ancestors and prepare for another farming year."
     },
     {
       "id": 4,
-      "key": "PREPARATION",
-      "title": "Family offering preparation",
-      "objective": "Prepare one representative household’s Julang and Sajen.",
-      "narrative": "For this simulation, one household’s complete Julang, padi and exact Sajen quantities represent all six households. Walk close to each labelled 3D offering to inspect it automatically, then arrange the required amounts in one household’s brass tray.",
-      "action": "Verify the representative Sajen set",
-      "guideSummary": "Prepare the representative household's Julang, padi and Sajen set."
+      "key": "LONGHOUSE_EXPLORATION",
+      "phase": "Preparation",
+      "scenes": [
+        3
+      ],
+      "title": "Along the longhouse",
+      "speaker": "Narrator",
+      "objective": "Find your family’s preparation mat.",
+      "narrative": "Beyond your doorway, the longhouse is stirring. Families have laid out trays and baskets. At the far end of the gathering you catch sight of the Sanggar.",
+      "action": "Inspect the preparation mat",
+      "guideSummary": "Find the woven mat among the trays and paddy baskets."
     },
     {
       "id": 5,
-      "key": "VERIFICATION",
-      "title": "Offering verification",
-      "objective": "Verify the representative Julang before the ceremony begins.",
-      "narrative": "One household’s Julang must contain padi and all eleven Sajen in their exact required quantities. For this simulation, that complete offering represents all six households. Missing materials and excess quantities both fail verification.",
-      "action": "Confirm completeness and continue",
-      "guideSummary": "Check Julang and padi presence and each configured Sajen amount."
+      "key": "PADDY_PREPARATION",
+      "phase": "Preparation",
+      "scenes": [
+        4
+      ],
+      "title": "The Julang and Tampi",
+      "speaker": "Family elder",
+      "objective": "Prepare the paddy seeds for your household.",
+      "narrative": "“You can use our Julang, the brass tray, or our Tampi, the woven winnowing tray. Bring the Biji Padi back to the mat and put them in the tray you choose.”",
+      "action": "Prepare the tray",
+      "guideSummary": "Choose either tray and place Biji Padi inside it."
     },
     {
       "id": 6,
-      "key": "SANGGAR",
-      "title": "Sanggar and Tanju Gawai",
-      "objective": "Inspect the mandatory Sanggar at the Tanju Gawai.",
-      "narrative": "At the Tanju Gawai, the Sanggar is a tall bamboo ritual structure decorated with hanging greenery and offerings at its base. During the proses tabur, the Tua Gawai invites the tetamu-tetamu ghaib who participate in the Gawai. Walk close to the Sanggar to inspect it automatically.",
-      "action": "Continue to the procession",
-      "guideSummary": "Observe the Sanggar, Tanju Gawai stage and Tua Gawai's role."
+      "key": "SAJEN_EXPLORATION",
+      "phase": "Offering",
+      "scenes": [
+        5
+      ],
+      "title": "The eleven Sajen",
+      "speaker": "Tua Gawai",
+      "objective": "Identify eight foods and read the gallery notes.",
+      "narrative": "“Each family brings Sajen with the paddy seeds. Come closer. Do you recognise the foods laid out here? Let me tell you their names and what our families bring.”",
+      "action": "Review the Sajen",
+      "guideSummary": "Explore eleven recorded offerings under the guidance of the Tua Gawai."
     },
     {
       "id": 7,
-      "key": "PROCESSION",
-      "title": "Bamboo music and procession",
-      "objective": "Witness the traditional procession and welcome.",
-      "narrative": "One performer carries the chicken. Walk inside the longhouse as the guest; the bearer waits at the doorway until you enter, then the procession circles the Sanggar as gong or sebbang music welcomes you.",
-      "action": "Begin the traditional procession",
-      "guideSummary": "Observe the procession and named bamboo music elements."
+      "key": "HOUSEHOLD_VALIDATION",
+      "phase": "Offering",
+      "scenes": [
+        6
+      ],
+      "title": "Back at the mat",
+      "speaker": "Family elder",
+      "objective": "Review your preparations with your elder.",
+      "narrative": "“You’ve seen what the Tua Gawai has shown us. Let’s look at our tray together before we join the other families.”",
+      "action": "Review our tray",
+      "guideSummary": "Check your role, tray, seeds and Sajen discoveries at the family mat."
     },
     {
       "id": 8,
-      "key": "CHICKEN_OFFERING",
-      "title": "Chicken offering and Birehe",
-      "objective": "Observe the respectful chicken offering and Birehe.",
-      "narrative": "The chicken offering is a non-graphic scripted event. The chicken is then cooked for Birehe, chicken rice porridge, which is served to the tetamu-tetamu ghaib invited by the Tua Gawai during the proses tabur at the Tanju Gawai.",
-      "action": "Observe the chicken offering and Birehe",
-      "guideSummary": "Observe the non-graphic offering and Birehe preparation."
+      "key": "SANGGAR_DISCOVERY",
+      "phase": "Offering",
+      "scenes": [
+        7
+      ],
+      "title": "The Sanggar",
+      "speaker": "Tua Gawai",
+      "objective": "Join the representatives and inspect the Sanggar.",
+      "narrative": "“Welcome. Your household is here with us now. Look up at the Sanggar on the Tanju Gawai. Soon you’ll hear the music that calls our guests inside.”",
+      "action": "Inspect the Sanggar",
+      "guideSummary": "The Sanggar must be present. Here the Tua Gawai conducts Tabur and the villagers later dance."
     },
     {
       "id": 9,
-      "key": "MAIN_RITUAL",
-      "title": "Main ritual",
-      "objective": "Witness Mipis ratus, Mipis ihang padi and the circular dance.",
-      "narrative": "All villagers dance around the Sanggar in a circular formation. The Tua Gawai conducts Mipis ratus and Mipis ihang padi with chicken. These actions symbolically drive away spirits and supernatural beings that might disturb the village community, while seeking blessings so rice planting will not be disturbed throughout the year.",
-      "action": "Begin the main ritual and circular dance",
-      "guideSummary": "Named circular dances seek planting blessings and protection."
+      "key": "BAMBOO_WELCOME",
+      "phase": "Execution",
+      "scenes": [
+        8
+      ],
+      "title": "The sound of bamboo",
+      "speaker": "Narrator",
+      "objective": "Follow the bamboo music to the entrance.",
+      "narrative": "A melody carries across the longhouse. The musicians are calling the guests in. Families turn towards the doorway to welcome them.",
+      "action": "Watch the guests arrive",
+      "guideSummary": "Bidayuh bamboo music welcomes guests into the longhouse."
     },
     {
       "id": 10,
-      "key": "COMPLETION",
-      "title": "Completion",
-      "objective": "Reflect on the three significances of Mparing Sawa.",
-      "narrative": "The Gawai expresses gratitude to the tampa-tampa padi and the spirits of ancestors, while mentally preparing the community for the completion of one farming cycle and the beginning of another.",
-      "action": "Complete Mparing Sawa",
-      "guideSummary": "Give thanks for the completed farming cycle and prepare for a new one."
+      "key": "TRADITIONAL_PROCESSION",
+      "phase": "Execution",
+      "scenes": [
+        9
+      ],
+      "title": "The traditional procession",
+      "speaker": "Narrator",
+      "objective": "Watch the performers and join the welcoming call.",
+      "narrative": "A gong or Sebbang sounds. A performer carries a chicken at the head of the group. The guests beside you draw breath to call out together.",
+      "action": "Join the call",
+      "guideSummary": "Welcome the traditional performing group with “TRA TRAAA!!” as they approach the ceremonial area."
+    },
+    {
+      "id": 11,
+      "key": "CEREMONIAL_SACRIFICE",
+      "phase": "Execution",
+      "scenes": [
+        10
+      ],
+      "title": "The ceremonial sacrifice",
+      "speaker": "Narrator",
+      "objective": "Stay with the villagers and observe.",
+      "narrative": "The procession has reached the gathering. The ritual specialists take over. The chicken carried in the procession will be sacrificed and cooked for Birehe.",
+      "action": "Observe with the villagers",
+      "guideSummary": "The sacrifice takes place off screen. The chicken is used to prepare Birehe."
+    },
+    {
+      "id": 12,
+      "key": "TABUR_CEREMONY",
+      "phase": "Execution",
+      "scenes": [
+        11
+      ],
+      "title": "Tabur",
+      "speaker": "Narrator",
+      "objective": "Observe the Tua Gawai at the Sanggar.",
+      "narrative": "There are also guests you cannot see. As the longhouse grows quiet, the Tua Gawai stands on the Tanju Gawai beside the Sanggar to invite them. This invitation is called Tabur.",
+      "action": "Witness Tabur",
+      "guideSummary": "The Tua Gawai invites the unseen guests at the Tanju Gawai."
+    },
+    {
+      "id": 13,
+      "key": "BIREHE_CEREMONY",
+      "phase": "Execution",
+      "scenes": [
+        12
+      ],
+      "title": "A meal for the unseen guests",
+      "speaker": "Village elder",
+      "objective": "Inspect Birehe and watch its presentation.",
+      "narrative": "“See the steam rising from the pot? This is Birehe, chicken rice porridge made with the chicken from the ceremony. Watch as we serve the guests the Tua Gawai invited.”",
+      "action": "Inspect Birehe",
+      "guideSummary": "Birehe is presented to the unseen guests invited during Tabur."
+    },
+    {
+      "id": 14,
+      "key": "CIRCLE_FORMATION",
+      "phase": "Execution",
+      "scenes": [
+        13
+      ],
+      "title": "A place in the circle",
+      "speaker": "Family elder",
+      "objective": "Step into the opening among the villagers.",
+      "narrative": "“Come and stand with us. See the space between the families, there by the Sanggar? That’s your place today. Move with the people beside you.”",
+      "action": "Join the circle",
+      "guideSummary": "Take your place as your household’s representative."
+    },
+    {
+      "id": 15,
+      "key": "COMMUNITY_DANCE",
+      "phase": "Execution",
+      "scenes": [
+        14,
+        15
+      ],
+      "title": "Dancing around the Sanggar",
+      "speaker": "Narrator",
+      "objective": "Move with the villagers and watch the Tua Gawai.",
+      "narrative": "As the circle moves, the Tua Gawai performs Mipis Ratus and Mipis Ihang Padi with a chicken. Together these ceremonies seek protection for the village and blessings for the next crop.",
+      "action": "Dance with the community",
+      "guideSummary": "During the dance, both Mipis ceremonies symbolically drive away disturbing spirits and supernatural beings and seek undisturbed paddy cultivation for the coming year."
+    },
+    {
+      "id": 16,
+      "key": "CLOSING_REFLECTION",
+      "phase": "Execution",
+      "scenes": [
+        16
+      ],
+      "title": "A new farming cycle",
+      "speaker": "Family elder",
+      "objective": "Look back on the day with your elder.",
+      "narrative": "“When we sat by the mat this morning, you asked what to bring. You brought our seeds, and you stood for all of us. When we plant again, remember the people who taught us. One day, you can tell this story too.”",
+      "action": "Look towards the fields",
+      "guideSummary": "Remember the harvest, the places that safeguard it and those who came before."
+    },
+    {
+      "id": 17,
+      "key": "COMPLETED",
+      "phase": "Execution",
+      "scenes": [],
+      "title": "Tradition Remembered",
+      "speaker": "Narrator",
+      "objective": "You have completed Gawai Mparing Sawa.",
+      "narrative": "Honouring the past. Giving thanks for the present. Preparing for the future.",
+      "action": "Replay simulation",
+      "guideSummary": "As one farming cycle ends, another begins."
+    }
+  ],
+  "familyQuestions": [
+    {
+      "id": "harvest",
+      "question": "What is Gawai Mparing Sawa?",
+      "answer": "We call it Penghabis Tahun. See the last of our harvest, safe in storage? Today we thank the tampa-tampa padi, the places that keep our paddy safe."
+    },
+    {
+      "id": "ancestors",
+      "question": "Why does every household take part?",
+      "answer": "Each family sends someone. When we gather, we remember those who farmed here before us. We honour the spirits of our ancestors with love and gratitude."
+    },
+    {
+      "id": "next-cycle",
+      "question": "What should I prepare?",
+      "answer": "Bring Biji Padi in a Julang or a Tampi. The Tua Gawai will guide you through the Sajen. As we put this harvest away, we ready our minds for another year of planting."
     }
   ]
 }

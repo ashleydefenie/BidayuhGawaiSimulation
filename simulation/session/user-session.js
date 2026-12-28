@@ -7,46 +7,37 @@ export const SIMULATION_LABELS = Object.freeze({
   oran: "Gawia Poris Oran",
   papau: "Gawia Papau",
   padawan: "Gawai Panggah",
-  serian: "Gawia Mparing Sawa"
+  serian: "Gawai Mparing Sawa"
 });
 
-const memoryFallback = new Map();
+// Keep login and play counts usable in this tab if the browser blocks storage
+// or allows reads but rejects writes. Isolate independent storage instances.
+const fallbackByStorage = new WeakMap();
+const unavailableStorage = {};
 
 function resolveStorage(storage) {
   if (storage) return storage;
-  try {
-    if (typeof globalThis.localStorage !== "undefined") return globalThis.localStorage;
-  } catch {
-    // Fall back to in-memory storage when browser storage is blocked.
-  }
-  return {
-    getItem: (key) => (memoryFallback.has(key) ? memoryFallback.get(key) : null),
-    setItem: (key, value) => { memoryFallback.set(key, String(value)); },
-    removeItem: (key) => { memoryFallback.delete(key); }
-  };
+  try { return globalThis.localStorage ?? unavailableStorage; }
+  catch { return unavailableStorage; }
 }
 
 function safeRead(storage, key) {
-  try {
-    return resolveStorage(storage).getItem(key);
-  } catch {
-    return memoryFallback.has(key) ? memoryFallback.get(key) : null;
-  }
+  const target = resolveStorage(storage);
+  const fallback = fallbackByStorage.get(target);
+  if (fallback?.has(key)) return fallback.get(key);
+  try { return target.getItem(key); }
+  catch { return null; }
 }
 
 function safeWrite(storage, key, value) {
+  const target = resolveStorage(storage);
   try {
-    resolveStorage(storage).setItem(key, value);
+    if (value === null) target.removeItem(key);
+    else target.setItem(key, value);
+    fallbackByStorage.get(target)?.delete(key);
   } catch {
-    memoryFallback.set(key, String(value));
-  }
-}
-
-function safeRemove(storage, key) {
-  try {
-    resolveStorage(storage).removeItem(key);
-  } catch {
-    memoryFallback.delete(key);
+    if (!fallbackByStorage.has(target)) fallbackByStorage.set(target, new Map());
+    fallbackByStorage.get(target).set(key, value);
   }
 }
 
@@ -112,7 +103,7 @@ export function loginUsername(username, storage) {
 }
 
 export function logoutUsername(storage) {
-  safeRemove(storage, USER_STORAGE_KEY);
+  safeWrite(storage, USER_STORAGE_KEY, null);
 }
 
 export function getSimulationStats(simulationId, storage) {
@@ -193,6 +184,7 @@ function createEl(tag, className = "", text = "") {
 export function mountSimulationFrontPage({
   simulationId,
   menuRoot = document.querySelector("#main-menu"),
+  onPlayerChange,
   showFeedback
 } = {}) {
   const titleBlock = menuRoot?.querySelector(".menu-title-block");
@@ -244,6 +236,7 @@ export function mountSimulationFrontPage({
     const username = getCurrentUsername();
     const stats = getSimulationStats(simulationId);
     const showForm = editingUser || !username;
+    if (!menuRoot.hidden) onPlayerChange?.(showForm ? "" : username);
     activeRow.hidden = showForm;
     form.hidden = !showForm;
     if (username) {

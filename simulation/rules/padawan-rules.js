@@ -5,7 +5,9 @@ export const PADAWAN_TIMING = Object.freeze({ ...model.timing });
 export const PADAWAN_PREPARATION_ITEMS = Object.freeze(model.materials.map((item) => Object.freeze({
   id: item.id,
   name: item.name,
-  note: item.description
+  note: item.description,
+  location: item.location,
+  hint: item.hint
 })));
 export const PADAWAN_MUSIC_CUES = Object.freeze(model.musicCues.map((cue) => Object.freeze({
   id: cue.id,
@@ -15,6 +17,18 @@ export const PADAWAN_MUSIC_CUES = Object.freeze(model.musicCues.map((cue) => Obj
 })));
 export const PADAWAN_GLOSSARY = Object.freeze(model.glossary.map(({ term, definition }) => Object.freeze([term, definition])));
 export const PADAWAN_DUKUN_PANTANG = Object.freeze(model.pantang.map((rule) => Object.freeze({ ...rule })));
+export const PADAWAN_DECOYS = Object.freeze(model.interactables.filter(({id}) =>
+  ["green-bamboo", "plain-pogang", "white-pulut"].includes(id)
+));
+
+export function canDukunFeedAnimal(animal) {
+  return !model.pantang.some(rule => rule.action === `feed-${animal}` && !rule.allowed);
+}
+
+export function hasAllPanggahMaterials(ids) {
+  return PADAWAN_PREPARATION_ITEMS.every(item => ids.includes(item.id));
+}
+
 export const PADAWAN_VILLAGE_RESTRICTIONS = Object.freeze(model.villageRestrictions.map((rule) => Object.freeze({ ...rule })));
 
 const readinessRules = model.readiness;
@@ -28,18 +42,18 @@ export function validatePanggahReadiness(input = {}) {
   const checks = [
     {
       id: "calendar",
-      label: `Month is ${readinessRules.allowedMonths.map((monthNumber) => monthNames[monthNumber - 1]).join(" or ")}`,
+      label: `The month must be ${readinessRules.allowedMonths.map((monthNumber) => monthNames[monthNumber - 1]).join(" or ")}`,
       passed: readinessRules.allowedMonths.includes(month)
     },
-    { id: "padi", label: "Padi is no longer present", passed: readinessRules.padiMayBePresent || input.padiPresent === false },
+    { id: "padi", label: "Wait until all the paddy is gone", passed: readinessRules.padiMayBePresent || input.padiPresent === false },
     {
       id: "interval",
-      label: `${readinessRules.minimumIntervalYears}-year interval is satisfied`,
-      passed: Number.isFinite(yearsSinceLast) && yearsSinceLast >= readinessRules.minimumIntervalYears
+      label: `Allow ${readinessRules.requiredIntervalYears} years between celebrations`,
+      passed: Number.isFinite(yearsSinceLast) && yearsSinceLast === readinessRules.requiredIntervalYears
     },
     {
       id: "dukun",
-      label: "Qualified dukun are available",
+      label: "Qualified Dukun must be available",
       passed: !readinessRules.requiresQualifiedDukun || input.qualifiedDukunAvailable === true
     }
   ];
@@ -56,23 +70,23 @@ export function isRestrictedProcessionPosition(x, z) {
 }
 
 export function constrainPadawanPosition(x, z, stage) {
-  if (stage === "procession" && isRestrictedProcessionPosition(x, z)) {
+  if (stage === "sebbang-sarang-procession" && isRestrictedProcessionPosition(x, z)) {
     return { x: Math.sign(x || 1) * (Math.max(Math.abs(processionBounds.minX), processionBounds.maxX) + 0.1), z, restricted: true };
   }
-  if (stage === "perih") {
+  if (isPerihActive(stage)) {
     const constrainedX = Math.min(residentialBounds.maxX, Math.max(residentialBounds.minX, x));
     const constrainedZ = Math.min(residentialBounds.maxZ, Math.max(residentialBounds.minZ, z));
     return { x: constrainedX, z: constrainedZ, restricted: constrainedX !== x || constrainedZ !== z };
+  }
+  if (stage === "dukun-taboo-training" && !canDukunWalkUnderClothesline()
+    && x >= 3.7 && x <= 7.9 && Math.abs(z + 0.5) < 0.25) {
+    return { x, z: z >= -0.5 ? -0.25 : -0.75, restricted: true };
   }
   return { x, z, restricted: false };
 }
 
 export function canDukunWalkUnderClothesline() {
   return PADAWAN_DUKUN_PANTANG.find((rule) => rule.action === "walk-under-clothesline")?.allowed ?? false;
-}
-
-export function canDukunFeedAnimal() {
-  return PADAWAN_DUKUN_PANTANG.find((rule) => rule.action === "feed-pigs-chickens-ducks")?.allowed ?? false;
 }
 
 export function canDukunEatFood(foodId) {

@@ -37,6 +37,18 @@ test("username login accepts any non-empty username without restrictions and rej
   assert.equal(getCurrentUsername(storage), "");
 });
 
+test("read-only browser storage keeps the current login and logout local to that tab", () => {
+  const storage = createMemoryStorage();
+  loginUsername("Previous", storage);
+  storage.setItem = storage.removeItem = () => { throw new Error("read only"); };
+  loginUsername("Current", storage);
+  assert.equal(getCurrentUsername(storage), "Current");
+  assert.equal(getCurrentUsername(createMemoryStorage()), "");
+  assert.equal(recordSimulationPlay("padawan", undefined, storage).stats.totalPlays, 1);
+  logoutUsername(storage);
+  assert.equal(getCurrentUsername(storage), "");
+});
+
 test("simulation play recording tracks distinct users and total plays independently per simulation", () => {
   const storage = createMemoryStorage();
   assert.deepEqual(SIMULATION_IDS, ["oran", "papau", "padawan", "serian"]);

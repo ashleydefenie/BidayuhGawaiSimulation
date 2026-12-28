@@ -4,19 +4,20 @@
   "title": "Gawai Panggah knowledge model",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schemaVersion", "ritualId", "name", "community", "location", "readiness", "timing", "beliefs", "sacredExpressions", "materials", "musicCues", "interactables", "pantang", "villageRestrictions", "movementRules", "glossary", "visualConstraints", "stages"],
+  "required": ["schemaVersion", "ritualId", "name", "community", "location", "sourceAttribution", "readiness", "timing", "beliefs", "sacredExpressions", "materials", "musicCues", "interactables", "pantang", "villageRestrictions", "movementRules", "glossary", "visualConstraints", "elderQuestions", "stages"],
   "properties": {
-    "schemaVersion": { "const": "1.0.0" },
+    "schemaVersion": { "const": "2.0.0" },
     "ritualId": { "const": "gawai-panggah-annah-rais" },
     "name": { "const": "Gawai Panggah" },
     "community": { "const": "Bidayuh" },
     "location": { "const": "Kampung Annah Rais, Padawan" },
+    "sourceAttribution": { "$ref": "#/$defs/sourceAttribution" },
     "readiness": {
       "type": "object", "additionalProperties": false,
-      "required": ["allowedMonths", "minimumIntervalYears", "padiMayBePresent", "requiresQualifiedDukun", "lastRecordedCelebrationYear"],
+      "required": ["allowedMonths", "requiredIntervalYears", "padiMayBePresent", "requiresQualifiedDukun", "lastRecordedCelebrationYear"],
       "properties": {
         "allowedMonths": { "type": "array", "const": [7, 8] },
-        "minimumIntervalYears": { "const": 5 },
+        "requiredIntervalYears": { "const": 5 },
         "padiMayBePresent": { "const": false },
         "requiresQualifiedDukun": { "const": true },
         "lastRecordedCelebrationYear": { "type": "integer", "const": 1990 }
@@ -36,7 +37,7 @@
     "materials": { "type": "array", "minItems": 12, "maxItems": 12, "items": { "$ref": "#/$defs/material" } },
     "musicCues": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/music" } },
     "interactables": { "type": "array", "minItems": 8, "items": { "$ref": "#/$defs/fact" } },
-    "pantang": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/pantang" } },
+    "pantang": { "type": "array", "minItems": 6, "maxItems": 6, "items": { "$ref": "#/$defs/pantang" } },
     "villageRestrictions": { "type": "array", "minItems": 4, "maxItems": 4, "items": { "$ref": "#/$defs/villageRestriction" } },
     "movementRules": {
       "type": "object", "additionalProperties": false,
@@ -48,10 +49,28 @@
     },
     "glossary": { "type": "array", "minItems": 10, "items": { "$ref": "#/$defs/term" } },
     "visualConstraints": { "type": "array", "minItems": 4, "items": { "$ref": "#/$defs/constraint" } },
-    "stages": { "type": "array", "minItems": 10, "maxItems": 10, "items": { "$ref": "#/$defs/stage" } }
+    "elderQuestions": { "type": "array", "minItems": 5, "maxItems": 5, "items": { "$ref": "#/$defs/fact" } },
+    "stages": { "type": "array", "minItems": 21, "maxItems": 21, "items": { "$ref": "#/$defs/stage" } }
   },
   "$defs": {
     "nonEmpty": { "type": "string", "minLength": 1 },
+    "sourceAttribution": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mainResource", "contributors"],
+      "properties": {
+        "mainResource": { "$ref": "#/$defs/nonEmpty" },
+        "contributors": { "type": "array", "items": { "$ref": "#/$defs/sourceContributor" } }
+      }
+    },
+    "sourceContributor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["role", "name", "description"],
+      "properties": {
+        "role": { "$ref": "#/$defs/nonEmpty" },
+        "name": { "$ref": "#/$defs/nonEmpty" },
+        "description": { "$ref": "#/$defs/nonEmpty" }
+      }
+    },
     "fact": {
       "type": "object", "additionalProperties": false,
       "required": ["id"],
@@ -80,8 +99,8 @@
     },
     "material": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "name", "description"],
-      "properties": { "id": { "$ref": "#/$defs/nonEmpty" }, "name": { "$ref": "#/$defs/nonEmpty" }, "description": { "$ref": "#/$defs/nonEmpty" } }
+      "required": ["id", "name", "description", "location", "hint"],
+      "properties": { "id": { "$ref": "#/$defs/nonEmpty" }, "name": { "$ref": "#/$defs/nonEmpty" }, "description": { "$ref": "#/$defs/nonEmpty" }, "location": { "$ref": "#/$defs/nonEmpty" }, "hint": { "$ref": "#/$defs/nonEmpty" } }
     },
     "music": {
       "type": "object", "additionalProperties": false,
@@ -104,7 +123,7 @@
       "required": ["id", "action", "actor", "during", "allowed", "description"],
       "properties": {
         "id": { "$ref": "#/$defs/nonEmpty" }, "action": { "$ref": "#/$defs/nonEmpty" },
-        "actor": { "enum": ["villager", "visitor"] }, "during": { "const": ["perih"] },
+        "actor": { "enum": ["villager", "visitor"] }, "during": { "const": ["perih-start", "perih-restrictions", "began-sandek"] },
         "allowed": { "const": false }, "description": { "$ref": "#/$defs/nonEmpty" }
       }
     },
@@ -126,16 +145,19 @@
         "allowed": { "const": false }, "reason": { "$ref": "#/$defs/nonEmpty" }
       }
     },
+    "stageId": { "enum": ["start", "introduction", "elder-introduction", "ritual-readiness", "village-exploration", "item-collection", "dukun-taboo-training", "preparation-validation", "journey-to-guna", "guna-offering", "sebbang-sarang-procession", "panggah-entry", "symbolic-ceremony", "perih-start", "perih-restrictions", "began-sandek", "biya", "pak-biya", "nyaruok", "historical-reflection", "completed"] },
     "stage": {
       "type": "object", "additionalProperties": false,
-      "required": ["id", "title", "objective", "narrative", "target", "requiredTargets", "next"],
+      "required": ["id", "scene", "phase", "title", "speaker", "objective", "narrative", "summary", "requiredTargets", "next"],
       "properties": {
-        "id": { "enum": ["arrival", "preparation", "guna", "procession", "panggah", "perih", "biya", "pak-biya", "nyaruok", "complete"] },
-        "title": { "$ref": "#/$defs/nonEmpty" }, "objective": { "$ref": "#/$defs/nonEmpty" },
-        "narrative": { "$ref": "#/$defs/nonEmpty" }, "target": { "type": "string" },
+        "id": { "$ref": "#/$defs/stageId" },
+        "scene": { "type": ["integer", "null"], "minimum": 1, "maximum": 19 },
+        "phase": { "enum": ["Preparation", "Offering", "Execution"] },
+        "title": { "$ref": "#/$defs/nonEmpty" }, "speaker": { "$ref": "#/$defs/nonEmpty" },
+        "objective": { "$ref": "#/$defs/nonEmpty" }, "narrative": { "$ref": "#/$defs/nonEmpty" },
+        "summary": { "$ref": "#/$defs/nonEmpty" },
         "requiredTargets": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/nonEmpty" } },
-        "event": { "type": "string" },
-        "next": { "enum": ["arrival", "preparation", "guna", "procession", "panggah", "perih", "biya", "pak-biya", "nyaruok", "complete", null] }
+        "next": { "anyOf": [{ "$ref": "#/$defs/stageId" }, { "type": "null" }] }
       }
     }
   }

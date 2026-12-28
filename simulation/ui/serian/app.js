@@ -2,613 +2,556 @@ import bambooMusicUrl from "../../audio/Bidayuh Traditional Music.mp3";
 import ritualMusicUrl from "../../audio/Bidayuh Traditional Music - after 14s.mp3";
 import gongMusicUrl from "../../audio/Gong Sound Effect.mp3";
 import { createSerianScene } from "../../scene/serian-scene.js";
+import { TARGET_NAMES } from "../../scene/serian-stations.js";
 import { createSerianAudio } from "../../audio/serian-audio.js";
+import { createProgressStore } from "../../session/progress.js";
 import { mountSimulationFrontPage } from "../../session/user-session.js";
+import knowledge from "../../knowledge/gawai-mparing-sawa.json" with { type: "json" };
 import {
-  AGREEMENT_STATUS,
-  AGREEMENT_VOTE,
-  SERIAN_GLOSSARY,
-  SERIAN_HOUSEHOLDS,
-  SERIAN_SAJEN,
-  validateOfferings
+  FOODS, GALLERY_NOTES, QUESTIONS, SERIAN_GLOSSARY, SERIAN_SAJEN, VESSELS,
+  hasAll, paddyHint, preparationChecks, validateHousehold
 } from "../../rules/serian-rules.js";
 import {
-  SERIAN_OUTCOME,
-  SERIAN_STAGES,
-  STAGE,
-  createSerianJourney,
-  parseSerianSave,
-  transitionSerianJourney
+  SERIAN_STAGES, STAGE, createSerianJourney, isValidSerianSave, transitionSerianJourney
 } from "../../fsm/serian-journey.js";
 
-const SAVE_KEY = "gawia-mparing-sawa-serian-v1";
+const SAVE_KEY = "gawai-mparing-sawa-serian-v2";
 const $ = (selector) => document.querySelector(selector);
-const elements = {
-  scene: $("#serian-scene"), loading: $("#scene-loading"), menu: $("#main-menu"), hud: $("#game-hud"),
-  stageNumber: $("#stage-number"), stageTitle: $("#stage-title"), objectiveHeading: $("#objective-heading"),
-  objectiveDescription: $("#objective-description"), objectiveList: $("#objective-list"),
-  stageAction: $("#stage-action"), stageHint: $("#stage-next-hint"), inventoryCount: $("#inventory-count"), prompt: $("#interaction-prompt"),
-  card: $("#object-card"), cardTitle: $("#object-card-title"), cardDescription: $("#object-card-description"), cardStatus: $("#object-card-status"),
-  narrativeBar: $("#event-progress"), narrativeText: $("#narrative-text"), agreement: $("#agreement-panel"),
-  votes: $("#household-votes"), agreementStatus: $("#agreement-status"), agreementContinue: $("#agreement-continue"),
-  inventory: $("#inventory-overlay"), householdSelect: $("#household-select"), checklist: $("#offering-checklist"),
-  julangTotal: $("#julang-total"), context: $("#context-panel"), contextKicker: $("#context-kicker"),
-  contextTitle: $("#context-title"), contextDescription: $("#context-description"), contextStatus: $("#context-status"),
-  contextAction: $("#context-action"), pause: $("#pause-overlay"), glossary: $("#glossary-overlay"),
-  instructions: $("#instructions-overlay"), completion: $("#completion-screen"), quality: $("#render-quality"),
-  audioToggle: $("#audio-toggle"), toast: $("#toast"), cinematic: $("#cinematic-transition"), cinematicTitle: $("#cinematic-title")
-};
-
-const SOURCE_TARGET_COUNT = 2 + SERIAN_SAJEN.length;
+const hud = $("#game-hud");
+const context = $("#context-panel");
+const prompt = $("#interaction-prompt");
+const mainAction = $("#stage-action");
+const options = $("#stage-options");
+const progress = $("#event-progress");
+const curtain = $("#cinematic-transition");
+const representation = knowledge.simulationRepresentation;
+const finalWords = "The paddy is safe in the tampa-tampa padi. We give thanks to these places, honour the spirits of our ancestors and ready ourselves for the work ahead.\n\nThe harvest has been remembered. Blessings have been sought. As one cycle ends, another begins.";
 let state = createSerianJourney();
-let mode = "menu";
+let sound = true;
 let busy = false;
-let selectedHousehold = SERIAN_HOUSEHOLDS[0].id;
-let nearbyId = "";
-let inspected = new Set();
-let soundEnabled = true;
-let toastTimer = 0;
-let returnFocus = null;
-let contextHandler = null;
+let nearby = "";
+let toastTimer;
+let fadeTimer;
+let primary = null;
+const overlays = [];
+const progressStore = createProgressStore("serian", { legacyKey: SAVE_KEY, onError: toast });
+const userGate = mountSimulationFrontPage({
+  simulationId: "serian", showFeedback: toast,
+  onPlayerChange(username) {
+    progressStore.select(username);
+    updateContinue();
+  }
+});
 
-function audioChannel(url, volume, loop = true) {
+function channel(url, volume) {
   const audio = new Audio(url);
-  audio.preload = "auto";
-  audio.loop = loop;
+  audio.preload = "none";
+  audio.loop = true;
   audio.volume = volume;
   return audio;
 }
 
 const audio = createSerianAudio({
-  bamboo: audioChannel(bambooMusicUrl, 0.7),
-  ritual: audioChannel(ritualMusicUrl, 0.65),
-  gong: audioChannel(gongMusicUrl, 0.6)
+  bamboo: channel(bambooMusicUrl, 0.7), ritual: channel(ritualMusicUrl, 0.65),
+  gong: channel(gongMusicUrl, 0.6), crowd: null
 });
 
-function showToast(message, duration = 3500) {
-  window.clearTimeout(toastTimer);
-  elements.toast.textContent = message;
-  elements.toast.hidden = false;
-  toastTimer = window.setTimeout(() => { elements.toast.hidden = true; }, duration);
+function toast(message) {
+  clearTimeout(toastTimer);
+  $("#toast").textContent = message;
+  $("#toast").hidden = false;
+  toastTimer = setTimeout(() => { $("#toast").hidden = true; }, 3300);
 }
 
-const userGate = mountSimulationFrontPage({ simulationId: "serian", showFeedback: showToast });
-
-function currentStage() {
-  return SERIAN_STAGES.find((stage) => stage.id === state.stage);
+function node(tag, text, className = "") {
+  const item = document.createElement(tag);
+  item.textContent = text;
+  item.className = className;
+  return item;
 }
 
-function save() {
-  if (state.outcome !== SERIAN_OUTCOME.IN_PROGRESS) {
-    localStorage.removeItem(SAVE_KEY);
-    updateContinue();
-    return;
-  }
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-  } catch {
-    showToast("Progress could not be saved in this browser.");
-  }
+function button(container, label, handler, confirm = false) {
+  const el = node("button", label, "objective-action" + (confirm ? " confirm" : ""));
+  el.type = "button";
+  el.onclick = handler;
+  container.append(el);
+  return el;
+}
+
+function readSave() {
+  const data = progressStore.read();
+  return isValidSerianSave(data) ? data : null;
 }
 
 function updateContinue() {
-  let saved = null;
-  try { saved = parseSerianSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null; }
-  $("#continue-game").disabled = !saved;
-  $("#continue-detail").textContent = saved ? `Stage ${saved.stage} · ${SERIAN_STAGES[saved.stage - 1].title}` : "No saved progress";
+  const save = readSave();
+  $("#continue-game").disabled = !save;
+  $("#continue-detail").textContent = save ? SERIAN_STAGES[save.stage - 1].title : "No saved progress";
 }
 
-function createElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
+function save() {
+  if (state.stage !== STAGE.START) progressStore.write(state.stage === STAGE.COMPLETED ? null : state);
 }
 
-function itemDetails(id) {
-  if (id === "julang") return { name: "Julang", description: "Brass tray.", quantity: 1, unit: "tray" };
-  if (id === "padi") return { name: "Padi grains", description: "Padi grains brought inside the representative Julang.", quantity: 1, unit: "required presence" };
-  if (id === "sanggar") return { name: "Sanggar", description: "A tall bamboo ritual structure with hanging greenery and offerings gathered at its base.", quantity: 1, unit: "structure" };
-  return SERIAN_SAJEN.find((item) => item.id === id);
+function pauseIfNeeded() {
+  const paused = hud.hidden || overlays.length > 0;
+  scene.setPaused(paused);
+  audio.update({ stage: state.stage, paused: paused || !sound });
+  for (const element of [hud, $("#main-menu"), $("#completion-screen")]) element.inert = overlays.length > 0;
+  overlays.forEach(({ panel }) => { panel.inert = panel !== overlays.at(-1).panel; });
 }
 
-function setModalPaused() {
-  const modal = !elements.inventory.hidden || !elements.pause.hidden || !elements.glossary.hidden || !elements.instructions.hidden || !elements.context.hidden || !elements.agreement.hidden;
-  scene.setPaused(mode !== "play" || modal);
-  audio.update({ stage: state.stage, processionActive: busy && state.stage === STAGE.PROCESSION, paused: mode !== "play" || modal || !soundEnabled });
+function show(panel) {
+  if (overlays.some((entry) => entry.panel === panel)) return;
+  overlays.push({ panel, trigger: document.activeElement });
+  panel.hidden = false;
+  panel.scrollTop = 0;
+  pauseIfNeeded();
+  panel.querySelector("button")?.focus({ preventScroll: true });
 }
 
-function renderVotes() {
-  elements.votes.replaceChildren();
-  for (const household of SERIAN_HOUSEHOLDS) {
-    const vote = state.agreement.votes[household.id];
-    const card = createElement("article", `household-vote${vote === AGREEMENT_VOTE.AGREE ? " is-agreed" : vote === AGREEMENT_VOTE.OBJECT ? " is-objected" : ""}`);
-    const copy = createElement("div", "", "");
-    copy.append(createElement("strong", "", household.label), createElement("small", "", vote ? `Answer: ${vote}` : "Representative present · awaiting answer"));
-    const agree = createElement("button", "", "Agree");
-    const object = createElement("button", "", "Object");
-    agree.dataset.household = household.id;
-    agree.dataset.vote = AGREEMENT_VOTE.AGREE;
-    object.dataset.household = household.id;
-    object.dataset.vote = AGREEMENT_VOTE.OBJECT;
-    agree.disabled = object.disabled = Boolean(vote);
-    card.append(copy, agree, object);
-    elements.votes.append(card);
+function close() {
+  const entry = overlays.pop();
+  if (!entry) return;
+  entry.panel.hidden = true;
+  entry.panel.inert = false;
+  pauseIfNeeded();
+  if (!overlays.length && !hud.hidden) $("#serian-scene canvas").focus();
+  else entry.trigger?.focus({ preventScroll: true });
+}
+
+function info(kicker, title, description, actions = [], food = false) {
+  $("#context-kicker").textContent = kicker;
+  $("#context-title").textContent = title;
+  $("#context-description").textContent = description;
+  const controls = $("#context-options");
+  controls.replaceChildren();
+  context.classList.toggle("inspect-food", food);
+  for (const [label, handler, stay] of actions) {
+    button(controls, label, () => {
+      if (!stay) close();
+      handler?.();
+    }, !stay);
   }
-  const answered = Object.keys(state.agreement.votes).length;
-  elements.agreementStatus.textContent = state.agreement.status === AGREEMENT_STATUS.OBJECTED
-    ? "An objection has been recorded. The ceremony cannot take place. Restart to begin a new community agreement."
-    : state.agreement.status === AGREEMENT_STATUS.AGREED
-      ? "Every household agrees. The ceremony may continue."
-      : `${answered} / ${SERIAN_HOUSEHOLDS.length} households have answered. Every answer is required.`;
-  elements.agreementContinue.disabled = state.agreement.status !== AGREEMENT_STATUS.AGREED;
-  elements.stageHint.textContent = stageNextHint();
+  show(context);
 }
 
-function representativeHousehold() {
-  const id = validateOfferings(state.julangs).representativeHousehold;
-  return SERIAN_HOUSEHOLDS.find((household) => household.id === id) ?? null;
+function setPrimary(label, handler) {
+  primary = handler;
+  mainAction.textContent = label;
+  mainAction.hidden = !handler;
 }
 
-function mostCompleteHouseholdId() {
-  return SERIAN_HOUSEHOLDS.reduce((best, household) => {
-    const julang = state.julangs[household.id];
-    const exactSajen = SERIAN_SAJEN.filter((item) => julang.sajen[item.id] === item.quantity).length;
-    const score = exactSajen * 100 + Number(julang.presence.julang) + Number(julang.presence.padi);
-    return score > best.score ? { id: household.id, score } : best;
-  }, { id: SERIAN_HOUSEHOLDS[0].id, score: -1 }).id;
+function offerGuide(id) {
+  button(options, "Find " + TARGET_NAMES[id], () => {
+    scene.focusTarget(id);
+    if (window.innerWidth <= 920) fold(true);
+    $("#serian-scene canvas").focus();
+  });
 }
 
-function representativeProgressDetails() {
-  const representative = representativeHousehold();
-  if (representative) return { household: representative, complete: true };
-
-  const household = SERIAN_HOUSEHOLDS.find((entry) => entry.id === mostCompleteHouseholdId()) ?? SERIAN_HOUSEHOLDS[0];
-  const julang = state.julangs[household.id];
-  const exactSajen = SERIAN_SAJEN.filter((item) => julang.sajen[item.id] === item.quantity).length;
-  const rows = [
-    { name: "Julang tray", required: 1, actual: Number(julang.presence.julang) },
-    { name: "Padi grains", required: 1, actual: Number(julang.presence.padi) },
-    ...SERIAN_SAJEN.map((item) => ({ name: item.name, required: item.quantity, actual: julang.sajen[item.id] }))
-  ];
-  return { household, complete: false, exactSajen, rows };
+function updatePrompt() {
+  const call = state.stage === STAGE.TRADITIONAL_PROCESSION && !state.called;
+  prompt.classList.toggle("call", call);
+  prompt.hidden = busy || (!nearby && !call);
+  prompt.textContent = call ? "Space · Join the welcoming call" : nearby ? "E · " + TARGET_NAMES[nearby] : "";
+  $(".reticle").classList.toggle("is-active", Boolean(nearby));
 }
 
-function representativeProgress() {
-  const progress = representativeProgressDetails();
-  if (progress.complete) return `${progress.household.label} · Complete Sajen set represents all six households`;
-  const issues = progress.rows
-    .filter((row) => row.actual !== row.required)
-    .map((row) => `${row.name} ${row.actual}/${row.required}`);
-  return `${progress.household.label}: ${progress.exactSajen}/${SERIAN_SAJEN.length} Sajen exact${issues.length ? ` · ${issues.join(", ")}` : ""}`;
-}
-
-function renderInventory() {
-  elements.householdSelect.value = selectedHousehold;
-  const julang = state.julangs[selectedHousehold];
-  elements.checklist.replaceChildren();
-  const editable = state.stage === STAGE.PREPARATION;
-  const representative = representativeHousehold();
-  elements.householdSelect.disabled = !editable || Boolean(representative);
-  const rows = [
-    { id: "julang", name: "Julang", description: "Brass tray", required: 1, actual: julang.presence.julang ? 1 : 0, presence: true },
-    { id: "padi", name: "Padi grains", description: "Required inside the Julang", required: 1, actual: julang.presence.padi ? 1 : 0, presence: true },
-    ...SERIAN_SAJEN.map((item) => ({ ...item, required: item.quantity, actual: julang.sajen[item.id], presence: false }))
-  ];
-  for (const item of rows) {
-    const row = createElement("article", `offering-row${item.actual === item.required ? " is-complete" : ""}${!inspected.has(item.id) && editable ? " is-locked" : ""}`);
-    const copy = createElement("div");
-    copy.append(createElement("strong", "", item.name), createElement("small", "", `${item.description} · Required: ${item.required}${item.unit ? ` ${item.unit}` : ""}`));
-    const output = createElement("output", "", `${item.actual} / ${item.required}`);
-    const remove = createElement("button", "", "−");
-    remove.setAttribute("aria-label", `Remove ${item.name}`);
-    remove.disabled = !editable || item.actual === 0;
-    remove.addEventListener("click", () => changeOffering(item, -1, item.presence));
-    const add = createElement("button", "", "+");
-    add.setAttribute("aria-label", `Arrange ${item.name}`);
-    add.disabled = !editable || !inspected.has(item.id);
-    add.title = inspected.has(item.id) ? "Arrange in the Julang" : "Inspect this object in the 3D scene first";
-    add.addEventListener("click", () => changeOffering(item, 1, item.presence));
-    row.append(copy, output, remove, add);
-    elements.checklist.append(row);
-  }
-  const represented = representative ? SERIAN_HOUSEHOLDS.length : 0;
-  elements.julangTotal.textContent = `${represented} / ${SERIAN_HOUSEHOLDS.length} households represented`;
-  elements.inventoryCount.textContent = String(represented);
-}
-
-function stageNextHint() {
-  const action = currentStage().action;
-  switch (state.stage) {
-    case STAGE.AGREEMENT:
-      return state.agreement.status === AGREEMENT_STATUS.AGREED
-        ? "Next: select Continue to household preparation."
-        : "Next: record an answer for every household. Unanimous agreement unlocks Continue to household preparation.";
-    case STAGE.PREPARATION:
-      return inspected.size < SOURCE_TARGET_COUNT
-        ? `Next: walk close to every labelled offering to inspect it automatically (${inspected.size}/${SOURCE_TARGET_COUNT}), then arrange exact amounts in Julang.`
-        : "Next: open Julang, arrange the exact required amounts, then select Verify the representative Sajen set.";
-    case STAGE.VERIFICATION:
-      return "Next: check the Julang quantities, then select Confirm completeness and continue.";
-    case STAGE.SANGGAR:
-      return state.sanggarInspected
-        ? "Next: select Continue to the procession."
-        : "Next: walk close to the labelled Sanggar. Inspection is automatic and unlocks the procession.";
-    case STAGE.PROCESSION:
-    case STAGE.CHICKEN_OFFERING:
-    case STAGE.MAIN_RITUAL:
-      return busy ? "Observe the event; the next stage begins automatically when it ends." : `Next: select ${action}.`;
-    default:
-      return `Next: select ${action}.`;
-  }
+function fold(collapsed) {
+  $("#objective-body").hidden = collapsed;
+  $("#fold").textContent = collapsed ? "Show" : "Hide";
+  $("#fold").setAttribute("aria-expanded", String(!collapsed));
 }
 
 function render() {
-  const stage = currentStage();
-  elements.stageNumber.textContent = `STAGE ${String(stage.id).padStart(2, "0")} / 10`;
-  elements.stageTitle.textContent = stage.title;
-  elements.objectiveHeading.textContent = stage.objective;
-  elements.objectiveDescription.textContent = stage.narrative;
-  elements.narrativeBar.hidden = true;
-  elements.objectiveList.replaceChildren();
-  if ([STAGE.PREPARATION, STAGE.VERIFICATION].includes(state.stage)) {
-    const progress = representativeProgressDetails();
-    if (progress.complete) {
-      elements.objectiveList.append(createElement("li", "is-complete", `${progress.household.label} · Complete Sajen set represents all six households`));
-    } else {
-      elements.objectiveList.append(createElement("li", "offering-progress-summary", `${progress.household.label} · ${progress.exactSajen}/${SERIAN_SAJEN.length} Sajen exact`));
-      for (const row of progress.rows) {
-        const complete = row.actual === row.required;
-        elements.objectiveList.append(createElement(
-          "li",
-          `offering-progress-item${complete ? " is-complete" : ""}`,
-          `${row.name} · ${row.actual} / ${row.required}`
-        ));
+  const stage = SERIAN_STAGES[state.stage - 1];
+  $("#stage-number").textContent = stage.phase + " · " + (stage.scenes.length === 2 ? "Scenes " : "Scene ") + stage.scenes.join("–") + " / 16";
+  $("#stage-title").textContent = stage.title;
+  $("#objective-kicker").textContent = stage.speaker;
+  $("#objective-description").textContent = stage.narrative;
+  $("#objective-heading").textContent = stage.objective;
+  const list = $("#objective-list");
+  list.replaceChildren();
+  options.replaceChildren();
+  setPrimary("", null);
+  let hint = "Walk towards the label. Press E or tap the prompt.";
+  switch (stage.id) {
+    case STAGE.INTRODUCTION:
+      offerGuide("elder");
+      break;
+    case STAGE.HOUSEHOLD_REPRESENTATIVE:
+      hint = state.answers.length + " / 3 conversations";
+      for (const { id, question, answer } of QUESTIONS) {
+        const known = state.answers.includes(id);
+        button(options, (known ? "✓ " : "") + question, () => {
+          if (!known) act({ type: "ASK", id });
+          info("Family elder", question, answer, [["Back to our conversation"]]);
+        });
       }
+      if (hasAll(QUESTIONS, state.answers)) setPrimary(stage.action, () => act({ type: "ACCEPT_ROLE" }));
+      break;
+    case STAGE.LONGHOUSE_EXPLORATION:
+      hint = "Explore the trays, instruments and Sanggar. Find the mat by your family’s baskets.";
+      offerGuide("mat");
+      break;
+    case STAGE.PADDY_PREPARATION:
+      hint = paddyHint(state);
+      for (const [label, done] of preparationChecks(state).slice(2, 5)) {
+        list.append(node("li", label, done ? "is-complete" : ""));
+      }
+      if (!state.vessel) VESSELS.forEach(offerGuide);
+      else offerGuide(state.seeds ? "mat" : "padi");
+      break;
+    case STAGE.SAJEN_EXPLORATION: {
+      hint = state.foods.length + " / " + FOODS.length + " foods identified";
+      const next = FOODS.find((item) => !state.foods.includes(item.id));
+      if (next) offerGuide(next.id);
+      button(options, (state.notesRead ? "✓ " : "") + "Read the other three Sajen entries", () => {
+        info("Cultural gallery", "Three more Sajen", GALLERY_NOTES.map(describe).join("\n\n"), [
+          ["Return to the display", () => { if (!state.notesRead) act({ type: "READ_NOTES" }); }]
+        ]);
+      });
+      if (validateHousehold(state).valid) setPrimary("Return to the family mat", () => act({ type: "FINISH_GALLERY" }));
+      break;
     }
-  } else if (state.stage === STAGE.AGREEMENT) {
-    elements.objectiveList.append(createElement("li", state.agreement.status === AGREEMENT_STATUS.AGREED ? "is-complete" : "", "Unanimous community agreement"));
-  } else if (state.stage === STAGE.SANGGAR) {
-    elements.objectiveList.append(createElement("li", state.sanggarInspected ? "is-complete" : "", "Inspect the Sanggar at the Tanju Gawai"));
+    case STAGE.HOUSEHOLD_VALIDATION:
+      hint = "Your " + TARGET_NAMES[state.vessel] + " is on the woven mat.";
+      offerGuide("mat");
+      break;
+    case STAGE.SANGGAR_DISCOVERY:
+    case STAGE.TABUR_CEREMONY:
+      offerGuide("sanggar");
+      break;
+    case STAGE.BAMBOO_WELCOME:
+      hint = "Listen for the bamboo, or follow the musicians’ label beside the doorway.";
+      offerGuide("bamboo");
+      break;
+    case STAGE.TRADITIONAL_PROCESSION:
+      hint = state.called ? "The guests have called out together." : "Press Space or tap the call to join in.";
+      if (state.called) setPrimary("Follow the procession", startEvent);
+      break;
+    case STAGE.CEREMONIAL_SACRIFICE:
+      hint = "The scene fades to black during the sacrifice.";
+      setPrimary(stage.action, startEvent);
+      break;
+    case STAGE.BIREHE_CEREMONY:
+      if (state.presented) {
+        hint = "Who is Birehe presented to?";
+        $("#objective-heading").textContent = "Think back to Tabur.";
+        for (const [id, label] of [["musicians", "A. The traditional musicians"], ["families", "B. Household representatives"],
+          ["unseen", "C. The unseen guests invited by the Tua Gawai"], ["performers", "D. The performing group"]]) {
+          button(options, label, () => act({ type: "ANSWER_BIREHE", id }));
+        }
+      } else {
+        hint = "Look beside the steaming pot.";
+        offerGuide("birehe");
+      }
+      break;
+    case STAGE.CIRCLE_FORMATION:
+      hint = "Stand on the gold marker, then press E or tap the prompt.";
+      offerGuide("circle");
+      break;
+    case STAGE.COMMUNITY_DANCE:
+      hint = "Movement is guided. Stay in the circle until you have witnessed both ceremonies.";
+      setPrimary(stage.action, startEvent);
+      break;
+    case STAGE.CLOSING_REFLECTION:
+      hint = "";
+      setPrimary(stage.action, () => {
+        scene.showFields();
+        $(".objective-card").scrollTop = 0;
+        $("#objective-kicker").textContent = "Kampung Pichin · Penghabis Tahun";
+        $("#objective-description").textContent = finalWords;
+        $("#objective-heading").textContent = "";
+        setPrimary("Complete Gawai Mparing Sawa", () => act({ type: "FINISH_REFLECTION" }));
+      });
+      break;
   }
-  elements.stageAction.textContent = busy ? "Ritual event in progress…" : stage.action;
-  elements.stageHint.textContent = stageNextHint();
-  elements.stageAction.disabled = busy || (state.stage === STAGE.SANGGAR && !state.sanggarInspected) || state.stage === STAGE.AGREEMENT;
-  scene.syncState(state);
-  renderInventory();
-  renderObjectCard();
-  setModalPaused();
-  save();
+  $("#stage-next-hint").textContent = hint;
+  updatePrompt();
 }
 
-function renderObjectCard() {
-  const details = itemDetails(nearbyId);
-  elements.card.hidden = !details || busy;
-  if (!details) return;
-  elements.cardTitle.textContent = details.name;
-  elements.cardDescription.textContent = details.description;
-  const requirement = details.quantity ? `Required: ${details.quantity}${details.unit ? ` ${details.unit}` : ""} · ` : "";
-  elements.cardStatus.textContent = `${requirement}${inspected.has(nearbyId) || state.sanggarInspected && nearbyId === "sanggar" ? "Inspected automatically." : "Walk closer to inspect automatically."}`;
-  elements.prompt.replaceChildren(createElement("span", "mouse-icon"), createElement("span", "", `${details.name} · automatic inspection`));
+function fade() {
+  clearTimeout(fadeTimer);
+  curtain.classList.add("is-visible");
+  fadeTimer = setTimeout(() => curtain.classList.remove("is-visible"), 420);
 }
 
-function showContext({ title, description, status = "", action = "", onAction = null, kicker = "Cultural information" }) {
-  returnFocus = document.activeElement;
-  contextHandler = onAction;
-  elements.contextKicker.textContent = kicker;
-  elements.contextTitle.textContent = title;
-  elements.contextDescription.textContent = description;
-  elements.contextStatus.textContent = status;
-  elements.contextStatus.hidden = !status;
-  elements.contextAction.hidden = !action;
-  elements.contextAction.textContent = action;
-  elements.contextAction.disabled = !onAction;
-  elements.context.hidden = false;
-  setModalPaused();
-  (onAction ? elements.contextAction : $("#context-close")).focus();
-}
-
-function closeContext() {
-  elements.context.hidden = true;
-  contextHandler = null;
-  setModalPaused();
-  returnFocus?.focus();
-}
-
-function showCulture() {
-  const stage = currentStage();
-  showContext({ title: stage.title, description: stage.narrative, status: stage.objective });
-}
-
-function changeOffering(item, delta, presence = false) {
-  const action = presence
-    ? { type: "SET_PRESENCE", householdId: selectedHousehold, item: item.id, present: delta > 0 }
-    : { type: "ADJUST_SAJEN", householdId: selectedHousehold, sajenId: item.id, delta };
-  apply(transitionSerianJourney(state, action), false);
-}
-
-function inspect(id) {
-  const details = itemDetails(id);
-  if (!details) return;
-  if (id === "sanggar") {
-    const result = transitionSerianJourney(state, { type: "INSPECT_SANGGAR" });
-    apply(result, false);
-    const sanggarStage = SERIAN_STAGES.find((stage) => stage.id === STAGE.SANGGAR);
-    showContext({ title: "Sanggar · Tanju Gawai", description: sanggarStage.narrative, status: state.sanggarInspected ? "Sanggar inspected. The procession is unlocked." : "The Sanggar must be inspected at its stage." });
-    return;
-  }
-  if (![STAGE.PREPARATION, STAGE.VERIFICATION].includes(state.stage)) return;
-  inspected.add(id);
-  const current = id === "julang" || id === "padi"
-    ? Number(state.julangs[selectedHousehold].presence[id])
-    : state.julangs[selectedHousehold].sajen[id];
-  const canEdit = state.stage === STAGE.PREPARATION;
-  showContext({
-    kicker: "Family offering · identified in 3D",
-    title: details.name,
-    description: details.description,
-    status: `Required: ${details.quantity}${details.unit ? ` ${details.unit}` : ""} · ${SERIAN_HOUSEHOLDS.find((household) => household.id === selectedHousehold).label} currently has ${current}.`,
-    action: canEdit ? `Arrange in ${SERIAN_HOUSEHOLDS.find((household) => household.id === selectedHousehold).label} Julang` : "Inspection recorded",
-    onAction: canEdit ? () => {
-      changeOffering({ id }, 1, id === "julang" || id === "padi");
-      closeContext();
-      showToast(`${details.name} arranged in the selected Julang.`);
-    } : null
-  });
-  renderInventory();
-  elements.stageHint.textContent = stageNextHint();
-}
-
-function cinematic(nextStage) {
-  elements.cinematicTitle.textContent = SERIAN_STAGES[nextStage - 1].title;
-  elements.cinematic.hidden = false;
-  requestAnimationFrame(() => elements.cinematic.classList.add("is-visible"));
-  window.setTimeout(() => {
-    scene.setStage(nextStage);
-    elements.cinematic.classList.remove("is-visible");
-    window.setTimeout(() => { elements.cinematic.hidden = true; }, 350);
-  }, 330);
-}
-
-function syncAgreementPanel() {
-  elements.agreement.hidden = state.stage !== STAGE.AGREEMENT;
-  if (!elements.agreement.hidden) renderVotes();
-}
-
-function apply(result, transition = true) {
-  if (!result.changed) {
-    showToast(result.message);
-    return result;
-  }
-  state = result.state;
-  if (transition && state.stage !== scene.getSnapshot().stage) cinematic(state.stage);
-  syncAgreementPanel();
-  render();
-  return result;
-}
-
-function stageAction() {
-  if (busy) return;
-  if (state.stage === STAGE.VERIFICATION) {
-    const result = transitionSerianJourney(state, { type: "VERIFY" });
-    if (!result.changed) return;
-    if (result.state.stage === STAGE.PREPARATION) {
-      selectedHousehold = mostCompleteHouseholdId();
-      showToast(`Offerings incomplete · ${representativeProgress()}`, 6000);
-    }
-    apply(result);
-    return;
-  }
-  if ([STAGE.PROCESSION, STAGE.CHICKEN_OFFERING, STAGE.MAIN_RITUAL].includes(state.stage)) {
-    if (!scene.playEvent(state.stage)) return;
-    busy = true;
-    render();
-    return;
-  }
-  apply(transitionSerianJourney(state, { type: "ADVANCE" }));
-  if (state.outcome === SERIAN_OUTCOME.COMPLETE) showCompletion();
-}
-
-function showCompletion() {
-  mode = "completed";
-  elements.hud.hidden = true;
-  elements.completion.hidden = false;
-  elements.pause.hidden = true;
-  elements.inventory.hidden = true;
-  elements.context.hidden = true;
-  scene.setPaused(true);
-  audio.update({ paused: true });
-  localStorage.removeItem(SAVE_KEY);
-  updateContinue();
-  $("#completion-menu").focus();
-}
-
-function beginNew() {
-  if (!userGate.ensureLoggedIn()) return;
-  userGate.recordPlay();
-  state = createSerianJourney();
-  inspected = new Set();
-  selectedHousehold = SERIAN_HOUSEHOLDS[0].id;
-  mode = "play";
+function enterStage() {
   busy = false;
-  nearbyId = "";
-  elements.menu.hidden = true;
-  elements.completion.hidden = true;
-  elements.hud.hidden = false;
-  hideOverlays();
-  scene.setStage(STAGE.ARRIVAL);
-  render();
-}
-
-function continueGame() {
-  if (!userGate.ensureLoggedIn()) return;
-  let saved = null;
-  try { saved = parseSerianSave(localStorage.getItem(SAVE_KEY)); } catch { saved = null; }
-  if (!saved) return;
-  userGate.recordPlay();
-  state = saved;
-  selectedHousehold = validateOfferings(state.julangs).representativeHousehold ?? mostCompleteHouseholdId();
-  inspected = new Set(SERIAN_SAJEN.filter((item) => SERIAN_HOUSEHOLDS.some((household) => state.julangs[household.id].sajen[item.id] > 0)).map((item) => item.id));
-  for (const household of SERIAN_HOUSEHOLDS) {
-    if (state.julangs[household.id].presence.julang) inspected.add("julang");
-    if (state.julangs[household.id].presence.padi) inspected.add("padi");
-  }
-  mode = "play";
-  busy = false;
-  elements.menu.hidden = true;
-  elements.hud.hidden = false;
+  nearby = "";
+  progress.hidden = true;
+  curtain.classList.remove("is-visible");
+  while (overlays.length) close();
+  $("#main-menu").hidden = state.stage !== STAGE.START;
+  $("#completion-screen").hidden = state.stage !== STAGE.COMPLETED;
+  hud.hidden = state.stage === STAGE.START || state.stage === STAGE.COMPLETED;
   scene.setStage(state.stage);
-  syncAgreementPanel();
-  render();
+  scene.syncState(state);
+  pauseIfNeeded();
+  if (state.stage === STAGE.COMPLETED) {
+    fade();
+    showAchievements();
+    updateContinue();
+    $("#completion-title").focus();
+  } else if (state.stage === STAGE.START) {
+    userGate.refresh();
+    $("#new-game").focus();
+  } else {
+    if (state.stage === STAGE.INTRODUCTION) fade();
+    fold(false);
+    render();
+    $(".objective-card").scrollTop = 0;
+    $("#serian-scene canvas").focus();
+  }
+}
+
+function act(action) {
+  const result = transitionSerianJourney(state, action);
+  if (result.changed) $("#toast").hidden = true;
+  if (result.message && action.type !== "WELCOME_CALL") toast(result.message);
+  if (!result.changed) return false;
+  const previous = state.stage;
+  state = result.state;
+  save();
+  if (previous !== state.stage) enterStage();
+  else {
+    if (action.type === "PRESENT_BIREHE") {
+      busy = false;
+      progress.hidden = true;
+    }
+    scene.syncState(state);
+    if (!busy) {
+      fold(false);
+      render();
+    }
+  }
+  return true;
+}
+
+function startEvent() {
+  if (busy || !scene.playEvent(state.stage)) return;
+  $("#toast").hidden = true;
+  busy = true;
+  progress.hidden = false;
+  $("#narrative-text").textContent = "";
+  $("#rejoin").hidden = true;
+  updatePrompt();
+  $("#serian-scene canvas").focus();
+}
+
+function describe(item) {
+  return item.name + " · " + item.quantity + " " + item.unit + "\n" + item.description;
+}
+
+const discoveries = {
+  julang: "A Julang is a round brass tray. It can hold your household’s paddy seeds.",
+  tampi: "A Tampi is a woven winnowing tray. It can also hold your household’s paddy seeds.",
+  padi: "Biji Padi are the paddy seeds each family brings to the gathering.",
+  gong: "The gong or Sebbang accompanies the traditional performing group.",
+  bamboo: "Bidayuh bamboo music welcomes the guests and calls them into the longhouse.",
+  sanggar: "The Sanggar must be present for Gawai Mparing Sawa. It stands on the Tanju Gawai, where the Tua Gawai conducts Tabur. The villagers later dance around it."
+};
+
+function interact() {
+  if (busy || hud.hidden || overlays.length) return;
+  const id = scene.interact();
+  const name = TARGET_NAMES[id];
+  const stage = SERIAN_STAGES[state.stage - 1];
+  if (state.stage === STAGE.TRADITIONAL_PROCESSION && !state.called) {
+    if (act({ type: "WELCOME_CALL" })) startEvent();
+    return;
+  }
+  if (!id) return toast("Move closer to a label or use Find.");
+  switch (state.stage) {
+    case STAGE.INTRODUCTION:
+      act({ type: "SPEAK_TO_ELDER" });
+      break;
+    case STAGE.LONGHOUSE_EXPLORATION:
+      if (id === "mat") act({ type: "FIND_MAT" });
+      else info("Along the longhouse", name, discoveries[id], [["Continue exploring"]]);
+      break;
+    case STAGE.PADDY_PREPARATION:
+      fold(false);
+      if (id === "mat") {
+        act({ type: "PLACE_SEEDS" });
+      } else if (VESSELS.includes(id)) {
+        info("Choose one tray", name, discoveries[id], [
+          ["Use the " + name, () => { if (state.vessel !== id) act({ type: "SELECT_VESSEL", id }); }]
+        ]);
+      } else if (id === "padi") {
+        if (!state.vessel || state.seeds) return toast(paddyHint(state));
+        info("Paddy basket", name, discoveries[id], [["Collect the seeds", () => act({ type: "COLLECT_SEEDS", id })]]);
+      } else act({ type: "SELECT_VESSEL", id: id === "rice" ? "beras" : id });
+      break;
+    case STAGE.SAJEN_EXPLORATION: {
+      fold(false);
+      const item = FOODS.find((food) => food.id === id);
+      if (!item) break;
+      scene.focusTarget(id);
+      if (!state.foods.includes(id)) act({ type: "IDENTIFY", id });
+      info("Sajen · " + item.quantity + " " + item.unit, name, item.description, [
+        ["Rotate object", () => scene.rotateFood(id, Math.PI / 4), true], ["Continue exploring"]
+      ], true);
+      break;
+    }
+    case STAGE.HOUSEHOLD_VALIDATION:
+      info("Family elder", "Our " + TARGET_NAMES[state.vessel], preparationChecks(state).map(([label, done]) => (done ? "✓ " : "○ ") + label).join("\n"),
+        [["Join the other families", () => act({ type: "REVIEW" })]]);
+      break;
+    case STAGE.SANGGAR_DISCOVERY:
+      info("Tua Gawai · Tanju Gawai", name, discoveries[id], [["Listen for the guests", () => act({ type: "INSPECT_SANGGAR" })]]);
+      break;
+    case STAGE.BAMBOO_WELCOME:
+      info("At the entrance", name, discoveries[id], [[stage.action, startEvent]]);
+      break;
+    case STAGE.TABUR_CEREMONY:
+      info("Tanju Gawai", "Inviting the unseen guests", "Stand with the villagers and watch the Tua Gawai. You can look around from the observation area. The unseen guests are welcomed through the invitation.", [[stage.action, startEvent]]);
+      break;
+    case STAGE.BIREHE_CEREMONY:
+      if (state.presented) break;
+      if (!state.bireheInspected) act({ type: "INSPECT_BIREHE" });
+      info("Village elder", name, stage.narrative, [["Observe the presentation", startEvent]]);
+      break;
+    case STAGE.CIRCLE_FORMATION:
+      act({ type: "JOIN_CIRCLE" });
+      break;
+  }
+}
+
+function showJournal() {
+  const list = $("#journal-list");
+  list.replaceChildren();
+  $("#journal-summary").textContent = state.vessel ? "Our tray · " + TARGET_NAMES[state.vessel] + (state.placed ? " with Biji Padi" : "") : "Your discoveries are recorded as you explore.";
+  const add = (title, text) => {
+    const entry = node("article", "");
+    entry.append(node("h3", title), node("p", text));
+    list.append(entry);
+  };
+  add("Mparing Sawa · Penghabis Tahun", knowledge.overview.intro);
+  add(SERIAN_STAGES[0].title, "“" + SERIAN_STAGES[0].narrative + "”");
+  QUESTIONS.forEach(({ id }, index) => { if (state.answers.includes(id)) add(...knowledge.overview.facts[index]); });
+  if (state.stage >= STAGE.PADDY_PREPARATION) {
+    for (const id of [...VESSELS, "padi"]) add(TARGET_NAMES[id], discoveries[id]);
+  }
+  for (const item of SERIAN_SAJEN) {
+    if (state.foods.includes(item.id) || (item.display === "information" && state.notesRead)) {
+      add(item.name + " · " + item.quantity + " " + item.unit, item.description);
+    }
+  }
+  for (const stage of SERIAN_STAGES) {
+    if (stage.id >= STAGE.SANGGAR_DISCOVERY && state.completedStages.includes(stage.id)) add(stage.title, stage.guideSummary);
+  }
+  if (state.stage >= STAGE.TABUR_CEREMONY) add("About the timing of Tabur", representation.timingNote);
+  add("About this simulation", representation.note);
+  show($("#journal-overlay"));
+}
+
+function showAchievements() {
+  const achievements = [
+    "Learned the three meanings of Mparing Sawa", "Represented your household", "Recognised the Julang and Tampi",
+    "Prepared Biji Padi in a " + TARGET_NAMES[state.vessel], "Learned about all eleven Sajen", "Discovered the Sanggar",
+    "Welcomed guests with bamboo music", "Joined the “TRA TRAAA!!” call", "Witnessed the ceremonial sacrifice",
+    "Observed the invitation during Tabur", "Learned who receives Birehe", "Danced with the community",
+    "Witnessed Mipis Ratus and Mipis Ihang Padi"
+  ];
+  $("#achievements").replaceChildren(...achievements.map((text) => node("li", text)));
+}
+
+function begin(resume = false) {
+  if (!$("#scene-loading").hidden) return;
+  if (!userGate.ensureLoggedIn()) return;
+  const next = resume ? readSave() : transitionSerianJourney(createSerianJourney(), { type: "START" }).state;
+  if (!next) return updateContinue();
+  userGate.recordPlay();
+  state = next;
+  enterStage();
+  save();
 }
 
 function returnMenu() {
   save();
-  mode = "menu";
-  busy = false;
-  elements.menu.hidden = false;
-  elements.hud.hidden = true;
-  elements.completion.hidden = true;
-  hideOverlays();
-  scene.setStage(STAGE.ARRIVAL);
-  setModalPaused();
-  updateContinue();
-  userGate.refresh();
-  $("#new-game").focus();
-}
-
-function hideOverlays() {
-  for (const overlay of [elements.pause, elements.inventory, elements.context, elements.glossary, elements.instructions, elements.agreement]) overlay.hidden = true;
-}
-
-function openOverlay(overlay, trigger) {
-  returnFocus = trigger ?? document.activeElement;
-  overlay.hidden = false;
-  if (overlay === elements.inventory) renderInventory();
-  setModalPaused();
-  overlay.querySelector("button, select, input")?.focus();
-}
-
-function closeOverlay(overlay) {
-  overlay.hidden = true;
-  setModalPaused();
-  returnFocus?.focus();
+  state = createSerianJourney();
+  enterStage();
 }
 
 const scene = createSerianScene({
-  container: elements.scene,
-  onReady: () => { elements.loading.hidden = true; },
+  container: $("#serian-scene"),
+  onReady: () => { $("#scene-loading").hidden = true; },
   onAssetError: (error) => {
-    elements.loading.querySelector("p").textContent = "The high-detail Serian scene could not be loaded";
-    elements.loading.querySelector("small").textContent = error.message;
+    $("#scene-loading p").textContent = "The Serian longhouse could not be loaded";
+    $("#scene-loading small").textContent = error.message;
   },
-  onNearbyChange: (id) => {
-    nearbyId = id;
-    if (!id) elements.prompt.replaceChildren(createElement("span", "mouse-icon"), createElement("span", "", "Drag to look · WASD to move · Approach labels to inspect"));
-    renderObjectCard();
-    if (id && mode === "play" && !busy && elements.context.hidden && elements.inventory.hidden && elements.pause.hidden) inspect(id);
-  },
-  onEventComplete: (stage) => {
-    if (stage !== state.stage) return;
-    busy = false;
-    apply(transitionSerianJourney(state, { type: "ADVANCE" }));
-  },
-  onEventProgress: ({ label }) => {
-    elements.narrativeText.textContent = label;
-    elements.narrativeBar.hidden = false;
+  onNearbyChange: (id) => { nearby = id; updatePrompt(); },
+  onAction: act,
+  onBambooDistance: audio.setBambooDistance,
+  onEventProgress: ({ label, blackout = false, outside = false }) => {
+    if ($("#narrative-text").textContent !== label) $("#narrative-text").textContent = label;
+    curtain.classList.toggle("is-visible", blackout);
+    $("#rejoin").hidden = !outside;
   }
 });
-scene.setQuality(elements.quality.value);
-
-for (const household of SERIAN_HOUSEHOLDS) {
-  const option = createElement("option", "", household.label);
-  option.value = household.id;
-  elements.householdSelect.append(option);
-}
-elements.householdSelect.value = selectedHousehold;
-for (const entry of SERIAN_GLOSSARY) {
-  const row = createElement("div");
-  row.append(createElement("dt", "", entry.term), createElement("dd", "", entry.meaning));
+scene.setQuality($("#render-quality").value);
+$("#story-note").textContent = representation.note + " " + representation.timingNote;
+for (const { term, meaning } of SERIAN_GLOSSARY) {
+  const row = node("div", "");
+  row.append(node("dt", term), node("dd", meaning));
   $("#glossary-list").append(row);
 }
 
-elements.votes.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-household]");
-  if (!button) return;
-  const result = transitionSerianJourney(state, { type: "VOTE", householdId: button.dataset.household, vote: button.dataset.vote });
-  if (result.changed) {
-    state = result.state;
-    showToast(result.message);
-    renderVotes();
-    save();
-  }
-});
-elements.agreementContinue.addEventListener("click", () => apply(transitionSerianJourney(state, { type: "ADVANCE" })));
-$("#agreement-restart").addEventListener("click", beginNew);
-$("#new-game").addEventListener("click", beginNew);
-$("#continue-game").addEventListener("click", continueGame);
-elements.stageAction.addEventListener("click", stageAction);
-elements.householdSelect.addEventListener("change", () => { selectedHousehold = elements.householdSelect.value; renderInventory(); });
-elements.contextAction.addEventListener("click", () => contextHandler?.());
-$("#context-close").addEventListener("click", closeContext);
-$("#inventory-open").addEventListener("click", (event) => openOverlay(elements.inventory, event.currentTarget));
-$("#close-inventory").addEventListener("click", () => closeOverlay(elements.inventory));
-$("#pause-button").addEventListener("click", () => openOverlay(elements.pause, $("#pause-button")));
-$("#resume-button").addEventListener("click", () => closeOverlay(elements.pause));
-$("#return-menu").addEventListener("click", returnMenu);
-$("#restart-game").addEventListener("click", beginNew);
-$("#completion-menu").addEventListener("click", returnMenu);
-$("#replay-game").addEventListener("click", beginNew);
-$("#open-glossary").addEventListener("click", (event) => openOverlay(elements.glossary, event.currentTarget));
-$("#close-glossary").addEventListener("click", () => closeOverlay(elements.glossary));
-$("#open-instructions").addEventListener("click", (event) => openOverlay(elements.instructions, event.currentTarget));
-$("#close-instructions").addEventListener("click", () => closeOverlay(elements.instructions));
-$("#read-culture").addEventListener("click", showCulture);
-elements.quality.addEventListener("change", () => scene.setQuality(elements.quality.value));
-elements.audioToggle.addEventListener("click", () => {
-  soundEnabled = !soundEnabled;
-  elements.audioToggle.textContent = soundEnabled ? "Sound on" : "Sound off";
-  elements.audioToggle.setAttribute("aria-pressed", String(soundEnabled));
-  setModalPaused();
-});
-for (const name of ["bamboo", "ritual"]) {
-  $(`#${name}-volume`).addEventListener("input", (event) => {
-    $(`#${name}-value`).value = `${Math.round(Number(event.target.value) * 100)}%`;
+for (const id of ["new-game", "replay-game", "restart-game"]) $("#" + id).onclick = () => begin();
+for (const id of ["return-menu", "completion-menu"]) $("#" + id).onclick = returnMenu;
+for (const id of ["open-glossary", "glossary-open", "review-glossary"]) $("#" + id).onclick = () => show($("#glossary-overlay"));
+for (const id of ["close-glossary", "close-instructions", "context-close", "close-journal", "resume-button"]) $("#" + id).onclick = close;
+$("#journal-open").onclick = $("#review-journey").onclick = showJournal;
+$("#continue-game").onclick = () => begin(true);
+$("#pause-button").onclick = () => show($("#pause-overlay"));
+$("#open-instructions").onclick = () => show($("#instructions-overlay"));
+$("#fold").onclick = () => fold(!$("#objective-body").hidden);
+mainAction.onclick = () => primary?.();
+prompt.onclick = interact;
+$("#rejoin").onclick = () => scene.rejoin();
+$("#render-quality").onchange = (event) => scene.setQuality(event.target.value);
+$("#audio-toggle").onclick = (event) => {
+  sound = !sound;
+  event.currentTarget.textContent = sound ? "Sound on" : "Sound off";
+  event.currentTarget.setAttribute("aria-pressed", String(sound));
+  pauseIfNeeded();
+};
+for (const name of ["bamboo", "ritual", "gong"]) {
+  $("#" + name + "-volume").oninput = (event) => {
+    $("#" + name + "-value").value = Math.round(event.target.value * 100) + "%";
     audio.setVolume(name, event.target.value);
-  });
+  };
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    if (!elements.context.hidden) closeContext();
-    else if (!elements.inventory.hidden) closeOverlay(elements.inventory);
-    else if (!elements.glossary.hidden) closeOverlay(elements.glossary);
-    else if (!elements.instructions.hidden) closeOverlay(elements.instructions);
-    else if (!elements.pause.hidden) closeOverlay(elements.pause);
-    else if (mode === "play") openOverlay(elements.pause, $("#pause-button"));
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key !== "Escape" && event.target.matches?.("input, select")) return;
+  const key = event.key.toLowerCase();
+  if (key === "escape") {
+    if (overlays.length) close();
+    else if (!hud.hidden) show($("#pause-overlay"));
+  } else if (key === "g") {
+    if (overlays.at(-1)?.panel === $("#glossary-overlay")) close();
+    else show($("#glossary-overlay"));
+  } else if (!overlays.length && !hud.hidden && (key === "e" || key === " " && state.stage === STAGE.TRADITIONAL_PROCESSION)) {
+    event.preventDefault();
+    interact();
   }
 });
 
-document.querySelectorAll("[data-direction]").forEach((button) => {
-  const release = () => scene.setDirection(button.dataset.direction, false);
-  button.addEventListener("pointerdown", (event) => { event.preventDefault(); scene.setDirection(button.dataset.direction, true); });
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointerleave", release);
-  button.addEventListener("pointercancel", release);
+document.querySelectorAll("[data-direction]").forEach((control) => {
+  const release = () => scene.setDirection(control.dataset.direction, false);
+  control.onpointerdown = (event) => { event.preventDefault(); scene.setDirection(control.dataset.direction, true); };
+  control.onpointerup = control.onpointerleave = control.onpointercancel = release;
 });
-window.addEventListener("pagehide", () => { if (mode === "play") save(); });
 updateContinue();
 
 if (import.meta.env.DEV) {
   window.__SERIAN__ = {
-    getState: () => structuredClone(state),
-    getScene: () => scene.getSnapshot(),
-    act: (action) => apply(transitionSerianJourney(state, action)),
-    inspect,
-    stageAction,
-    focusTarget: (id) => scene.focusTarget(id),
-    scene,
-    beginNew,
-    get inspected() { return [...inspected]; }
+    getState: () => structuredClone(state), getScene: () => scene.getSnapshot(),
+    act, interact, stageAction: () => primary?.(), focusTarget: scene.focusTarget, scene, beginNew: () => begin()
   };
 }

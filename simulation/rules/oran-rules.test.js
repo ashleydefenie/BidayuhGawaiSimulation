@@ -27,9 +27,9 @@ test("all collection items have readable cultural descriptions", () => {
     assert.ok(item.name);
     assert.ok(item.description.length > 25);
   }
-  assert.match(getDetailsById("cooked-rice").description, /buan or manah leaves/);
+  assert.match(getDetailsById("cooked-rice").description, /Buan or Manah leaves/i);
   assert.match(getDetailsById("live-chicken").description, /One or more live chickens/);
-  assert.match(getDetailsById("boar").description, /slaughtered in the morning/);
+  assert.match(getDetailsById("boar").description, /one boar for the morning ceremony/);
 });
 
 test("the sacrificial offering cannot enable graphic animation", () => {

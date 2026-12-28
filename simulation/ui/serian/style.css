@@ -1,119 +1,96 @@
 @import "../shared/simulation-base.css";
 
-.agreement-card { width: min(900px, 100%); }
-.household-votes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.household-vote { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--line); background: rgb(255 255 255 / 3%); }
-.household-vote strong { color: var(--cream); }
-.household-vote small { display: block; color: var(--muted); }
-.household-vote button { min-width: 76px; min-height: 38px; border: 1px solid var(--gold); background: rgb(216 180 95 / 8%); color: var(--gold-bright); }
-.household-vote button:hover:not(:disabled) { background: var(--gold); color: var(--ink); }
-.household-vote button:disabled { opacity: 0.65; }
-.household-vote.is-agreed { border-color: #7a9d65; }
-.household-vote.is-objected { border-color: #d46363; }
-.verification-status { color: var(--gold-bright); }
-.serian-inventory { width: min(850px, 100%); }
-.offering-checklist { display: grid; gap: 7px; max-height: 52svh; overflow: auto; }
-.offering-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid rgb(216 180 95 / 25%); background: rgb(8 7 9 / 45%); }
-.offering-row strong { color: var(--cream); }
-.offering-row small { display: block; color: var(--muted); }
-.offering-row output { min-width: 60px; color: var(--gold-bright); text-align: center; }
-.offering-row button { width: 36px; height: 36px; border: 1px solid var(--gold); background: transparent; color: var(--gold-bright); }
-.offering-row.is-complete { border-color: #789d63; }
-.offering-row.is-locked button { opacity: 0.35; }
-#game-shell .objective-card:has(.offering-progress-item) { max-height: calc(100svh - 110px); overflow-y: auto; }
-#game-shell .objective-list:has(.offering-progress-item) { gap: 3px; }
-.glossary-list { display: grid; gap: 0; margin: 0; }
-.glossary-list > div { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.glossary-list dt { color: var(--gold-bright); }
-.glossary-list dd { margin: 0; color: var(--cream); }
-.significance-list { display: grid; gap: 12px; padding-left: 26px; color: var(--cream); text-align: left; }
-.cinematic-transition { position: absolute; z-index: 90; inset: 0; display: grid; place-items: center; background: #09080a; color: var(--gold-bright); font-family: Georgia, serif; font-size: clamp(30px, 4vw, 52px); opacity: 0; pointer-events: none; transition: opacity 320ms ease; }
-.cinematic-transition.is-visible { opacity: 1; }
-.objective-read-notes { display: block; }
-#objective-description { line-height: 1.55; }
-#stage-next-hint { margin: 10px 0 0; color: var(--gold-bright); font-size: 12px; line-height: 1.45; }
-@media (max-width: 760px) {
-  .household-votes { grid-template-columns: 1fr; }
-  .household-vote { grid-template-columns: 1fr auto auto; }
-  .offering-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
-  .glossary-list > div { grid-template-columns: 1fr; gap: 2px; }
-  .objective-read-notes { display: block; }
-}
-
-/* Keep the Mparing Sawa HUD readable with the project's 26px minimum text. */
-#game-shell .hud-header { gap: 16px; }
-#game-shell .stage-lockup { max-width: min(46vw, 720px); }
-#game-shell .stage-lockup h2 { max-width: none; line-height: 1.2; overflow-wrap: normal; }
+#game-shell .main-menu { overflow-y: auto; }
+#game-shell .menu-layout { min-height: min-content; padding-block: 18px; }
+#game-shell .menu-intro, #game-shell #context-description, #game-shell .modal-card p { text-align: left; }
+#game-shell .menu-title-block h1 { font-size: clamp(54px, 7.4vw, 112px); }
+#game-shell .hud-header { gap: 12px; }
+#game-shell .stage-lockup h2 { max-width: none; line-height: 1.16; }
+#game-shell .hud-tools { flex-wrap: wrap; }
 #game-shell .objective-card {
-  top: clamp(104px, 8vh, 132px);
-  width: min(560px, calc(100vw - 46px));
-  max-height: calc(100svh - 200px);
+  top: 106px;
+  width: min(384px, 41vw);
+  max-height: calc(100svh - 198px);
   overflow-y: auto;
-  padding: clamp(20px, 2vw, 30px);
-  scrollbar-gutter: stable;
   overscroll-behavior: contain;
+  padding: 18px;
 }
-#game-shell .objective-heading-row { align-items: flex-start; }
-#game-shell #objective-kicker {
-  max-width: 100%;
-  letter-spacing: 0.03em;
-  line-height: 1.2;
-  text-transform: none;
+#game-shell .objective-heading-row p { letter-spacing: 0.07em; }
+#fold { background: none; border: 0; padding: 3px; color: var(--cream); text-decoration: underline; }
+#game-shell .objective-card:has(#objective-body[hidden]) { width: fit-content; padding: 8px 14px; }
+#game-shell .objective-card h3 { margin: 12px 0 4px; line-height: 1.28; }
+#game-shell #objective-description { margin: 8px 0; line-height: 1.43; }
+#game-shell .objective-list li { line-height: 1.3; text-align: left; }
+#stage-next-hint { margin: 8px 0; color: var(--gold-bright); line-height: 1.38; }
+#stage-next-hint:empty, #objective-list:empty { display: none; }
+#game-shell .objective-action { margin-top: 8px; line-height: 1.25; white-space: normal; }
+#game-shell #stage-action, #game-shell .confirm { background: var(--gold-bright); color: var(--oxblood); }
+#game-shell #stage-action:hover, #game-shell .confirm:hover { background: var(--cream); }
+#game-shell .interaction-prompt { bottom: 56px; pointer-events: auto; color: var(--gold-bright); max-width: calc(100% - 24px); }
+#game-shell .interaction-prompt.call { bottom: 42%; background: var(--oxblood); border: 2px solid var(--gold); }
+#game-shell .narrative-bar { bottom: 55px; display: flex; align-items: center; width: min(760px, calc(100vw - 30px)); max-height: 36svh; overflow: auto; }
+#game-shell #narrative-text { display: block; overflow: visible; color: var(--cream); line-height: 1.4; }
+#game-shell #rejoin { display: block; pointer-events: auto; }
+#game-shell .game-hud:has(#event-progress:not([hidden])) :is(.objective-card, .reticle, .controls-hint) { display: none; }
+#game-shell .context-panel { z-index: 22; overflow-y: auto; }
+#game-shell:has(#context-panel:not([hidden])) .game-hud { visibility: hidden; }
+#game-shell .context-panel.inspect-food { left: auto; right: 2%; transform: translateY(-50%); animation: none; width: min(38vw, 420px); }
+#game-shell .context-panel.inspect-food #context-description { line-height: 1.4; }
+#game-shell .modal-overlay .modal-card { min-height: 0; max-width: 920px; margin: auto; }
+#game-shell .modal-overlay { display: grid; }
+#game-shell .modal-card .text-button { color: var(--gold-bright); }
+.glossary-list { margin: 0; }
+.glossary-list > div { display: grid; grid-template-columns: minmax(145px, 25%) 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.glossary-list dt, #journal-list h3 { color: var(--gold-bright); }
+.glossary-list dd { margin: 0; }
+#journal-list p { margin: 0 0 12px; }
+#journal-list h3 { margin: 14px 0 3px; }
+#journal-list article { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+#achievements { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 22px; list-style: none; padding: 0; margin: 12px 0 28px; }
+#achievements li::before { content: "✓"; color: var(--gold); margin-right: 10px; }
+#game-shell .completion-actions > * { justify-content: center; text-decoration: none; text-align: center; }
+.cinematic-transition { position: absolute; z-index: 25; inset: 0; background: #050404; opacity: 0; pointer-events: none; transition: opacity 600ms ease; }
+.cinematic-transition.is-visible { opacity: 1; }
+@media (max-width: 920px) {
+  #game-shell .hud-header { display: grid; gap: 6px; }
+  #game-shell .hud-tools { gap: 4px; justify-content: start; }
+  #game-shell .hud-tools button { padding: 4px 7px; min-height: 35px; }
+  #game-shell .hud-tools kbd { display: none; }
+  #game-shell .objective-card { top: 138px; left: 12px; width: min(340px, calc(100vw - 24px)); max-height: min(36svh, calc(100svh - 220px)); padding: 12px; }
+  #game-shell .interaction-prompt { bottom: 12px; width: max-content; }
+  #game-shell .interaction-prompt.call { bottom: 15%; }
+  #game-shell .narrative-bar { left: 12px; right: 134px; bottom: 12px; width: auto; padding: 12px; transform: none; }
+  #game-shell .context-panel.inspect-food { width: calc(100vw - 24px); left: 12px; top: auto; bottom: 12px; max-height: 44svh; transform: none; padding: 16px; }
+  #achievements, .glossary-list > div { grid-template-columns: 1fr; gap: 4px; }
 }
-#game-shell #objective-fraction { display: none; }
-#game-shell .objective-card h3,
-#game-shell #objective-description,
-#game-shell .objective-list li,
-#game-shell #stage-next-hint {
-  text-align: left;
-  word-break: normal;
-  overflow-wrap: break-word;
-  hyphens: none;
+@media (max-height: 510px) {
+  #game-shell .hud-header { display: flex; top: 5px; }
+  #game-shell .stage-lockup h2 { font-size: 18px; }
+  #game-shell .objective-card { top: 78px; max-height: calc(100svh - 150px); width: min(330px, 45vw); }
+  #game-shell .interaction-prompt.call { left: auto; right: 14px; transform: none; bottom: 12px; max-width: 46vw; }
 }
-#game-shell .objective-card h3 { margin: 10px 0; line-height: 1.24; }
-#game-shell #objective-description { margin: 8px 0 10px; line-height: 1.38; }
-#game-shell .objective-list { gap: 8px; }
-#game-shell .objective-list li { line-height: 1.3; }
-#game-shell #stage-next-hint { margin: 10px 0 0; line-height: 1.3; }
-#game-shell .objective-action { line-height: 1.2; white-space: normal; }
-#game-shell .controls-hint { align-items: center; flex-wrap: wrap; justify-content: flex-end; line-height: 1.2; }
-#game-shell .interaction-prompt { bottom: 72px; max-width: min(700px, calc(100vw - 46px)); line-height: 1.25; }
-#game-shell .narrative-bar {
-  bottom: 70px;
-  width: min(790px, calc(100vw - 46px));
-  max-height: min(220px, calc(100svh - 150px));
-  overflow-y: auto;
-  align-items: flex-start;
-  padding: 14px 18px;
-}
-#game-shell #narrative-text { display: block; min-width: 0; line-height: 1.35; text-align: left; }
-#game-shell .game-hud:has(#event-progress:not([hidden])) .objective-card,
-#game-shell .game-hud:has(#event-progress:not([hidden])) .interaction-prompt { display: none; }
 
-@media (max-width: 760px) {
-  #game-shell .hud-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  #game-shell .stage-lockup { max-width: none; }
-  #game-shell .stage-lockup h2 { max-width: none; }
-  #game-shell .hud-tools { flex-wrap: wrap; justify-content: flex-start; }
-  #game-shell .objective-card {
-    top: 204px;
-    left: 12px;
-    width: calc(100vw - 24px);
-    max-height: min(54svh, calc(100svh - 300px));
-    padding: 18px;
-  }
-  #game-shell .interaction-prompt {
-    bottom: 18px;
-    left: 12px;
-    max-width: calc(100vw - 140px);
-    transform: none;
-  }
-  #game-shell .narrative-bar {
-    right: 128px;
-    bottom: 14px;
-    left: 12px;
-    width: auto;
-    max-height: min(30svh, 220px);
-    padding: 12px;
-  }
+#game-shell .objective-heading-row { position: sticky; top: -2px; background: #1a0e13; z-index: 1; }
+#game-shell #objective-description { white-space: pre-line; }
+#game-shell .stage-lockup { text-shadow: 0 2px 7px #000, 0 1px 3px #000; }
+#game-shell .toast { pointer-events: none; }
+#game-shell .objective-card { scrollbar-width: thin; scrollbar-color: var(--gold) var(--panel); }
+@media (min-width: 601px) and (max-width: 920px) {
+  #game-shell .objective-card { width: 36vw; }
+  #game-shell .context-panel.inspect-food { left: auto; right: 12px; width: 38vw; bottom: 50%; transform: translateY(50%); max-height: 92svh; }
+}
+@media (max-width: 600px) {
+  #game-shell .hud-tools button { padding-inline: 5px; font-size: 16px; }
+  #game-shell .stage-lockup > span { letter-spacing: 0.08em; font-size: 16px; }
+  #game-shell .menu-title-block h1 { font-size: clamp(45px, 12.2vw, 64px); }
+  #game-shell .menu-header { padding-top: 8px; }
+  #game-shell .menu-intro { display: block; }
+  #game-shell .menu-actions button { letter-spacing: normal; }
+  #game-shell .objective-card { max-height: min(28svh, calc(100svh - 220px)); }
+  #game-shell .objective-card:has(#stage-options button:nth-child(3)), #game-shell .objective-card:has(#stage-action:not([hidden])) { max-height: calc(100svh - 235px); }
+  #game-shell .objective-card:has(#stage-action:not([hidden])) ~ #event-progress[hidden] ~ .touch-controls,
+  #game-shell .objective-card:has(#stage-options button:nth-child(3)) ~ .touch-controls { display: none; }
+  #game-shell .narrative-bar { flex-wrap: wrap; max-height: 34svh; right: 12px; }
+  #game-shell .game-hud:has(#event-progress:not([hidden])) .touch-controls { bottom: 37svh; }
+  #game-shell .glossary-list > div { gap: 2px; }
 }

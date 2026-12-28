@@ -6,16 +6,16 @@ export class AmbientAudio {
     this.context = null;
     this.enabled = false;
     this.ambientGain = null;
-    this.birdTimer = 0;
+    this.volume = 0.5;
     this.gongPlayers = Array.from({ length: 4 }, () => {
       const player = new Audio(gongSoundUrl);
-      player.preload = "auto";
+      player.preload = "none";
       player.volume = 0.72;
       return player;
     });
     this.gongPlayerIndex = 0;
     this.tabohPlayer = new Audio(tabohMusicUrl);
-    this.tabohPlayer.preload = "auto";
+    this.tabohPlayer.preload = "none";
     this.tabohPlayer.loop = false;
     this.tabohPlayer.volume = 0.5;
   }
@@ -27,12 +27,10 @@ export class AmbientAudio {
       await this.context.resume();
     }
     this.enabled = true;
-    this.scheduleBirdCall();
   }
 
   async stop() {
     this.enabled = false;
-    window.clearTimeout(this.birdTimer);
     this.stopMusic();
     for (const player of this.gongPlayers) {
       player.pause();
@@ -54,7 +52,7 @@ export class AmbientAudio {
     filter.type = "lowpass";
     filter.frequency.value = 520;
     this.ambientGain = this.context.createGain();
-    this.ambientGain.gain.value = 0.035;
+    this.ambientGain.gain.value = 0.035 * this.volume;
     source.connect(filter);
     filter.connect(this.ambientGain);
     this.ambientGain.connect(this.context.destination);
@@ -70,7 +68,7 @@ export class AmbientAudio {
     oscillator.frequency.setValueAtTime(frequency, now);
     if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(volume, now + Math.min(0.025, duration / 4));
+    gain.gain.exponentialRampToValueAtTime(volume * this.volume, now + Math.min(0.025, duration / 4));
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     oscillator.connect(gain);
     gain.connect(this.context.destination);
@@ -95,25 +93,6 @@ export class AmbientAudio {
     this.tone(1975, 0.16, 0.013, "sine", 0.02);
   }
 
-  playGriak() {
-    this.tone(1550, 0.19, 0.04, "sine", 0, 1050);
-    this.tone(1750, 0.17, 0.035, "sine", 0.27, 1180);
-    this.tone(1460, 0.22, 0.03, "sine", 0.55, 980);
-  }
-
-  playBorisSong() {
-    const notes = [220, 247, 294, 247, 330, 294, 247, 220];
-    notes.forEach((frequency, index) => {
-      this.tone(frequency, 0.65, 0.022, "sine", index * 0.55);
-      this.tone(frequency * 1.5, 0.55, 0.008, "sine", index * 0.55 + 0.04);
-    });
-  }
-
-  playShout() {
-    this.tone(180, 0.28, 0.055, "sawtooth", 0, 310);
-    this.tone(210, 0.4, 0.045, "sawtooth", 0.36, 390);
-  }
-
   startTaboh() {
     this.stopMusic();
     if (!this.enabled) return;
@@ -126,13 +105,11 @@ export class AmbientAudio {
     this.tabohPlayer.currentTime = 0;
   }
 
-  scheduleBirdCall() {
-    window.clearTimeout(this.birdTimer);
-    if (!this.enabled) return;
-    this.birdTimer = window.setTimeout(() => {
-      this.tone(1850 + Math.random() * 350, 0.2, 0.012, "sine", 0, 1250);
-      this.scheduleBirdCall();
-    }, 5500 + Math.random() * 6500);
+  setVolume(value) {
+    this.volume = Math.max(0, Math.min(1, Number(value)));
+    this.gongPlayers.forEach((player) => { player.volume = 0.72 * this.volume; });
+    this.tabohPlayer.volume = 0.5 * this.volume;
+    if (this.ambientGain) this.ambientGain.gain.value = 0.035 * this.volume;
   }
 
   async dispose() {

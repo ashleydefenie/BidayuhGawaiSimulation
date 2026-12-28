@@ -199,32 +199,11 @@ function createBawar() {
   const sadis = new THREE.Group();
   sadis.name = "bawar-sadis";
   sadis.userData.interactableId = "bawar-sadis";
-  ricePack(sadis, [0, 0, 0], 0.45);
+  basket(sadis, [0, 0, 0], 0.32);
+  ricePack(sadis, [0, 0.17, 0], 0.24);
+  sadis.visible = false;
   sadis.position.set(-0.1, 0.27, 0.02);
   group.add(sadis);
-  return group;
-}
-
-function createSanggar() {
-  const group = new THREE.Group();
-  for (const x of [-2.1, -0.7, 0.7, 2.1]) {
-    for (const z of [-0.42, 0.42]) {
-      pole(group, [x, 0, z], [x, 1.08, z], 0.055, 0x827a45);
-    }
-  }
-  for (let slat = 0; slat < 18; slat += 1) {
-    box(group, [0.23, 0.08, 1.05], [-2.12 + slat * 0.25, 1.08, 0], slat % 3 ? 0xa79b60 : 0xc0ad72);
-  }
-  pole(group, [-2.35, 0.85, -0.46], [2.35, 0.85, -0.46], 0.045, 0x7e7744);
-  pole(group, [-2.35, 0.85, 0.46], [2.35, 0.85, 0.46], 0.045, 0x7e7744);
-  const offerings = new THREE.Group();
-  offerings.name = "sanggar-offerings";
-  for (let index = 0; index < 6; index += 1) {
-    basket(offerings, [-1.75 + index * 0.7, 1.13, 0], 0.55);
-    ricePack(offerings, [-1.75 + index * 0.7, 1.48, 0], 0.4);
-  }
-  offerings.visible = false;
-  group.add(offerings);
   return group;
 }
 
@@ -427,12 +406,12 @@ function createPakuob() {
 }
 
 export function createRitualObject(id) {
+  if (id === "sanggar") return createRitualObject("bawar");
   const group = new THREE.Group();
   group.name = id;
   group.userData.interactableId = id;
 
   if (id === "bawar") group.add(createBawar());
-  else if (id === "sanggar") group.add(createSanggar());
   else if (id === "bori-oran") group.add(createBoriOran());
   else if (id === "depan-bori-oran") group.add(createDepan());
   else if (id === "tajur") group.add(createTajur());

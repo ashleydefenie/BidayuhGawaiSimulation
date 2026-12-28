@@ -1,212 +1,144 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AGREEMENT_STATUS, AGREEMENT_VOTE, SERIAN_HOUSEHOLDS, SERIAN_SAJEN } from "../rules/serian-rules.js";
+import { FOODS, MIPIS, QUESTIONS } from "../rules/serian-rules.js";
 import {
-  SERIAN_OUTCOME,
-  SERIAN_STAGES,
-  STAGE,
-  createSerianJourney,
-  isValidSerianSave,
-  parseSerianSave,
-  transitionSerianJourney
+  SERIAN_STAGES, STAGE, createSerianJourney, isValidSerianSave,
+  parseSerianSave, transitionSerianJourney
 } from "./serian-journey.js";
 
-const HOUSEHOLD_IDS = SERIAN_HOUSEHOLDS.map((household) => household.id);
-const STAGE_IDS = SERIAN_STAGES.map((stage) => stage.id);
-const ADVANCE = { type: "ADVANCE" };
+const actions = [
+  ["START"], ["SPEAK_TO_ELDER"], ...QUESTIONS.map(({ id }) => ["ASK", id]), ["ACCEPT_ROLE"],
+  ["FIND_MAT"], ["SELECT_VESSEL", "julang"], ["COLLECT_SEEDS", "padi"], ["PLACE_SEEDS"],
+  ...FOODS.map(({ id }) => ["IDENTIFY", id]), ["READ_NOTES"], ["FINISH_GALLERY"], ["REVIEW"],
+  ["INSPECT_SANGGAR"], ["GUESTS_ARRIVED"], ["WELCOME_CALL"], ["PROCESSION_COMPLETE"],
+  ["SACRIFICE_OBSERVED"], ["TABUR_OBSERVED"], ["INSPECT_BIREHE"], ["PRESENT_BIREHE"],
+  ["ANSWER_BIREHE", "unseen"], ["JOIN_CIRCLE"], ...MIPIS.map((name) => ["WITNESS_MIPIS", name]),
+  ["DANCE_COMPLETE"], ["FINISH_REFLECTION"]
+];
 
-function act(state, action) {
-  return transitionSerianJourney(state, action).state;
+function act(state, type, id) {
+  const result = transitionSerianJourney(state, { type, id });
+  assert.equal(result.changed, true, type + " · " + result.message);
+  return result.state;
 }
 
-function run(state, actions) {
-  return actions.reduce((next, action) => act(next, action), state);
+function before(action) {
+  const index = actions.findIndex(([type]) => type === action);
+  assert.ok(index >= 0);
+  return actions.slice(0, index).reduce((state, args) => act(state, ...args), createSerianJourney());
 }
 
-function agreeAll(state) {
-  return HOUSEHOLD_IDS.reduce((next, householdId) => (
-    act(next, { type: "VOTE", householdId, vote: AGREEMENT_VOTE.AGREE })
-  ), state);
+function reject(state, type, id) {
+  const result = transitionSerianJourney(state, { type, id });
+  assert.equal(result.changed, false, type);
+  assert.equal(result.state, state);
+  assert.ok(result.message);
+  return result.message;
 }
 
-function prepareOneRepresentative(state) {
-  let next = state;
-  const householdId = HOUSEHOLD_IDS[0];
-  for (const item of ["julang", "padi"]) {
-    next = act(next, { type: "SET_PRESENCE", householdId, item, present: true });
-  }
-  for (const sajen of SERIAN_SAJEN) {
-    next = act(next, { type: "ADJUST_SAJEN", householdId, sajenId: sajen.id, delta: sajen.quantity });
-  }
-  return next;
-}
-
-function completeCurrentStage(state) {
-  switch (state.stage) {
-    case STAGE.AGREEMENT: return act(agreeAll(state), ADVANCE);
-    case STAGE.PREPARATION: return act(prepareOneRepresentative(state), ADVANCE);
-    case STAGE.VERIFICATION: return act(state, { type: "VERIFY" });
-    case STAGE.SANGGAR: return act(act(state, { type: "INSPECT_SANGGAR" }), ADVANCE);
-    default: return act(state, ADVANCE);
-  }
-}
-
-function playTo(stage) {
-  let state = createSerianJourney();
-  for (let step = 0; step < 20 && state.stage !== stage; step += 1) state = completeCurrentStage(state);
-  return state;
-}
-
-test("community agreement waits until every household has answered, and one objection blocks the ceremony", () => {
-  const atAgreement = act(createSerianJourney(), ADVANCE);
-  assert.equal(atAgreement.stage, STAGE.AGREEMENT);
-  assert.equal(transitionSerianJourney(atAgreement, ADVANCE).changed, false);
-
-  const [objector, ...others] = HOUSEHOLD_IDS;
-  const objected = transitionSerianJourney(atAgreement, { type: "VOTE", householdId: objector, vote: AGREEMENT_VOTE.OBJECT });
-  assert.equal(objected.message, "Household 1 objected. The ceremony cannot take place.");
-  assert.equal(objected.state.outcome, SERIAN_OUTCOME.IN_PROGRESS);
-  const flipped = transitionSerianJourney(objected.state, { type: "VOTE", householdId: objector, vote: AGREEMENT_VOTE.AGREE });
-  assert.equal(flipped.changed, false);
-  assert.equal(flipped.state.agreement.votes[objector], AGREEMENT_VOTE.OBJECT);
-
-  let state = objected.state;
-  for (const householdId of others.slice(0, -1)) state = act(state, { type: "VOTE", householdId, vote: AGREEMENT_VOTE.AGREE });
-  assert.equal(transitionSerianJourney(state, ADVANCE).changed, false);
-
-  state = act(state, { type: "VOTE", householdId: others.at(-1), vote: AGREEMENT_VOTE.AGREE });
-  const blocked = transitionSerianJourney(state, ADVANCE);
-  assert.equal(blocked.changed, false);
-  assert.equal(blocked.message, "An objection means the ceremony cannot take place.");
-  assert.equal(blocked.state.stage, STAGE.AGREEMENT);
-  assert.equal(blocked.state.agreement.votes[objector], AGREEMENT_VOTE.OBJECT);
+test("all sixteen scenes follow the three phases, with both Mipis activities inside the dance", () => {
+  assert.deepEqual(Object.keys(STAGE), [
+    "START", "INTRODUCTION", "HOUSEHOLD_REPRESENTATIVE", "LONGHOUSE_EXPLORATION", "PADDY_PREPARATION",
+    "SAJEN_EXPLORATION", "HOUSEHOLD_VALIDATION", "SANGGAR_DISCOVERY", "BAMBOO_WELCOME",
+    "TRADITIONAL_PROCESSION", "CEREMONIAL_SACRIFICE", "TABUR_CEREMONY", "BIREHE_CEREMONY",
+    "CIRCLE_FORMATION", "COMMUNITY_DANCE", "CLOSING_REFLECTION", "COMPLETED"
+  ]);
+  assert.deepEqual(SERIAN_STAGES.flatMap((stage) => stage.scenes), Array.from({ length: 16 }, (_, i) => i + 1));
+  assert.deepEqual(SERIAN_STAGES[STAGE.COMMUNITY_DANCE - 1].scenes, [14, 15]);
+  assert.deepEqual([...new Set(SERIAN_STAGES.map((stage) => stage.phase))], ["Preparation", "Offering", "Execution"]);
 });
 
-test("a unanimous agreement lets the ceremony continue to household preparation", () => {
-  const advanced = transitionSerianJourney(agreeAll(playTo(STAGE.AGREEMENT)), ADVANCE);
-  assert.equal(advanced.message, "Continue to household preparation.");
-  assert.equal(advanced.state.stage, STAGE.REPRESENTATIVES);
-});
-
-test("an objection keeps the ceremony at the agreement stage however often it is advanced", () => {
-  const [objector, ...others] = HOUSEHOLD_IDS;
-  let state = playTo(STAGE.AGREEMENT);
-  state = act(state, { type: "VOTE", householdId: objector, vote: AGREEMENT_VOTE.OBJECT });
-  for (const householdId of others) state = act(state, { type: "VOTE", householdId, vote: AGREEMENT_VOTE.AGREE });
-  for (let step = 0; step < 50; step += 1) state = completeCurrentStage(state);
-  assert.equal(state.stage, STAGE.AGREEMENT);
-  assert.equal(state.outcome, SERIAN_OUTCOME.IN_PROGRESS);
-  assert.equal(state.agreement.status, AGREEMENT_STATUS.OBJECTED);
-});
-
-test("offering verification sends an incomplete preparation back and accepts one complete representative", () => {
-  const atVerification = run(agreeAll(playTo(STAGE.AGREEMENT)), [ADVANCE, ADVANCE, ADVANCE]);
-  assert.equal(atVerification.stage, STAGE.VERIFICATION);
-
-  const incomplete = transitionSerianJourney(atVerification, { type: "VERIFY" });
-  assert.equal(incomplete.message, "Ceremony cannot begin yet.");
-  assert.equal(incomplete.state.stage, STAGE.PREPARATION);
-
-  const ready = transitionSerianJourney(run(prepareOneRepresentative(incomplete.state), [ADVANCE]), { type: "VERIFY" });
-  assert.equal(ready.message, "Ceremony preparation is ready.");
-  assert.equal(ready.state.stage, STAGE.SANGGAR);
-});
-
-test("the mandatory Sanggar must be inspected before its stage can end", () => {
-  const atSanggar = playTo(STAGE.SANGGAR);
-  const blocked = transitionSerianJourney(atSanggar, ADVANCE);
-  assert.equal(blocked.changed, false);
-  assert.equal(blocked.state.stage, STAGE.SANGGAR);
-
-  assert.equal(act(act(atSanggar, { type: "INSPECT_SANGGAR" }), ADVANCE).stage, STAGE.PROCESSION);
-});
-
-test("Julang changes are accepted only during family offering preparation", () => {
-  const adjust = { type: "ADJUST_SAJEN", householdId: HOUSEHOLD_IDS[0], sajenId: "tuak", delta: 1 };
-  assert.equal(transitionSerianJourney(createSerianJourney(), adjust).changed, false);
-  assert.equal(transitionSerianJourney(playTo(STAGE.PREPARATION), adjust).changed, true);
-});
-
-test("the complete journey visits all ten stages in order and reaches completion", () => {
-  let state = createSerianJourney();
-  const visited = [];
-  for (let step = 0; step < 50 && state.outcome !== SERIAN_OUTCOME.COMPLETE; step += 1) {
-    visited.push(state.stage);
-    state = completeCurrentStage(state);
-  }
-  assert.equal(state.outcome, SERIAN_OUTCOME.COMPLETE);
-  assert.deepEqual(visited, STAGE_IDS);
-  assert.deepEqual(state.completedStages, STAGE_IDS);
-
-  assert.equal(transitionSerianJourney(state, ADVANCE).changed, false);
-  const restarted = act(state, { type: "RESTART" });
-  assert.equal(restarted.stage, STAGE.ARRIVAL);
-  assert.equal(restarted.outcome, SERIAN_OUTCOME.IN_PROGRESS);
-});
-
-test("in-progress saves survive a JSON round trip and validate at every stage", () => {
-  let state = createSerianJourney();
-  for (let step = 0; step < 50 && state.outcome === SERIAN_OUTCOME.IN_PROGRESS; step += 1) {
-    const restored = JSON.parse(JSON.stringify(state));
-    assert.deepEqual(restored, state);
-    assert.equal(isValidSerianSave(restored), true, `stage ${state.stage}`);
-    state = completeCurrentStage(state);
-  }
-  assert.equal(state.outcome, SERIAN_OUTCOME.COMPLETE);
-});
-
-test("partly answered votes, partly packed Julangs, a sent-back verification and an objected agreement are valid saves", () => {
-  const partialVote = act(playTo(STAGE.AGREEMENT), {
-    type: "VOTE",
-    householdId: HOUSEHOLD_IDS[0],
-    vote: AGREEMENT_VOTE.AGREE
+for (const vessel of ["julang", "tampi"]) {
+  test("the complete " + vessel + " journey resumes at every checkpoint and can be replayed", () => {
+    let state = createSerianJourney();
+    const stages = new Set([state.stage]);
+    for (const [type, id] of actions) {
+      reject(state, "ADVANCE");
+      state = act(state, type, type === "SELECT_VESSEL" ? vessel : id);
+      stages.add(state.stage);
+      if (state.stage !== STAGE.COMPLETED) assert.deepEqual(parseSerianSave(JSON.stringify(state)), state, type);
+    }
+    assert.deepEqual([...stages], SERIAN_STAGES.map((stage) => stage.id));
+    assert.deepEqual(state.completedStages, [...stages]);
+    assert.equal(state.outcome, "complete");
+    assert.equal(state.vessel, vessel);
+    assert.equal(isValidSerianSave(state), false);
+    assert.deepEqual(act(state, "RESTART"), createSerianJourney());
   });
-  const partialJulang = act(playTo(STAGE.PREPARATION), {
-    type: "ADJUST_SAJEN",
-    householdId: HOUSEHOLD_IDS[0],
-    sajenId: "tuak",
-    delta: 1
-  });
-  const sentBack = transitionSerianJourney(
-    run(agreeAll(playTo(STAGE.AGREEMENT)), [ADVANCE, ADVANCE, ADVANCE]),
-    { type: "VERIFY" }
-  ).state;
-  assert.equal(sentBack.stage, STAGE.PREPARATION);
-  const objectedAgreement = HOUSEHOLD_IDS.reduce((state, householdId, index) => act(state, {
-    type: "VOTE",
-    householdId,
-    vote: index === 0 ? AGREEMENT_VOTE.OBJECT : AGREEMENT_VOTE.AGREE
-  }), playTo(STAGE.AGREEMENT));
-  for (const state of [partialVote, partialJulang, sentBack, objectedAgreement, act(objectedAgreement, ADVANCE)]) {
-    assert.equal(isValidSerianSave(JSON.parse(JSON.stringify(state))), true);
-  }
+}
+
+test("the representative must hear all three answers and accept the role", () => {
+  let state = before("ASK");
+  reject(state, "FIND_MAT");
+  state = act(state, "ASK", QUESTIONS[0].id);
+  reject(state, "ASK", QUESTIONS[0].id);
+  reject(state, "ASK", "unknown");
+  reject(state, "ACCEPT_ROLE");
+  reject(before("ACCEPT_ROLE"), "FIND_MAT");
 });
 
-test("saves that break the rules are rejected", () => {
-  const save = JSON.parse(JSON.stringify(playTo(STAGE.PREPARATION)));
-  const [first] = HOUSEHOLD_IDS;
-  const corrupted = [
-    null,
-    { ...save, stage: 11 },
-    { ...save, outcome: SERIAN_OUTCOME.COMPLETE },
-    { ...save, julangs: { ...save.julangs, [first]: { ...save.julangs[first], sajen: { ...save.julangs[first].sajen, tuak: -1 } } } },
-    { ...save, julangs: Object.fromEntries(Object.entries(save.julangs).slice(1)) },
-    { ...save, agreement: { ...save.agreement, votes: { "household-9": AGREEMENT_VOTE.AGREE } } },
-    { ...save, agreement: { ...save.agreement, status: AGREEMENT_STATUS.OBJECTED } },
-    { ...save, stage: STAGE.REPRESENTATIVES, completedStages: STAGE_IDS.slice(0, 2), agreement: { status: AGREEMENT_STATUS.CONSULTING, votes: { [first]: AGREEMENT_VOTE.OBJECT } } },
-    { ...save, stage: STAGE.REPRESENTATIVES, completedStages: STAGE_IDS.slice(0, 2), agreement: { status: AGREEMENT_STATUS.CONSULTING, votes: {} } },
-    { ...save, stage: STAGE.SANGGAR, completedStages: STAGE_IDS.slice(0, 5) },
-    { ...save, stage: 1, completedStages: [], agreement: { status: AGREEMENT_STATUS.CONSULTING, votes: { [first]: AGREEMENT_VOTE.AGREE } } },
-    { ...save, stage: STAGE.REPRESENTATIVES, completedStages: STAGE_IDS.slice(0, 2), julangs: { ...save.julangs, [first]: { ...save.julangs[first], sajen: { ...save.julangs[first].sajen, tuak: 1 } } } }
-  ];
-  for (const candidate of corrupted) assert.equal(isValidSerianSave(candidate), false);
+test("an ordinary plate, Beras, an empty vessel and unplaced seeds cannot pass preparation", () => {
+  const initial = before("SELECT_VESSEL");
+  assert.match(reject(initial, "SELECT_VESSEL", "plate"), /Julang or Tampi/);
+  reject(initial, "COLLECT_SEEDS", "padi");
+  const tray = before("COLLECT_SEEDS");
+  assert.match(reject(tray, "COLLECT_SEEDS", "beras"), /Biji Padi/);
+  reject(tray, "PLACE_SEEDS");
+  reject(before("PLACE_SEEDS"), "FINISH_GALLERY");
 });
 
-test("parseSerianSave restores a valid save and returns null for anything else", () => {
-  const save = playTo(STAGE.AGREEMENT);
-  assert.deepEqual(parseSerianSave(JSON.stringify(save)), save);
-  assert.equal(parseSerianSave("{not json"), null);
-  assert.equal(parseSerianSave(JSON.stringify({ ...save, stage: 11 })), null);
+test("food identification and the information-only entries are both needed before the review", () => {
+  const state = before("IDENTIFY");
+  reject(state, "IDENTIFY", "unknown");
+  reject(state, "IDENTIFY", "tembakau");
+  reject(act(state, "READ_NOTES"), "FINISH_GALLERY");
+  const foods = before("READ_NOTES");
+  reject(foods, "IDENTIFY", foods.foods[0]);
+  reject(foods, "FINISH_GALLERY");
+  reject(before("REVIEW"), "INSPECT_SANGGAR");
+  reject({ ...before("REVIEW"), placed: false }, "REVIEW");
+});
+
+test("Sanggar, the welcome and the procession cannot be skipped", () => {
+  reject(before("INSPECT_SANGGAR"), "GUESTS_ARRIVED");
+  reject(before("GUESTS_ARRIVED"), "WELCOME_CALL");
+  reject(before("WELCOME_CALL"), "PROCESSION_COMPLETE");
+  reject(before("PROCESSION_COMPLETE"), "SACRIFICE_OBSERVED");
+  reject(before("SACRIFICE_OBSERVED"), "TABUR_OBSERVED");
+});
+
+test("Tabur precedes the presentation, and a wrong Birehe answer can be retried", () => {
+  assert.match(reject(before("TABUR_OBSERVED"), "PRESENT_BIREHE"), /Tabur/);
+  reject(before("INSPECT_BIREHE"), "PRESENT_BIREHE");
+  reject(before("PRESENT_BIREHE"), "ANSWER_BIREHE", "unseen");
+  const quiz = before("ANSWER_BIREHE");
+  for (const id of ["musicians", "families", "performers"]) assert.match(reject(quiz, "ANSWER_BIREHE", id), /Tabur/);
+  assert.equal(act(quiz, "ANSWER_BIREHE", "unseen").stage, STAGE.CIRCLE_FORMATION);
+});
+
+test("leaving the circle pauses both Mipis observations and blocks the reflection", () => {
+  reject(before("JOIN_CIRCLE"), "WITNESS_MIPIS", MIPIS[0]);
+  const one = act(before("WITNESS_MIPIS"), "WITNESS_MIPIS", MIPIS[0]);
+  reject(one, "DANCE_COMPLETE");
+  reject(one, "WITNESS_MIPIS", MIPIS[0]);
+  const outside = transitionSerianJourney(one, { type: "FORMATION", inside: false }).state;
+  assert.equal(isValidSerianSave(outside), true);
+  reject(outside, "WITNESS_MIPIS", MIPIS[1]);
+  reject(outside, "DANCE_COMPLETE");
+  const back = transitionSerianJourney(outside, { type: "FORMATION", inside: true }).state;
+  const both = act(back, "WITNESS_MIPIS", MIPIS[1]);
+  assert.equal(act(both, "DANCE_COMPLETE").stage, STAGE.CLOSING_REFLECTION);
+});
+
+test("incompatible or inconsistent saves cannot skip learning or ceremony checks", () => {
+  const ready = before("FINISH_REFLECTION");
+  for (const patch of [
+    { version: 1 }, { completedStages: [] }, { stage: 99 }, { foods: [] }, { answers: null }, { answers: ["bad"] },
+    { seeds: false }, { placed: false }, { representative: false }, { reviewed: false }, { vessel: "plate" },
+    { notesRead: false }, { called: false }, { sanggarInspected: false }, { invited: false }, { presented: false },
+    { inCircle: false }, { witnessed: [MIPIS[0]] }, { danced: false }
+  ]) assert.equal(isValidSerianSave({ ...ready, ...patch }), false, JSON.stringify(patch));
+  assert.equal(isValidSerianSave({ ...before("ASK"), vessel: "julang" }), false);
+  assert.equal(parseSerianSave("bad JSON"), null);
   assert.equal(parseSerianSave(null), null);
-  assert.equal(parseSerianSave(undefined), null);
 });

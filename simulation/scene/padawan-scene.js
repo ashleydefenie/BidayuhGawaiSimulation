@@ -1,3 +1,4 @@
+import { createMovementKeys } from "./movement-keys.js";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { GameAssetManager } from "../assets/game-asset-manager.js";
@@ -18,12 +19,10 @@ import {
 } from "./padawan-baruk.js";
 import {
   canDukunEatFood,
-  canDukunFeedAnimal,
   canDukunWalkUnderClothesline,
   constrainPadawanPosition,
   isPerihActive,
-  isRestrictedProcessionPosition,
-  PADAWAN_PREPARATION_ITEMS
+  PADAWAN_KNOWLEDGE, PADAWAN_DECOYS, canDukunFeedAnimal
 } from "../rules/padawan-rules.js";
 
 const PLAYER_HEIGHT = 1.68;
@@ -82,7 +81,7 @@ function createOfferingModel(id, materials, ritualMaterials = {}) {
   const group = new THREE.Group();
   const leaf = ritualMaterials.leaf ?? material(0x4c6b37, 0.72, { side: THREE.DoubleSide });
   const lightLeaf = ritualMaterials.lightLeaf ?? material(0x6b8540, 0.68, { side: THREE.DoubleSide });
-  const bamboo = ritualMaterials.bamboo ?? material(0xc5ae58, 0.72);
+  const bamboo = id === "green-bamboo" ? material(0x548333) : material(0xe0b237);
   const bambooNode = material(0x7c703e, 0.84);
   const clay = new THREE.MeshPhysicalMaterial({ color: 0x744b37, roughness: 0.54, clearcoat: 0.18, clearcoatRoughness: 0.45 });
   const ceramic = new THREE.MeshPhysicalMaterial({ color: 0x8a7660, roughness: 0.48, clearcoat: 0.22, clearcoatRoughness: 0.4 });
@@ -100,16 +99,16 @@ function createOfferingModel(id, materials, ritualMaterials = {}) {
       new THREE.Vector2(0, 0), new THREE.Vector2(0.12, 0.01), new THREE.Vector2(0.22, 0.08),
       new THREE.Vector2(0.27, 0.19), new THREE.Vector2(0.25, 0.22)
     ], 64), bowlMat, [0, 0.02, 0]);
-    addMesh(group, new THREE.TorusGeometry(0.255, 0.016, 16, 64), bowlMat, [0, 0.22, 0]);
+    addMesh(group, new THREE.TorusGeometry(0.255, 0.016, 16, 64), bowlMat, [0, 0.22, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
   };
 
-  if (id === "yellow-bamboo") {
+  if (id.endsWith("-bamboo")) {
     for (let stalk = 0; stalk < 4; stalk += 1) {
       const height = 0.62 + (stalk % 2) * 0.14;
       const x = (stalk - 1.5) * 0.15;
       addMesh(group, new THREE.CylinderGeometry(0.055, 0.065, height, 32, 4), bamboo, [x, height / 2, 0.02]);
       for (let node = 0; node < 4; node += 1) {
-        addMesh(group, new THREE.TorusGeometry(0.06, 0.011, 12, 32), bambooNode, [x, 0.06 + (node * height) / 3, 0.02]);
+        addMesh(group, new THREE.TorusGeometry(0.06, 0.011, 12, 32), bambooNode, [x, 0.06 + (node * height) / 3, 0.02], [1, 1, 1], [Math.PI / 2, 0, 0]);
       }
     }
     for (let leafIndex = 0; leafIndex < 6; leafIndex += 1) {
@@ -131,7 +130,7 @@ function createOfferingModel(id, materials, ritualMaterials = {}) {
       new THREE.Vector3(0.22, 0.09, 0)
     ]);
     addMesh(group, new THREE.TubeGeometry(stemCurve, 24, 0.012, 12), bambooNode, [0, 0, 0]);
-  } else if (["pogang", "pulut", "pekasam-babi", "pekasam-ikan", "beras-pulut", "beras-biasa", "kapur"].includes(id)) {
+  } else if (["pogang", "plain-pogang", "pulut", "white-pulut", "pekasam-babi", "pekasam-ikan", "beras-pulut", "beras-biasa", "kapur"].includes(id)) {
     addBowl(id === "pekasam-babi" || id === "pekasam-ikan" ? clay : ceramic);
     if (id === "pekasam-babi") {
       for (const [offset, rot] of [[-0.07, 0.18], [0.06, -0.22]]) {
@@ -221,6 +220,7 @@ function createLonghouse(materials, thatchMaterial, bambooMat) {
   beam([14.5, 0.34, 17], [0, HOUSE_FLOOR, 1.5]);
   for (let x = -6.2; x <= 6.21; x += 1.55) {
     for (const z of [-5.5, 2.5, 8]) beam([0.18, 3.1, 0.18], [x, -1.2, z], darkWood);
+    if (Math.abs(x) < 0.6) continue;
     beam([0.16, 4.5, 0.16], [x, 1.95, -5.5], darkWood);
     beam([0.16, 4.5, 0.16], [x, 1.95, 8], darkWood);
   }
@@ -274,16 +274,7 @@ function fitModelToSize(model, width, x, z, floorY = 0) {
   return model;
 }
 
-function makeBambooMaterials() {
-  return {
-    bamboo: material(0xbca05d, 0.83),
-    wood: material(0x574532, 0.92),
-    cloth: material(0x884636, 0.92),
-    label: material(0xe7dbbb, 0.82)
-  };
-}
-
-export function createPadawanScene({ container, onReady, onAssetError, onNearbyChange, onRestriction, onAreaChange }) {
+export function createPadawanScene({ container, onReady, onAssetError, onNearbyChange, onRestriction, onAreaChange, onGongDistance }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9aab99);
   scene.fog = new THREE.FogExp2(0x9aab99, 0.0095);
@@ -316,7 +307,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
 
   const assetManager = new GameAssetManager(renderer);
   const pbrLibrary = createPBRMaterialLibrary(renderer, scene);
-  const keys = new Set();
+  const keys = createMovementKeys(() => paused);
   const touchDirections = new Set();
   const targets = [];
   const characters = [];
@@ -331,11 +322,19 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   let dragPointer = null;
   let dragX = 0;
   let dragY = 0;
-  let activeStage = "arrival";
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let activeStage = "start";
   let procession = null;
-  let dukunBriefingTarget = null;
+  let nextTarget = "";
+  const tables = new Map();
+  const gathered = new THREE.Group();
+  const doorway = new THREE.Group();
+  const lamplight = new THREE.PointLight(0xffbb76, 21, 11);
+  const gong = new THREE.Group();
+  const stationary = new Set(["start", "elder-introduction", "ritual-readiness", "guna-offering",
+    "symbolic-ceremony", "began-sandek", "historical-reflection", "completed"]);
   let perihActive = false;
-  let nyaruokOpen = false;
+
   let lastRestriction = "";
   let pbrMaterials = null;
   let barukExterior = null;
@@ -348,18 +347,13 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     object.position.set(...position);
     scene.add(object);
     const label = createLabel(title, [id === "panggah" ? 2.35 : 1.8, 0.36, 1]);
-    label.position.set(position[0], position[1] + 0.75, position[2]);
+    const labelHeight = ["elder", "dukun-briefing"].includes(id) ? 2.1 : id === "mat" ? 0.8 : 1.7;
+    label.position.set(position[0], position[1] + labelHeight, position[2]);
+    label.visible = false;
     scene.add(label);
-    labels.push({ target, label });
+    labels.push({ target, label, width: label.scale.x });
     targets.push(target);
     return target;
-  }
-
-  function makeMarker(color = 0xd6bc85) {
-    const group = new THREE.Group();
-    const mat = material(color, 0.72, { emissive: color, emissiveIntensity: 0.06 });
-    addMesh(group, new THREE.IcosahedronGeometry(0.3, 1), mat, [0, 0.3, 0]);
-    return group;
   }
 
   function addCharacter(assetId, position, role, scale = 0.82) {
@@ -374,7 +368,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       if (role === "dukun") {
         model.userData.pantang = Object.freeze({
           canWalkUnderClothesline: canDukunWalkUnderClothesline(),
-          canFeedAnimal: canDukunFeedAnimal(),
+          canFeedAnimal: canDukunFeedAnimal,
           canEatFood: canDukunEatFood
         });
       }
@@ -490,8 +484,6 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     addMesh(interior, new RoundedBoxGeometry(6.6, 0.1, 6.6, 3, 0.02), pbrMaterials.wood,
       [BARUK_CENTER_X, BARUK_FLOOR_Y - 0.05, BARUK_CENTER_Z]);
 
-    // A simple interior shell appears after the player passes through the doorway.
-    // Its front opening is aligned with the collision gap in padawan-baruk.js.
     const wallMaterial = material(0x67543b, 0.94, { side: THREE.DoubleSide });
     const wallRadius = 3.3;
     const doorwayCenter = Math.asin(BARUK_ENTRANCE_X / wallRadius);
@@ -553,19 +545,15 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     interiorLight.visible = false;
     scene.add(interiorLight);
 
-    const entranceLabel = createLabel("Enter the Baruk", [2.1, 0.42, 1]);
-    entranceLabel.position.set(BARUK_ENTRANCE_X, BARUK_FLOOR_Y + 0.85, -9.85);
-    scene.add(entranceLabel);
-
     const target = addTarget(
       "panggah",
       "Panggah · Baruk interior",
-      "You are inside Panggah (Baruk), where the main ceremony takes place. The Sanggar stands at the center beside the altar.",
-      makeMarker(0xc6ad7c),
-      [BARUK_ENTRANCE_X, BARUK_FLOOR_Y + 1.05, -10.9],
+      "The community presents offerings to the spirit associated with Tengkorak Panggah, the skull kept here. It is believed to protect and bless the village.",
+      new THREE.Group(),
+      [BARUK_ENTRANCE_X, BARUK_FLOOR_Y, -12.6],
       { interactionRadius: 1.45 }
     );
-    return { group: interior, light: interiorLight, entranceLabel, target };
+    return { group: interior, light: interiorLight, target };
   }
 
   function syncBarukView() {
@@ -574,7 +562,6 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     if (barukInterior) {
       barukInterior.group.visible = inside;
       barukInterior.light.visible = inside;
-      barukInterior.entranceLabel.visible = !inside;
       barukInterior.target.visible = inside;
       barukInterior.target.object.visible = inside;
     }
@@ -585,7 +572,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   }
 
   function createForestTrail() {
-    const points = [[-2, -6.2], [-3.5, -11.2], [-5.2, -16.1], [-8.4, -21.1], [-11, -26]];
+    const points = [[-5, -6], [-9, -10], [-11, -16], [-11, -21], [-11, -26]];
     const trailMaterial = pbrMaterials.ground.clone();
     trailMaterial.color.set(0x8e8064);
     trailMaterial.displacementScale = 0.018;
@@ -621,7 +608,8 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
 
   async function buildForest() {
     const treeSpots = [
-      [-21, -30, 7], [-29, -20, 8], [-28, -5, 7], [-24, 11, 6], [-18, 25, 8],
+      [-15, -27, 9], [-7, -26, 8], [-14, -19, 9], [-6, -20, 8], [-16, -13, 8],
+      [-6, 18, 8], [6, 21, 9], [-5, 24, 7], [-21, -30, 7], [-29, -20, 8], [-28, -5, 7], [-24, 11, 6], [-18, 25, 8],
       [-12, -38, 8], [-3, -36, 9], [9, -35, 8], [20, -31, 7], [29, -18, 8],
       [28, 0, 7], [24, 18, 8], [16, 30, 7], [4, 34, 8], [-12, 34, 8], [-31, 16, 7]
     ];
@@ -670,46 +658,105 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     stats.logs = logPlacements.length;
   }
 
-  async function buildMaterialTables(bambooMaterials, ritualMaterials) {
-    const positions = [
-      [-3.25, HOUSE_FLOOR, 2], [-1.05, HOUSE_FLOOR, 2], [1.25, HOUSE_FLOOR, 2], [3.5, HOUSE_FLOOR, 2],
-      [-3.25, HOUSE_FLOOR, -1.5], [-1.05, HOUSE_FLOOR, -1.5], [1.25, HOUSE_FLOOR, -1.5], [3.5, HOUSE_FLOOR, -1.5],
-      [-3.25, HOUSE_FLOOR, -4], [-1.05, HOUSE_FLOOR, -4], [1.25, HOUSE_FLOOR, -4], [3.5, HOUSE_FLOOR, -4]
-    ];
-    await Promise.all(PADAWAN_PREPARATION_ITEMS.map(async ({ id, name: title }, index) => {
-      const [x, , z] = positions[index];
+  async function buildMaterialTables(ritualMaterials) {
+    const positions = {
+      "yellow-bamboo": [-12, -5], "green-bamboo": [-9, -5], "daun-kik": [-12, -11],
+      pogang: [-3.5, -4], "plain-pogang": [-3.5, -1.4], pulut: [3.5, -4], "white-pulut": [3.5, -1.4],
+      "pekasam-babi": [3.5, 1.4], "pekasam-ikan": [3.5, 4.2],
+      "beras-pulut": [-3.5, 4.2], "beras-biasa": [-3.5, 7.2], telur: [3.5, 7.2],
+      sirih: [-9, 5], "buah-pinang": [-3.5, 1.4], kapur: [-5.8, 1.4]
+    };
+    for (const item of [...PADAWAN_KNOWLEDGE.materials, ...PADAWAN_DECOYS]) {
+      const [x, z] = positions[item.id];
       const table = new THREE.Group();
       addMesh(table, new RoundedBoxGeometry(1.28, 0.12, 1.05, 4, 0.025), pbrMaterials.wood, [0, 0.94, 0]);
       for (const dx of [-0.49, 0.49]) for (const dz of [-0.37, 0.37]) {
         addMesh(table, new THREE.CylinderGeometry(0.045, 0.055, 0.93, 16), pbrMaterials.wood, [dx, 0.47, dz]);
       }
-      let model;
-      if (id === "pogang") {
-        model = await assetManager.instantiate("ritual/pogang", { useLOD: false });
-        fitModelToSize(model, 0.56, 0, 0);
-        model.position.y += 1.0;
+      const model = new THREE.Group();
+      if (item.id === "pogang" || item.id === "plain-pogang") {
+        const pogang = await assetManager.instantiate("ritual/pogang", { useLOD: false });
+        fitModelToSize(pogang, 0.6, 0, 0);
+        pogang.traverse(mesh => {
+          if (mesh.material?.name === "Cooked rice") {
+            mesh.material = mesh.material.clone();
+            mesh.material.color.set(item.id === "pogang" ? 0xf6b521 : 0xf4eddb);
+          }
+        });
+        model.add(pogang);
       } else {
-        model = createOfferingModel(id, pbrMaterials, ritualMaterials);
-        model.position.y = 1.03;
+        model.add(createOfferingModel(item.id, pbrMaterials, ritualMaterials));
       }
+      model.position.y = 1.03;
       table.add(model);
-      const itemTarget = addTarget(id, title, `${title}: ${getMaterialNote(id)} The project brief does not specify a quantity.`, table, [x, HOUSE_FLOOR, z], { interactionRadius: 1.45 });
-      itemTarget.object.position.set(x, HOUSE_FLOOR, z);
-      stats.materials += 1;
-    }));
+      addTarget(item.id, item.name, item.description, table, [x, x < -7 ? 0 : 0.55, z], { interactionRadius: 1.65 });
+      tables.set(item.id, table);
+      if (item.location) {
+        const copy = model.clone();
+        const i = gathered.children.length;
+        copy.position.set((i % 4 - 1.5) * 0.57, 0.06, (Math.floor(i / 4) - 1) * 0.54);
+        copy.scale.setScalar(0.8);
+        gathered.add(copy);
+        stats.materials++;
+      }
+    }
   }
 
-  function getMaterialNote(id) {
-    return PADAWAN_PREPARATION_ITEMS.find((item) => item.id === id)?.note ?? "Ritual material.";
-  }
+  function buildLandmarks() {
+    const points = {
+      elder: [-2, 0.55, 4.5], mat: [-3.5, 0.55, 1.4], "dukun-briefing": [4, 0.55, 1],
+      "forest-path": [-11, 0, -16], guna: [-11, 0, -26], procession: [3.4, 0.55, 0],
+      home: [0, 0.55, 2.2], biya: [0, 0.55, 0.3], "pak-biya": [0, 0.55, -2.5],
+      nyaruok: [0, 0, 12], trail: [0, 0, 20], neighbours: [0, 0, 29]
+    };
+    for (const [id, position] of Object.entries(points)) {
+      const item = PADAWAN_KNOWLEDGE.interactables.find(entry => entry.id === id);
+      addTarget(id, item.name, item.description, new THREE.Group(), position, { interactionRadius: 1.9 });
+    }
+    const mat = new THREE.Group();
+    addMesh(mat, new THREE.BoxGeometry(2.7, 0.04, 2.1), material(0xad7e49), [0, 0, 0]);
+    for (let i = -9; i <= 9; i++) {
+      addMesh(mat, new THREE.BoxGeometry(2.68, 0.012, 0.04), material(Math.abs(i) > 6 ? 0x823c29 : 0xc59860), [0, 0.023, i * 0.1]);
+    }
+    mat.position.set(...points.mat);
+    mat.add(gathered);
+    scene.add(mat);
+    const sleepingMat = mat.clone(false);
+    sleepingMat.add(...mat.children.filter(child => child.isMesh).map(child => child.clone()));
+    sleepingMat.position.set(0, 0.56, 6.7);
+    scene.add(sleepingMat);
 
-  function createForestClearings() {
-    // Guna is a learning stop only; its physical appearance is intentionally not reconstructed.
-    const gunaTarget = addTarget("guna", "Guna learning stop", "Guna is described as batu jadian associated with ikan semah.", new THREE.Group(), [-11, 0, -26], { interactionRadius: 1.8 });
-    gunaTarget.object.position.set(-11, 0, -26);
-
-    const nyaruokTarget = addTarget("nyaruok", "Nyaruok route", "The community travels to another village to strengthen relationships. The destination is not named in the supplied account, so the journey ends at the forest edge.", makeMarker(0x9ba789), [0, 0, -34], { interactionRadius: 1.8 });
-    nyaruokTarget.object.position.set(0, 0, -34);
+    // The bamboo grove frames the two sample colours at its edge.
+    const stalk = new THREE.CylinderGeometry(0.055, 0.095, 5, 8);
+    for (let i = 0; i < 18; i++) {
+      const x = -15 + (i % 9) * 0.84;
+      const z = -7.6 + Math.sin(i * 7) * 0.75;
+      addMesh(scene, stalk, material(i % 4 ? 0x5a7739 : 0xbca13f), [x, 2.35, z], [1, 1, 1], [0, 0, Math.sin(i) * 0.12]);
+    }
+    // Illustrative surroundings only. The stone does not claim to reproduce Guna.
+    addMesh(scene, new THREE.DodecahedronGeometry(0.86, 1), material(0x626a52), [-11, 0.44, -26], [1.25, 1, 1.1]);
+    addMesh(scene, new THREE.SphereGeometry(1, 32, 18), material(0x586645), [17, -0.7, 16], [7, 5, 8]);
+    addMesh(scene, new THREE.BoxGeometry(3.5, 0.04, 72), material(0x407878, 0.25), [-19, 0, 0]);
+    for (let i = 0; i < 8; i++) {
+      addMesh(scene, new THREE.BoxGeometry(1.8, 0.08, 9), material(i % 2 ? 0x9a804d : 0xab945b), [-13 + i * 1.9, 0, 18]);
+    }
+    addMesh(scene, new THREE.BoxGeometry(2.8, 0.05, 23), material(0x99805c), [0, 0.06, 21]);
+    for (const x of [-5.6, 5.6]) {
+      addMesh(scene, new THREE.BoxGeometry(7, 2.5, 5), pbrMaterials.wood, [x, 1.45, 33]);
+      addMesh(scene, new THREE.ConeGeometry(5.7, 2.6, 4), thatchMaterial, [x, 3.9, 33], [1, 1, 0.8], [0, Math.PI / 4, 0]);
+      addMesh(scene, new THREE.BoxGeometry(1.3, 2.1, 0.1), material(0x33261c), [x, 1.2, 30.5]);
+    }
+    for (const dx of [-2.6, 2.6]) {
+      addMesh(doorway, new THREE.BoxGeometry(3.2, 3.4, 0.14), pbrMaterials.wood, [dx, 2, 2.05]);
+    }
+    addMesh(doorway, new THREE.BoxGeometry(2.1, 0.6, 0.18), pbrMaterials.wood, [0, 3.45, 2.05]);
+    for (const x of [-0.78, 0.78]) addMesh(gong, new THREE.BoxGeometry(0.08, 1.92, 0.1), pbrMaterials.wood, [x, 0.96, 0]);
+    addMesh(gong, new THREE.BoxGeometry(1.85, 0.08, 0.12), pbrMaterials.wood, [0, 1.94, 0]);
+    addMesh(gong, new THREE.CylinderGeometry(0.68, 0.68, 0.18, 48), material(0x8d6230, 0.4), [0, 1.19, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+    addMesh(gong, new THREE.SphereGeometry(0.2, 24, 12), material(0xd59133, 0.28), [0, 1.19, 0.09]);
+    gong.position.set(...points["pak-biya"]);
+    lamplight.position.set(-1, 2.9, -0.6);
+    scene.add(doorway, gong, lamplight);
   }
 
   async function build() {
@@ -737,9 +784,8 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       barukInterior = createBarukInterior(sanggarModel);
       syncBarukView();
 
-      const bamboo = makeBambooMaterials();
-      await buildMaterialTables(bamboo, ritualMaterials);
-      createForestClearings();
+      await buildMaterialTables(ritualMaterials);
+      buildLandmarks();
       await buildForest();
 
       await Promise.all([
@@ -754,15 +800,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       ]);
       const mainDukun = characters.filter((character) => character.userData.role === "dukun");
       procession = { actors: mainDukun, progress: 0, active: false, resolve: null };
-      const leadDukun = mainDukun[0];
-      dukunBriefingTarget = addTarget("dukun-briefing", "Qualified dukun", "The ritual requires qualified dukun. They present offerings at Guna before returning to Panggah.", new THREE.Group(),
-        [leadDukun.position.x, leadDukun.position.y + 1.2, leadDukun.position.z], { interactionRadius: 1.7 });
-
-      const perihShelter = new THREE.Group();
-      addMesh(perihShelter, new THREE.BoxGeometry(3.8, 0.06, 2.5), pbrMaterials.wood, [0, 0.04, 0]);
-      const shelterTarget = addTarget("home", "Residential area", "Perih restrictions apply to villagers. The player remains within the permitted residential area while time advances.", perihShelter, [0, HOUSE_FLOOR, 5.4]);
-      shelterTarget.object.position.set(0, HOUSE_FLOOR, 5.4);
-
+      setStage("start");
       ready = true;
       onReady?.();
     } catch (error) {
@@ -772,13 +810,89 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   }
 
   function targetAllowed(target) {
-    if (target.id === "panggah") return activeStage === "arrival" && isInsideBaruk(camera.position.x, camera.position.z);
-    if (target.id === "dukun-briefing") return activeStage === "arrival";
-    if (PADAWAN_PREPARATION_ITEMS.some(({ id }) => id === target.id)) return activeStage === "preparation";
-    if (target.id === "guna") return activeStage === "guna";
-    if (target.id === "nyaruok") return activeStage === "nyaruok" && nyaruokOpen;
-    if (target.id === "home") return isPerihActive(activeStage);
-    return true;
+    if (activeStage === "item-collection") return tables.has(target.id) && target.object.visible;
+    return target.id === nextTarget && !procession?.active;
+  }
+
+  function setView(x, y, z, tx, ty, tz) {
+    camera.position.set(x, y, z);
+    camera.lookAt(tx, ty, tz);
+    syncBarukView();
+  }
+
+  function setStage(stage) {
+    activeStage = stage;
+    perihActive = isPerihActive(stage);
+    nextTarget = "";
+    blur();
+    if (procession.active) {
+      procession.active = false;
+      procession.resolve?.(false);
+      procession.resolve = null;
+    }
+    const views = {
+      start: [17, 9, 21, 0, 2, -6],
+      introduction: [0, 2, 7.6, -2, 1.45, 4.5],
+      "elder-introduction": [-2, 2, 6.2, -2, 1.8, 4.5],
+      "ritual-readiness": [-5, 3.1, 10, -7, 0.5, 18],
+      "village-exploration": [0, 2, 6.9, -3.5, 1, 1.4],
+      "item-collection": [-1, 2, 4, -3, 1.5, 0],
+      "dukun-taboo-training": [2, 2, 4.2, 4, 1.5, 1],
+      "preparation-validation": [-1, 2, 4, -3.5, 0.6, 1.4],
+      "journey-to-guna": [-9, 2, -10, -11, 1.2, -17],
+      "guna-offering": [-10, 2, -22, -11, 0.95, -26],
+      "sebbang-sarang-procession": [2.5, 2, 4, 3.4, 1.2, 0],
+      "panggah-entry": [0.4, 4.38, -10.55, 0, 3.8, -13.5],
+      "symbolic-ceremony": [1, 4.38, -11.7, 0, 3.8, -14],
+      "perih-start": [0, 2, 6.8, 0, 1.5, 2],
+      "perih-restrictions": [0, 2, 5.5, 0, 1.5, 2],
+      "began-sandek": [19, 6, 18, 11, 3, 8],
+      biya: [0, 2, 4.4, 0, 1.5, 0],
+      "pak-biya": [0, 2, 6.7, 0, 1.5, -2.5],
+      nyaruok: [0, 2, 8.5, 0, 1.5, 16],
+      "historical-reflection": [0, 2, 25, 0, 1.5, 30],
+      completed: [14, 6, 17, 0, 2, -5]
+    };
+    resize();
+    setView(...views[stage]);
+    gathered.visible = stage === "preparation-validation";
+    doorway.visible = perihActive || stage === "biya";
+    lamplight.visible = stage === "pak-biya";
+    gong.visible = lamplight.visible || stage === "panggah-entry" || stage === "symbolic-ceremony";
+    if (lamplight.visible) gong.position.set(0, 0.55, -2.5);
+    else gong.position.set(2.2, BARUK_FLOOR_Y, -14.7);
+    scene.fog.density = ["journey-to-guna", "guna-offering", "began-sandek"].includes(stage) ? 0.042 : 0.012;
+    for (const table of tables.values()) table.visible = stage === "item-collection";
+    const residents = characters.filter(actor => actor.userData.role === "villager");
+    residents.forEach((actor, i) => {
+      actor.visible = !perihActive && stage !== "item-collection";
+      const positions = [[-2, 4.5], [4.8, 3.2], [-5, -2], [4.8, -2]];
+      if (stage === "pak-biya") positions.splice(0, 4, [-2, -2], [2, -2], [-2, 0], [2, 0]);
+      if (stage === "nyaruok" || stage === "historical-reflection") positions.splice(0, 4, [-1.6, 29], [1.6, 29], [-1.5, 12], [1.5, 12]);
+      const [x, z] = positions[i];
+      actor.position.set(x, z > 10 ? 0.08 : 0.55, z);
+      actor.rotation.y = z > 10 ? Math.PI : 0;
+    });
+    const visitor = characters.find(actor => actor.userData.role === "visitor");
+    visitor.visible = stage === "biya";
+    visitor.position.set(stage === "biya" ? 1.8 : 0, 0.55, stage === "biya" ? -1.8 : -6);
+    procession.actors.forEach((actor, i) => {
+      const placements = {
+        "dukun-taboo-training": [4 - i * 1.7, 0.55, 1 - i],
+        "preparation-validation": [-4 + i * 1.7, 0.55, -1],
+        "journey-to-guna": [-10.5 - i * 0.5, 0, -13 - i],
+        "guna-offering": [-12.6 + i * 1.6, 0, i === 1 ? -27.5 : -25.5],
+        "sebbang-sarang-procession": [0.4, 0.55, 6 + i * 1.3],
+        "panggah-entry": [-1.6 + i * 1.6, BARUK_FLOOR_Y, -14.4],
+        "symbolic-ceremony": [-1.6 + i * 1.6, BARUK_FLOOR_Y, -14.4],
+        "began-sandek": [14.9 + i * 1.25, 4.08, 15 - i * 0.65]
+      };
+      actor.visible = Boolean(placements[stage]);
+      if (actor.visible) actor.position.set(...placements[stage]);
+      actor.rotation.y = ["journey-to-guna", "sebbang-sarang-procession", "began-sandek"].includes(stage) ? Math.PI : 0;
+      actor.userData.currentAnimation = "Idle";
+    });
+    updateTarget();
   }
 
   function updateTarget() {
@@ -787,7 +901,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     for (const target of targets) {
       if (!targetAllowed(target) || !target.visible) continue;
       const distance = Math.hypot(target.position.x - camera.position.x, target.position.z - camera.position.z);
-      if (distance > target.interactionRadius || distance < 0.1) continue;
+      if (distance > target.interactionRadius) continue;
       if (distance < closestDistance) {
         closest = target;
         closestDistance = distance;
@@ -797,23 +911,38 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       activeTarget = closest;
       onNearbyChange?.(closest ? { id: closest.id, title: closest.title, description: closest.description } : null);
     }
-    labels.forEach(({ target, label }) => {
-      label.visible = targetAllowed(target) && target.visible && camera.position.distanceTo(label.position) < 18;
+    labels.forEach(({ target, label, width }) => {
+      const distance = camera.position.distanceTo(label.position);
+      label.visible = targetAllowed(target) && target.visible && distance < (tables.has(target.id) ? 5 : 20);
+      if (label.visible) {
+        // Cap labels at close range while keeping distant landmarks readable.
+        const size = Math.min(width, distance * Math.min(0.48, 285 / container.clientHeight));
+        label.scale.set(size, size * 0.2, 1);
+      }
     });
   }
 
   function resolveMovement(x, z) {
     let nextX = THREE.MathUtils.clamp(x, -33, 33);
     let nextZ = THREE.MathUtils.clamp(z, -39, 39);
-    const ruleStage = perihActive ? "perih" : activeStage;
-    const constrained = constrainPadawanPosition(nextX, nextZ, ruleStage);
+    if (activeStage === "sebbang-sarang-procession") {
+      nextZ = THREE.MathUtils.clamp(nextZ, -5, 7.5);
+      nextX = THREE.MathUtils.clamp(nextX, 0, 6.3);
+    }
+    if (activeStage === "panggah-entry") {
+      nextX = THREE.MathUtils.clamp(nextX, -3, 3);
+      nextZ = THREE.MathUtils.clamp(nextZ, -16.4, -10.48);
+    } else if (nextZ < -6.2 && Math.abs(nextX) < 4 && nextZ > -18) {
+      return [camera.position.x, camera.position.z];
+    }
+    const constrained = constrainPadawanPosition(nextX, nextZ, activeStage);
     if (constrained.restricted) {
       nextX = constrained.x;
       nextZ = constrained.z;
-      const restrictionId = ruleStage === "perih" ? "perih" : "procession";
-      const message = ruleStage === "perih"
-        ? "Perih is active. Remain inside the permitted residential area."
-        : "Stay beside the procession path until the dukun have passed.";
+      const restrictionId = activeStage;
+      const message = perihActive ? "Perih is active. Stay inside your home until Biya."
+        : activeStage === "dukun-taboo-training" ? "The Dukun must go around the clothesline."
+        : "Keep the centre clear. Remain beside the procession until the Dukun enter the Panggah.";
       if (lastRestriction !== restrictionId) onRestriction?.(message);
       lastRestriction = restrictionId;
     } else {
@@ -829,48 +958,58 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   function animate(timestamp) {
     if (disposed) return;
     animationId = requestAnimationFrame(animate);
-    const delta = Math.min(clock.getDelta(), 0.05);
+    const elapsed = clock.getDelta();
+    const delta = Math.min(elapsed, 0.05);
+    if (ready && activeStage === "start" && !reduceMotion) {
+      const sweep = Math.sin(timestamp * 0.00017);
+      camera.position.set(17 + sweep * 4, 9 + sweep, 21 - sweep * 3);
+      camera.lookAt(0, 2, -6);
+    }
     if (!paused) {
       for (const character of characters) {
+        if (!character.visible) continue;
         character.userData.animationTime += delta;
         animateBidayuhCharacter(character, character.userData.currentAnimation ?? "Idle", character.userData.animationTime);
       }
       if (procession?.active) {
-        procession.progress = Math.min(1, procession.progress + delta / 8.5);
+        procession.progress = Math.min(1, procession.progress + Math.min(elapsed, 0.25) / 8.5);
         const p = procession.progress;
-        const barukArrivalPositions = [[-1.35, -14.4], [1.35, -14.4], [0.42, -15.15]];
         procession.actors.forEach((actor, index) => {
-          const start = new THREE.Vector3(-1 + index, 0, -28 - index * 0.6);
-          const [endX, endZ] = barukArrivalPositions[index];
-          const end = new THREE.Vector3(endX, BARUK_FLOOR_Y, endZ);
-          const bend = Math.sin(p * Math.PI) * 2.1;
-          actor.position.set(THREE.MathUtils.lerp(start.x, end.x, p) + bend, THREE.MathUtils.lerp(start.y, end.y, p), THREE.MathUtils.lerp(start.z, end.z, p));
-          actor.rotation.y = Math.atan2(end.x - start.x, end.z - start.z);
+          const z = THREE.MathUtils.lerp(6 + index * 1.3, -12.7 + index * 0.9, p);
+          actor.position.set(0.4, z > -6.2 ? 0.55 : barukFloorAt(0.4, z), z);
           actor.userData.currentAnimation = p < 1 ? "Walk" : "Idle";
         });
+        const middle = procession.actors[1].position;
+        camera.lookAt(middle.x, middle.y + 1.15, middle.z);
+        onGongDistance?.(camera.position.distanceTo(middle));
         if (p >= 1) {
           procession.active = false;
-          procession.resolve?.(true);
+          procession.resolve?.(procession.actors.every(actor => isInsideBaruk(actor.position.x, actor.position.z)));
           procession.resolve = null;
         }
       }
-      if (dukunBriefingTarget && procession?.actors[0] && activeStage === "arrival") {
-        dukunBriefingTarget.position.copy(procession.actors[0].position).add(new THREE.Vector3(0, 1.2, 0));
-        const label = labels.find((entry) => entry.target === dukunBriefingTarget)?.label;
-        if (label) label.position.copy(dukunBriefingTarget.position).add(new THREE.Vector3(0, 0.75, 0));
+      if (activeStage === "journey-to-guna") {
+        procession.actors.forEach((actor, index) => {
+          const targetZ = Math.max(-26 - index * 0.6, camera.position.z - 3 - index);
+          const step = Math.min(3 * delta, Math.max(0, actor.position.z - targetZ));
+          actor.position.z -= step;
+          actor.userData.currentAnimation = step > 0 ? "Walk" : "Idle";
+        });
       }
+      if (activeStage === "pak-biya") onGongDistance?.(camera.position.distanceTo(gong.position));
       const forwardInput = Number(keys.has("up") || touchDirections.has("up")) - Number(keys.has("down") || touchDirections.has("down"));
       const sideInput = Number(keys.has("right") || touchDirections.has("right")) - Number(keys.has("left") || touchDirections.has("left"));
-      if (forwardInput || sideInput) {
+      if (!stationary.has(activeStage) && !procession.active && (forwardInput || sideInput)) {
         const direction = new THREE.Vector3(sideInput, 0, forwardInput).normalize().multiplyScalar(4.2 * delta);
         const forward = new THREE.Vector3(-Math.sin(camera.rotation.y), 0, -Math.cos(camera.rotation.y));
         const right = new THREE.Vector3(Math.cos(camera.rotation.y), 0, -Math.sin(camera.rotation.y));
-        camera.position.addScaledVector(forward, direction.z);
-        camera.position.addScaledVector(right, direction.x);
-        [camera.position.x, camera.position.z] = resolveMovement(camera.position.x, camera.position.z);
+        const desired = camera.position.clone().addScaledVector(forward, direction.z).addScaledVector(right, direction.x);
+        [camera.position.x, camera.position.z] = resolveMovement(desired.x, desired.z);
       }
-      const playerHeight = barukFloorAt(camera.position.x, camera.position.z) + PLAYER_HEIGHT;
-      camera.position.y = THREE.MathUtils.lerp(camera.position.y, playerHeight, Math.min(1, delta * 12));
+      if (!stationary.has(activeStage)) {
+        const playerHeight = barukFloorAt(camera.position.x, camera.position.z) + PLAYER_HEIGHT;
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, playerHeight, Math.min(1, delta * 12));
+      }
       syncBarukView();
       updateTarget();
     }
@@ -881,30 +1020,16 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     const width = container.clientWidth;
     const height = container.clientHeight;
     if (!width || !height) return;
+    // Keep the subject in the unobstructed part of the view beside the story.
+    const framing = activeStage !== "start" && activeStage !== "completed";
+    const dx = framing && width > 690 ? -Math.min(204, width * 0.215) : 0;
+    const dy = framing && width <= 690 ? height * 0.205 : 0;
+    camera.setViewOffset(width, height, dx, dy, width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
   }
 
-  function keyDirection(key) {
-    const value = key.toLowerCase();
-    if (value === "w" || key === "ArrowUp") return "up";
-    if (value === "s" || key === "ArrowDown") return "down";
-    if (value === "a" || key === "ArrowLeft") return "left";
-    if (value === "d" || key === "ArrowRight") return "right";
-    return "";
-  }
-
-  function keyDown(event) {
-    if (paused) return;
-    if (event.target instanceof HTMLElement && event.target.closest("button,input,select,a")) return;
-    const direction = keyDirection(event.key);
-    if (direction) {
-      event.preventDefault();
-      keys.add(direction);
-    }
-  }
-  function keyUp(event) { keys.delete(keyDirection(event.key)); }
   function pointerDown(event) {
     if (paused || event.button !== 0) return;
     dragPointer = event.pointerId;
@@ -931,8 +1056,8 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   let thatchMaterial = material(0x92794e, 0.96);
   const observer = new ResizeObserver(resize);
   observer.observe(container);
-  window.addEventListener("keydown", keyDown);
-  window.addEventListener("keyup", keyUp);
+  window.addEventListener("keydown", keys.keyDown);
+  window.addEventListener("keyup", keys.keyUp);
   window.addEventListener("blur", blur);
   renderer.domElement.addEventListener("pointerdown", pointerDown);
   renderer.domElement.addEventListener("pointermove", pointerMove);
@@ -943,55 +1068,41 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   animate();
 
   return {
-    begin() {
-      camera.position.set(0, HOUSE_FLOOR + PLAYER_HEIGHT, 5.2);
-      camera.rotation.set(0, 0, 0);
-      camera.lookAt(0, 1.8, -6);
-      activeTarget = null;
-      keys.clear();
-      touchDirections.clear();
-      paused = false;
-      renderer.domElement.focus({ preventScroll: true });
+    setStage,
+    setObjective(id, collected, day) {
+      const previousTarget = nextTarget;
+      nextTarget = id;
+      if (activeStage === "item-collection") {
+        for (const [key, table] of tables) table.visible = !collected.includes(key);
+      }
+      if (activeStage === "dukun-taboo-training" && !id && previousTarget === "dukun-briefing") {
+        setView(4.6, 2, 2.7, 5.3, 2.5, -0.5);
+      }
+      if (activeStage === "perih-restrictions") {
+        characters.find(actor => actor.userData.role === "visitor").visible = day === 2;
+        if (day > 1) setView(0, 2, 4.4, 0, 1.52, -6);
+      }
+      updateTarget();
+    },
+    showLonghouse() { setView(16, 7, 19, 0, 2, -4); },
+    returnIndoors() {
+      if (activeStage === "perih-restrictions") setView(0, 2, 5.5, 0, 1.5, 2);
     },
     setPaused(value) {
       paused = Boolean(value);
-      keys.clear();
-      touchDirections.clear();
+      blur();
       if (paused) {
         activeTarget = null;
         onNearbyChange?.(null);
       }
-    },
-    setStage(stage) {
-      activeStage = stage;
-      perihActive = isPerihActive(stage);
-      nyaruokOpen = stage === "nyaruok";
-      if (stage === "procession" && isRestrictedProcessionPosition(camera.position.x, camera.position.z)) {
-        camera.position.x = constrainPadawanPosition(camera.position.x, camera.position.z, stage).x;
-        onRestriction?.("Stay beside the procession path until the dukun have passed.");
-      }
-      if (stage === "panggah") {
-        camera.position.set(BARUK_ENTRANCE_X, BARUK_FLOOR_Y + PLAYER_HEIGHT, -11.25);
-        camera.lookAt(BARUK_SANGGAR_POSITION[0], BARUK_FLOOR_Y + 1.0, BARUK_SANGGAR_POSITION[2]);
-        procession?.actors.forEach((actor, index) => {
-          const positions = [[-1.35, -14.4], [1.35, -14.4], [0.42, -15.15]];
-          actor.position.set(positions[index][0], BARUK_FLOOR_Y, positions[index][1]);
-          actor.lookAt(BARUK_SANGGAR_POSITION[0], BARUK_FLOOR_Y + 0.95, BARUK_SANGGAR_POSITION[2]);
-          actor.userData.currentAnimation = "Offering";
-        });
-      }
-      if (perihActive) camera.position.set(0, HOUSE_FLOOR + PLAYER_HEIGHT, 4.8);
-      if (stage === "nyaruok") camera.position.set(0, PLAYER_HEIGHT, -15.2);
-      syncBarukView();
-      activeTarget = null;
-      onNearbyChange?.(null);
     },
     setDirection(direction, pressed) {
       if (pressed) touchDirections.add(direction);
       else touchDirections.delete(direction);
     },
     startProcession() {
-      if (!ready || !procession || procession.active) return Promise.resolve(false);
+      if (activeStage !== "sebbang-sarang-procession" || !ready || !procession || procession.active) return Promise.resolve(false);
+      setView(3.4, 2, 0, 0, 1.6, 6);
       procession.progress = 0;
       procession.active = true;
       characters.filter((character) => character.userData.role === "dukun").forEach((actor) => { actor.userData.currentAnimation = "Walk"; });
@@ -1000,15 +1111,18 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     setTimeOfDay(hour) {
       const night = hour < 6 || hour > 18;
       if (night) {
-        scene.background = new THREE.Color(0x172127);
+        scene.background = new THREE.Color(0x142441);
       } else if (pbrMaterials?.environment?.background) {
         scene.background = pbrMaterials.environment.background;
       } else {
         scene.background = new THREE.Color(0x9aab99);
       }
       scene.fog?.color.set(night ? 0x273137 : 0x9aab99);
-      sun.intensity = night ? 0.28 : 3;
-      hemisphere.intensity = night ? 0.34 : 1.05;
+      const muted = perihActive || activeStage === "sebbang-sarang-procession";
+      sun.position.set(-18 + (hour - 10) * 4, 25 - Math.abs(hour - 12), 14);
+      sun.color.set(hour >= 16 ? 0xffae73 : 0xffe2b2);
+      sun.intensity = night ? 0.28 : muted ? 1.75 : 3;
+      hemisphere.intensity = night ? 0.56 : 1.12;
     },
     setQuality(level) {
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, level === "low" ? 0.85 : level === "balanced" ? 1.35 : 1.8));
@@ -1018,10 +1132,14 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     },
     focusTarget(id) {
       const target = targets.find((entry) => entry.id === id);
-      if (!target) return false;
-      const floor = Math.max(HOUSE_FLOOR, barukFloorAt(target.position.x, target.position.z));
-      camera.position.set(target.position.x, Math.max(floor + PLAYER_HEIGHT, target.position.y + 0.4), target.position.z + target.interactionRadius * 0.7);
-      camera.lookAt(target.position);
+      if (!target || !targetAllowed(target) || paused) return false;
+      const { x, y, z } = target.position;
+      const reverse = activeStage === "nyaruok";
+      const offset = tables.has(id) ? 1.08 : reverse ? -1.4 : id === "pak-biya" ? 1.86 : 1.38;
+      const eye = barukFloorAt(x, z + offset) + PLAYER_HEIGHT;
+      const height = id === "mat" ? 0.24 : tables.has(id) ? 1.18 : 1.12;
+      setView(x, eye, z + offset, x, y + height, z);
+      updateTarget();
       return true;
     },
     getSnapshot() {
@@ -1032,8 +1150,8 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       procession?.resolve?.(false);
       cancelAnimationFrame(animationId);
       observer.disconnect();
-      window.removeEventListener("keydown", keyDown);
-      window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("keydown", keys.keyDown);
+      window.removeEventListener("keyup", keys.keyUp);
       window.removeEventListener("blur", blur);
       renderer.domElement.removeEventListener("pointerdown", pointerDown);
       renderer.domElement.removeEventListener("pointermove", pointerMove);

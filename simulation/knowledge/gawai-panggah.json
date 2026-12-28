@@ -1,12 +1,30 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "ritualId": "gawai-panggah-annah-rais",
   "name": "Gawai Panggah",
   "community": "Bidayuh",
   "location": "Kampung Annah Rais, Padawan",
+  "sourceAttribution": {
+    "mainResource": "Stories from Kampung Annah Rais",
+    "contributors": [
+      {
+        "role": "Ketua Kaum",
+        "name": "Mr Joda",
+        "description": "He explained how people in Kampung Annah Rais used to celebrate Gawai Panggah."
+      },
+      {
+        "role": "Knowledge holder",
+        "name": "Mr Abraham Bowi",
+        "description": "He shared stories about how people in Kampung Annah Rais lived and celebrated Gawai Panggah in the past. He continues the work of his late father, Charles Bowi anak Mayot, by writing about the culture and traditions of Biannah."
+      }
+    ]
+  },
   "readiness": {
-    "allowedMonths": [7, 8],
-    "minimumIntervalYears": 5,
+    "allowedMonths": [
+      7,
+      8
+    ],
+    "requiredIntervalYears": 5,
     "padiMayBePresent": false,
     "requiresQualifiedDukun": true,
     "lastRecordedCelebrationYear": 1990
@@ -17,108 +35,407 @@
     "nyaruokDaysAfterPakBiya": 1
   },
   "beliefs": [
-    {
-      "id": "sejuk-panas",
-      "classification": "traditional-belief",
-      "text": "White padi is considered sejuk and Gawai Panggah is considered panas; the associated spirits cannot coexist."
-    },
-    {
-      "id": "village-protection",
-      "classification": "traditional-belief",
-      "text": "Offerings to Tengkorak Panggah seek village protection, a good harvest and protection from calamities."
-    },
-    {
-      "id": "kemang-geyu",
-      "classification": "traditional-belief",
-      "text": "Kemang and Geyu are believed to follow the dukun after the offering at Guna."
-    },
-    {
-      "id": "nyaruok-spirits",
-      "classification": "traditional-belief",
-      "text": "Evil spirits are believed to be released along the Nyaruok journey."
-    }
+    {"id": "sejuk-panas", "classification": "traditional-belief", "text": "In Annah Rais tradition, people consider white paddy sejuk (cold) and Gawai Panggah panas (hot). They believe the spirits linked to each must stay apart."},
+    {"id": "village-protection", "classification": "traditional-belief", "text": "Offerings to the spirit associated with Tengkorak Panggah seek village protection, a good harvest and safety from misfortune."},
+    {"id": "kemang-geyu", "classification": "traditional-belief", "text": "Kemang and Geyu are believed to follow the dukun after the offering at Guna."},
+    {"id": "nyaruok-spirits", "classification": "traditional-belief", "text": "Unwanted spirits are believed to be released along the Nyaruok journey."}
   ],
   "sacredExpressions": [
-    {
-      "term": "Tra Tra Tra",
-      "classification": "traditional-belief",
-      "context": "Associated with inviting spirits to partake in the offering.",
-      "restriction": "In Kampung Annah Rais, it must not be spoken casually outside its appropriate ritual context; the supplied account warns that doing so could bring undesirable consequences to the village.",
-      "simulationUse": "Educational narration only; never a player command, soundboard effect or repeatable dialogue."
-    }
+    {"term": "Tra Tra Tra", "classification": "traditional-belief", "context": "The ceremonial call follows the symbolic action. It invites spirits to partake in the offering.", "restriction": "In Kampung Annah Rais, the call must not be spoken casually. Inviting the spirits without the offering is believed to bring misfortune to the village.", "simulationUse": "Contextual information only, never a player command or a sound effect."}
   ],
   "materials": [
-    { "id": "yellow-bamboo", "name": "Yellow bamboo", "description": "A type of yellow bamboo found in the forest." },
-    { "id": "daun-kik", "name": "Daun Kik", "description": "Daun kelupis." },
-    { "id": "pogang", "name": "Pogang", "description": "Coloured yellow using turmeric." },
-    { "id": "pulut", "name": "Pulut", "description": "Coloured yellow using turmeric." },
-    { "id": "pekasam-babi", "name": "Pekasam babi", "description": "Fermented pork." },
-    { "id": "pekasam-ikan", "name": "Pekasam ikan", "description": "Fermented fish." },
-    { "id": "beras-pulut", "name": "Beras pulut", "description": "Glutinous rice." },
-    { "id": "beras-biasa", "name": "Beras biasa", "description": "Ordinary rice." },
-    { "id": "telur", "name": "Telur", "description": "Egg." },
-    { "id": "sirih", "name": "Sirih", "description": "Betel leaf." },
-    { "id": "buah-pinang", "name": "Buah pinang", "description": "Areca nut." },
-    { "id": "kapur", "name": "Kapur", "description": "Lime used in the offering." }
+    {"id": "yellow-bamboo", "name": "Yellow bamboo", "description": "The recorded bamboo is a yellow variety found in the forest.", "location": "Bamboo grove", "hint": "Look for gold among the green stalks."},
+    {"id": "daun-kik", "name": "Daun Kik", "description": "Also called Daun Kelupis, this leaf is used to wrap Kelupis.", "location": "Forest path", "hint": "Look for the broad wrapping leaves."},
+    {"id": "pogang", "name": "Pogang", "description": "The Pogang for this ceremony is coloured yellow with turmeric.", "location": "Food preparation mat", "hint": "Look for turmeric’s golden colour."},
+    {"id": "pulut", "name": "Pulut", "description": "The prepared glutinous rice is coloured yellow with turmeric.", "location": "Kitchen", "hint": "Find the golden glutinous rice."},
+    {"id": "pekasam-babi", "name": "Pekasam Babi", "description": "Fermented pork.", "location": "Food store", "hint": "Check the labels on the preserved foods."},
+    {"id": "pekasam-ikan", "name": "Pekasam Ikan", "description": "Fermented fish.", "location": "Food store", "hint": "Look for the preserved fish beside the pork."},
+    {"id": "beras-pulut", "name": "Beras Pulut", "description": "Uncooked glutinous rice, distinct from prepared Pulut.", "location": "Rice store", "hint": "Look for glutinous rice grains."},
+    {"id": "beras-biasa", "name": "Beras Biasa", "description": "Ordinary uncooked rice, a separate offering from Beras Pulut.", "location": "Rice store", "hint": "Look for ordinary rice grains."},
+    {"id": "telur", "name": "Telur", "description": "An egg.", "location": "Kitchen basket", "hint": "Look for the oval shape by the kitchen."},
+    {"id": "sirih", "name": "Sirih", "description": "Betel leaf.", "location": "Household garden", "hint": "Look for heart-shaped green leaves."},
+    {"id": "buah-pinang", "name": "Buah Pinang", "description": "Areca nut.", "location": "Preparation mat", "hint": "Find the small fruit beside the mat."},
+    {"id": "kapur", "name": "Kapur", "description": "Lime listed among the offering materials.", "location": "Preparation area", "hint": "Look for a container of white lime."}
   ],
   "musicCues": [
-    { "id": "sebbang-sarang", "name": "Sebbang Sarang", "context": "Dukun return procession", "category": "music", "supplied": false },
-    { "id": "sebbang-berkit", "name": "Sebbang Berkit", "context": "Pak Biya entertainment", "category": "music", "supplied": false }
+    {"id": "sebbang-sarang", "name": "Sebbang Sarang", "context": "Dukun return procession", "category": "music", "supplied": false},
+    {"id": "sebbang-berkit", "name": "Sebbang Berkit", "context": "Pak Biya entertainment", "category": "music", "supplied": false}
   ],
   "interactables": [
-    { "id": "panggah", "name": "Panggah · Baruk", "description": "The Panggah (Baruk) is the place of the main ceremony." },
-    { "id": "guna", "name": "Guna learning stop", "description": "Guna is described as batu jadian associated with ikan semah. Its appearance and exact location are not reconstructed." },
-    { "id": "dukun-briefing", "name": "Qualified dukun", "description": "The ritual requires qualified dukun. They present offerings at Guna before returning to Panggah." },
-    { "id": "procession", "name": "Return procession", "description": "Villagers remain at the sides and do not enter the central procession path." },
-    { "id": "home", "name": "Residential area", "description": "Villagers remain in their houses during Perih." },
-    { "id": "biya", "name": "Biya", "description": "Biya marks the end of the taboo period." },
-    { "id": "pak-biya", "name": "Pak Biya", "description": "Pak Biya takes place at approximately 4:00 a.m. after Perih." },
-    { "id": "nyaruok", "name": "Nyaruok route", "description": "The community visits another village to strengthen relationships. The destination is not specified." }
+    {"id": "elder", "name": "Village elder", "description": "Sit with the elder and hear why Annah Rais is gathering."},
+    {"id": "mat", "name": "Preparation mat", "description": "The village is gathering twelve kinds of materials here."},
+    {"id": "dukun-briefing", "name": "Dukun", "description": "Learn the Pantang that apply to the Dukun."},
+    {"id": "forest-path", "name": "Forest path", "description": "A Batu Jadian is a stone linked to a traditional story about something changing form."},
+    {"id": "guna", "name": "Guna", "description": "Guna is described as a Batu Jadian associated with Ikan Semah. The forest view is illustrative."},
+    {"id": "procession", "name": "Side of the longhouse", "description": "Keep the central passage clear until the Dukun enter the Panggah."},
+    {"id": "panggah", "name": "Panggah · Baruk", "description": "The Panggah, also called Baruk, houses the main ceremony."},
+    {"id": "home", "name": "Family doorway", "description": "During Perih, villagers stay inside their homes."},
+    {"id": "biya", "name": "Open doorway", "description": "Biya lifts the village restrictions. Step out of your home again."},
+    {"id": "pak-biya", "name": "Pak Biya gathering", "description": "At about four in the morning, Sebbang Berkit accompanies entertainment."},
+    {"id": "nyaruok", "name": "Village entrance", "description": "Join the villagers setting out the day after Pak Biya."},
+    {"id": "trail", "name": "Forest trail", "description": "Unwanted spirits are believed to be released along the route."},
+    {"id": "neighbours", "name": "Neighbouring village", "description": "Families meet again. Nyaruok renews ties between villages."},
+    {"id": "green-bamboo", "name": "Green bamboo", "description": "The bamboo described by the elder is yellow. Look for the golden stalks."},
+    {"id": "plain-pogang", "name": "Plain Pogang", "description": "Find the Pogang coloured yellow with turmeric."},
+    {"id": "white-pulut", "name": "White Pulut", "description": "Look for the Pulut coloured yellow with turmeric."}
   ],
   "pantang": [
-    { "id": "clothesline", "action": "walk-under-clothesline", "actor": "dukun", "allowed": false, "description": "Dukun cannot walk underneath clotheslines." },
-    { "id": "feed-animals", "action": "feed-pigs-chickens-ducks", "actor": "dukun", "allowed": false, "description": "Dukun cannot feed pigs, chickens or ducks because these animals are considered unclean in this ritual context." },
-    { "id": "eat-rebung", "action": "eat-rebung", "actor": "dukun", "allowed": false, "description": "Dukun cannot eat rebung." },
-    { "id": "eat-paku", "action": "eat-paku", "actor": "dukun", "allowed": false, "description": "Dukun cannot eat paku." }
+    {"id": "clothesline", "action": "walk-under-clothesline", "actor": "dukun", "allowed": false, "description": "Dukun cannot walk underneath clotheslines."},
+    {"id": "feed-pig", "action": "feed-pig", "actor": "dukun", "allowed": false, "description": "The Dukun must not feed pigs during the ceremonial period."},
+    {"id": "feed-chicken", "action": "feed-chicken", "actor": "dukun", "allowed": false, "description": "The Dukun must not feed chickens during the ceremonial period."},
+    {"id": "feed-duck", "action": "feed-duck", "actor": "dukun", "allowed": false, "description": "The Dukun must not feed ducks during the ceremonial period."},
+    {"id": "eat-rebung", "action": "eat-rebung", "actor": "dukun", "allowed": false, "description": "Dukun cannot eat rebung."},
+    {"id": "eat-paku", "action": "eat-paku", "actor": "dukun", "allowed": false, "description": "Dukun cannot eat paku."}
   ],
   "villageRestrictions": [
-    { "id": "villager-leave-village", "action": "leave-village", "actor": "villager", "during": ["perih"], "allowed": false, "description": "Villagers cannot leave the village during Perih." },
-    { "id": "visitor-entry", "action": "visitor-enter-village", "actor": "visitor", "during": ["perih"], "allowed": false, "description": "Visitors cannot enter the village during Perih." },
-    { "id": "villager-leave-house", "action": "leave-house", "actor": "villager", "during": ["perih"], "allowed": false, "description": "Villagers cannot leave their houses during Perih." },
-    { "id": "river-bathing", "action": "bathe-in-river", "actor": "villager", "during": ["perih"], "allowed": false, "description": "Villagers cannot bathe in the river during Perih." }
+    {"id": "villager-leave-village", "action": "leave-village", "actor": "villager", "during": ["perih-start", "perih-restrictions", "began-sandek"], "allowed": false, "description": "Villagers cannot leave the village during Perih."},
+    {"id": "visitor-entry", "action": "visitor-enter-village", "actor": "visitor", "during": ["perih-start", "perih-restrictions", "began-sandek"], "allowed": false, "description": "Visitors cannot enter the village during Perih."},
+    {"id": "villager-leave-house", "action": "leave-house", "actor": "villager", "during": ["perih-start", "perih-restrictions", "began-sandek"], "allowed": false, "description": "Villagers cannot leave their houses during Perih."},
+    {"id": "river-bathing", "action": "bathe-in-river", "actor": "villager", "during": ["perih-start", "perih-restrictions", "began-sandek"], "allowed": false, "description": "Villagers cannot bathe in the river during Perih."}
   ],
   "movementRules": {
-    "processionSideBoundary": { "minX": -2.25, "maxX": 2.25, "minZ": -13.5, "maxZ": 8.5 },
-    "perihResidentialBoundary": { "minX": -3.1, "maxX": 3.1, "minZ": 2.1, "maxZ": 7.1 }
+    "processionSideBoundary": {
+      "minX": -2.25,
+      "maxX": 2.25,
+      "minZ": -13.5,
+      "maxZ": 8.5
+    },
+    "perihResidentialBoundary": {
+      "minX": -3.1,
+      "maxX": 3.1,
+      "minZ": 2.1,
+      "maxZ": 7.1
+    }
   },
   "glossary": [
-    { "term": "Guna", "definition": "Batu jadian associated with ikan semah." },
-    { "term": "Panggah", "definition": "The Baruk where the main ceremony takes place." },
-    { "term": "Kemang and Geyu", "definition": "According to traditional belief, they follow the dukun after the offering at Guna." },
-    { "term": "Sebbang Sarang", "definition": "Gong accompaniment for the dukun return procession; a music cue, not an offering ingredient." },
-    { "term": "Duang", "definition": "Name of the ceremonial implement in the supplied glossary." },
-    { "term": "Perih", "definition": "Four-day period of restrictions following the main ceremony." },
-    { "term": "Began Sandek", "definition": "A hill ceremony during Perih to call back the spirits of warriors who died in battle." },
-    { "term": "Biya", "definition": "Marks the end of the taboo period." },
-    { "term": "Pak Biya", "definition": "Takes place at approximately 4:00 a.m. after Perih; Sebbang Berkit is associated with entertainment." },
-    { "term": "Nyaruok", "definition": "A visit to another village to strengthen relationships between villages." }
+    {"term": "Gawai Panggah", "definition": "A ceremony seeking protection for the village."},
+    {"term": "Panggah", "definition": "The ceremonial structure also known as Baruk."},
+    {"term": "Tengkorak Panggah", "definition": "The skull kept in the Panggah. Its spirit is believed to protect the village."},
+    {"term": "Dukun", "definition": "A traditional ritual specialist."},
+    {"term": "Guna", "definition": "A Batu Jadian associated with Ikan Semah."},
+    {"term": "Batu Jadian", "definition": "A stone linked to a traditional story about something changing form."},
+    {"term": "Ikan Semah", "definition": "The fish in the story of Guna."},
+    {"term": "Kemang", "definition": "A spirit believed to follow the returning Dukun."},
+    {"term": "Geyu", "definition": "A spirit believed to accompany the Dukun on their return."},
+    {"term": "Sebbang Sarang", "definition": "Gong music accompanying the return of the Dukun from Guna."},
+    {"term": "Sebbang Berkit", "definition": "Gong music for entertainment at Pak Biya."},
+    {"term": "Daun Kik", "definition": "Daun Kelupis, a wrapping leaf."},
+    {"term": "Pogang", "definition": "A food coloured yellow with turmeric for this ceremony."},
+    {"term": "Duang", "definition": "A special ceremonial blade."},
+    {"term": "Perih", "definition": "Four days of village prohibitions until Biya."},
+    {"term": "Began Sandek", "definition": "A hill ceremony during Perih calling back the spirits of warriors who died in battle."},
+    {"term": "Biya", "definition": "The end of the prohibition period."},
+    {"term": "Pak Biya", "definition": "A ceremony around 4 a.m. after Perih."},
+    {"term": "Nyaruok", "definition": "A visit to another village to renew ties. Unwanted spirits are believed to be released along the way."},
+    {"term": "Rebung", "definition": "Bamboo shoots."},
+    {"term": "Paku", "definition": "Edible fern."},
+    {"term": "Pantang", "definition": "A traditional prohibition or taboo."},
+    {"term": "Sejuk", "definition": "Sejuk means “cold”. Elders in Annah Rais use this word to describe white paddy."},
+    {"term": "Panas", "definition": "Panas means “hot”. Elders in Annah Rais use this word to describe Gawai Panggah."}
   ],
   "visualConstraints": [
-    { "id": "guna-appearance", "action": "reconstruct-appearance", "allowed": false, "reason": "Exact appearance and location require a verified cultural reference." },
-    { "id": "spirits", "action": "show-spirit-characters", "allowed": false, "reason": "Kemang and Geyu must not receive invented physical appearances." },
-    { "id": "graphic-ceremony", "action": "show-graphic-ceremony", "allowed": false, "reason": "The ceremony uses a respectful off-screen transition without graphic action." },
-    { "id": "nyaruok-destination", "action": "invent-destination-village", "allowed": false, "reason": "The destination village is not specified in the supplied account." }
+    {"id": "guna-appearance", "action": "reconstruct-appearance", "allowed": false, "reason": "Exact appearance and location require a verified cultural reference."},
+    {"id": "spirits", "action": "show-spirit-characters", "allowed": false, "reason": "Kemang and Geyu must not receive invented physical appearances."},
+    {"id": "graphic-ceremony", "action": "show-graphic-ceremony", "allowed": false, "reason": "The ceremony uses a respectful off-screen transition without graphic action."},
+    {"id": "nyaruok-destination", "action": "invent-destination-village", "allowed": false, "reason": "The interview does not name the village visited during Nyaruok."}
   ],
   "stages": [
-    { "id": "arrival", "title": "Arrive at Kampung Annah Rais", "objective": "Cross the shared bamboo courtyard and enter Panggah (Baruk) at the longhouse's front end.", "narrative": "Gawai Panggah seeks protection for the village. It is performed once every five years in July or August, when padi is no longer present. In the supplied belief, padi is sejuk and Gawai Panggah is panas. The Baruk stands at the courtyard-facing end of the longhouse; enter through its front doorway to continue.", "target": "panggah", "requiredTargets": ["panggah"], "next": "preparation" },
-    { "id": "preparation", "title": "Inspect the ritual materials", "objective": "Inspect all 12 labelled materials. Do not infer quantities.", "narrative": "Sebbang Sarang is a musical element for the procession, not an offering ingredient.", "target": "materials", "requiredTargets": ["yellow-bamboo", "daun-kik", "pogang", "pulut", "pekasam-babi", "pekasam-ikan", "beras-pulut", "beras-biasa", "telur", "sirih", "buah-pinang", "kapur"], "next": "guna" },
-    { "id": "guna", "title": "Journey to Guna", "objective": "Walk to the forest learning stop and learn about Guna.", "narrative": "The dukun present offerings at Guna before returning to Panggah. Guna is described as batu jadian associated with ikan semah; exact appearance and location are not reconstructed.", "target": "guna", "requiredTargets": ["guna"], "next": "procession" },
-    { "id": "procession", "title": "Observe the return procession", "objective": "Remain at the side while the dukun return to Panggah.", "narrative": "According to traditional belief, Kemang and Geyu follow the dukun after the Guna offering. Their appearances are not invented.", "target": "procession", "requiredTargets": [], "event": "procession-complete", "next": "panggah" },
-    { "id": "panggah", "title": "Observe the ceremony inside Panggah (Baruk)", "objective": "From inside the Baruk, observe the respectful off-screen ceremony transition.", "narrative": "After returning from Guna, the dukun conduct the main ceremony inside Panggah (Baruk), around the Sanggar placed in the center of the Baruk. The account describes a historical association with enemy heads and a later symbolic replacement with a pig's head. “Tra Tra Tra” is associated with inviting spirits to partake in the offering. In Kampung Annah Rais it must not be spoken casually outside its ritual context; the supplied account warns this could bring undesirable consequences. It appears here as educational text only, never as a player command, sound effect or repeatable dialogue.", "target": "panggah", "requiredTargets": [], "event": "ceremony-observed", "next": "perih" },
-    { "id": "perih", "title": "Observe Perih", "objective": "Observe four days of restrictions, Began Sandek and Dukun Pantang.", "narrative": "Villagers cannot leave the village or their houses, visitors cannot enter, and villagers cannot bathe in the river. Began Sandek is observed from inside the permitted residential area.", "target": "home", "requiredTargets": [], "event": "perih-restrictions-complete", "next": "biya" },
-    { "id": "biya", "title": "Reach Biya", "objective": "Mark the end of the taboo period.", "narrative": "Movement restrictions lift only when Biya is reached.", "target": "biya", "requiredTargets": [], "event": "biya-complete", "next": "pak-biya" },
-    { "id": "pak-biya", "title": "Observe Pak Biya", "objective": "Observe Pak Biya at approximately 4:00 a.m.", "narrative": "Sebbang Berkit is associated with entertainment. No authentic recording was supplied, so no substitute is played.", "target": "pak-biya", "requiredTargets": [], "event": "pak-biya-complete", "next": "nyaruok" },
-    { "id": "nyaruok", "title": "Travel for Nyaruok", "objective": "Learn about strengthening relationships through a village visit.", "narrative": "The day after Pak Biya, the community visits another village to strengthen relationships. According to traditional belief, evil spirits are released along the journey. The destination village is not named, so the scene ends at the forest edge.", "target": "nyaruok", "requiredTargets": ["nyaruok"], "next": "complete" },
-    { "id": "complete", "title": "Gawai Panggah complete", "objective": "Conclude the supplied learning journey.", "narrative": "Review the protective purpose, restrictions, dukun responsibilities and role of Nyaruok.", "target": "", "requiredTargets": [], "next": null }
+    {
+      "id": "start",
+      "scene": null,
+      "phase": "Preparation",
+      "title": "The Guardians of Annah Rais",
+      "speaker": "Narrator",
+      "objective": "Begin the story.",
+      "narrative": "When the paddy has left the fields and the sound of the gong returns, the village prepares to seek protection from the unseen.",
+      "summary": "Kampung Annah Rais, Padawan, Sarawak · 1990",
+      "requiredTargets": [],
+      "next": "introduction"
+    },
+    {
+      "id": "introduction",
+      "scene": 1,
+      "phase": "Preparation",
+      "title": "Morning in Annah Rais",
+      "speaker": "Narrator",
+      "objective": "Find the elder in the longhouse.",
+      "narrative": "Low voices wake you on the woven mat. In the corridor, the elders are already gathering. Five years have passed since the last Gawai Panggah. The fields are empty, and this time your family has asked you to help.",
+      "summary": "A young Bidayuh villager wakes in Kampung Annah Rais in 1990.",
+      "requiredTargets": [
+        "elder"
+      ],
+      "next": "elder-introduction"
+    },
+    {
+      "id": "elder-introduction",
+      "scene": 2,
+      "phase": "Preparation",
+      "title": "The elder’s story",
+      "speaker": "Village elder",
+      "objective": "Ask the elder about the ceremony.",
+      "narrative": "“Come and sit with us. We gather once every five years, when the paddy is gone. Before you help us prepare, what would you like to know?”",
+      "summary": "The village seeks protection, a good harvest and safety from misfortune. The elders describe white paddy as sejuk (cold) and the ceremony as panas (hot).",
+      "requiredTargets": [],
+      "next": "ritual-readiness"
+    },
+    {
+      "id": "ritual-readiness",
+      "scene": 3,
+      "phase": "Preparation",
+      "title": "The hot and the cold",
+      "speaker": "Village elder",
+      "objective": "Check the fields and the calendar.",
+      "narrative": "“Look at the empty fields. Our elders call white paddy sejuk, or cold, and this ceremony panas, or hot. We keep their spirits apart. Can we begin this year?”",
+      "summary": "Five years must have passed. July or August, no paddy and qualified Dukun are required.",
+      "requiredTargets": [],
+      "next": "village-exploration"
+    },
+    {
+      "id": "village-exploration",
+      "scene": 4,
+      "phase": "Preparation",
+      "title": "Exploring Annah Rais",
+      "speaker": "Narrator",
+      "objective": "Find the preparation mat.",
+      "narrative": "An elder hands you a journal. Families are laying out materials on woven mats along the corridor. Beyond the longhouse, the path disappears into the trees.",
+      "summary": "Learn where the villagers gather the ceremonial materials.",
+      "requiredTargets": [
+        "mat"
+      ],
+      "next": "item-collection"
+    },
+    {
+      "id": "item-collection",
+      "scene": 5,
+      "phase": "Preparation",
+      "title": "What the village brings",
+      "speaker": "Village elder",
+      "objective": "Identify and collect twelve different materials.",
+      "narrative": "“Some are here in the longhouse. For others you’ll need to go as far as the forest path. Look closely. Can you tell the two kinds of rice apart?”",
+      "summary": "Identify the twelve materials, including yellow bamboo and the foods coloured with turmeric.",
+      "requiredTargets": [
+        "yellow-bamboo",
+        "daun-kik",
+        "pogang",
+        "pulut",
+        "pekasam-babi",
+        "pekasam-ikan",
+        "beras-pulut",
+        "beras-biasa",
+        "telur",
+        "sirih",
+        "buah-pinang",
+        "kapur"
+      ],
+      "next": "dukun-taboo-training"
+    },
+    {
+      "id": "dukun-taboo-training",
+      "scene": 6,
+      "phase": "Preparation",
+      "title": "The responsibilities of the Dukun",
+      "speaker": "Dukun",
+      "objective": "Meet the Dukun and learn their Pantang.",
+      "narrative": "“Before we leave for Guna, let me show you the restrictions we observe.” In this guided exercise you consider the choices facing a Dukun.",
+      "summary": "The Dukun avoid walking under clotheslines, feeding pigs, chickens and ducks, and eating Rebung or Paku.",
+      "requiredTargets": [
+        "dukun-briefing"
+      ],
+      "next": "preparation-validation"
+    },
+    {
+      "id": "preparation-validation",
+      "scene": 7,
+      "phase": "Preparation",
+      "title": "One last look at the mat",
+      "speaker": "Village elder",
+      "objective": "Review the preparations with the elder.",
+      "narrative": "“You’ve brought the materials together. The Dukun will go to Guna before they enter the Panggah. From now on, listen for the gong.”",
+      "summary": "Return to the villager’s perspective and check readiness, materials and Pantang.",
+      "requiredTargets": [
+        "mat"
+      ],
+      "next": "journey-to-guna"
+    },
+    {
+      "id": "journey-to-guna",
+      "scene": 8,
+      "phase": "Offering",
+      "title": "The path to Guna",
+      "speaker": "Guided observation",
+      "objective": "Follow the Dukun along the forest path to Guna.",
+      "narrative": "The longhouse disappears behind the trees. From a separate viewpoint, follow the Dukun to Guna, a Batu Jadian associated with Ikan Semah. Your villager stays behind.",
+      "summary": "Guna is described as a Batu Jadian associated with Ikan Semah.",
+      "requiredTargets": [
+        "forest-path",
+        "guna"
+      ],
+      "next": "guna-offering"
+    },
+    {
+      "id": "guna-offering",
+      "scene": 9,
+      "phase": "Offering",
+      "title": "The offering at Guna",
+      "speaker": "Guided observation",
+      "objective": "Witness the offering and listen to the Dukun.",
+      "narrative": "The trees open onto a clearing. Here at Guna, the Dukun pause to present their offerings. Before turning back towards the Panggah, they have one instruction for the villagers.",
+      "summary": "The Dukun present offerings at Guna before their return.",
+      "requiredTargets": [],
+      "next": "sebbang-sarang-procession"
+    },
+    {
+      "id": "sebbang-sarang-procession",
+      "scene": 10,
+      "phase": "Offering",
+      "title": "They do not return alone",
+      "speaker": "Narrator",
+      "objective": "Move to the side and watch until the Dukun enter the Panggah.",
+      "narrative": "Back in the longhouse, you hear the signal for Sebbang Sarang. The villagers draw back. Kemang and Geyu are believed to follow the returning Dukun. Leave the middle of the passage clear.",
+      "summary": "Sebbang Sarang accompanies the returning Dukun. Villagers stand aside because Kemang and Geyu are believed to follow them.",
+      "requiredTargets": [
+        "procession"
+      ],
+      "next": "panggah-entry"
+    },
+    {
+      "id": "panggah-entry",
+      "scene": 11,
+      "phase": "Execution",
+      "title": "Inside the Panggah",
+      "speaker": "Guided observation",
+      "objective": "Look around the Baruk and learn about Tengkorak Panggah.",
+      "narrative": "The Dukun have entered the Panggah, also called the Baruk. Here the community seeks protection for the village, a good harvest and safety from misfortune.",
+      "summary": "Offerings are made to the spirit associated with the skull kept in the Panggah.",
+      "requiredTargets": [
+        "panggah"
+      ],
+      "next": "symbolic-ceremony"
+    },
+    {
+      "id": "symbolic-ceremony",
+      "scene": 12,
+      "phase": "Execution",
+      "title": "The symbolic ceremony",
+      "speaker": "Guided observation",
+      "objective": "Observe the transition and learn about the sacred call.",
+      "narrative": "Older stories describe the use of an enemy’s head. Villagers remember a later version of the ceremony in which a pig’s head took its place as a symbol. They also described a special blade called the Duang and the recitation of a mantra.",
+      "summary": "In the later ceremony, a pig’s head symbolically replaced an enemy’s head. The ceremony included a special blade called the Duang and a mantra. The call that follows is sacred.",
+      "requiredTargets": [],
+      "next": "perih-start"
+    },
+    {
+      "id": "perih-start",
+      "scene": 13,
+      "phase": "Execution",
+      "title": "The beginning of Perih",
+      "speaker": "Family elder",
+      "objective": "Stay inside the family home.",
+      "narrative": "“It’s quiet this morning. Perih has begun. For four days, until Biya, we stay inside our homes. No one leaves the village, visitors must wait outside and no one bathes in the river.”",
+      "summary": "Villagers stay at home, remain in the village and avoid bathing in the river. Visitors wait outside until Biya.",
+      "requiredTargets": [],
+      "next": "perih-restrictions"
+    },
+    {
+      "id": "perih-restrictions",
+      "scene": 14,
+      "phase": "Execution",
+      "title": "Four days of silence",
+      "speaker": "Family elder",
+      "objective": "Respond to each situation from inside the house.",
+      "narrative": "“Listen. You can hear the river from here. For four days, all four restrictions apply, even when a visitor comes to our door.”",
+      "summary": "The doorway, visitor, river and village boundary illustrate four days of Perih.",
+      "requiredTargets": [
+        "home"
+      ],
+      "next": "began-sandek"
+    },
+    {
+      "id": "began-sandek",
+      "scene": 15,
+      "phase": "Execution",
+      "title": "Began Sandek",
+      "speaker": "Historical observation",
+      "objective": "Observe the hill ceremony during Perih.",
+      "narrative": "Your villager remains at home. From a separate viewpoint on the hill, you witness Began Sandek. The spirits of warriors who died in battle are called back. The village remembers those who never returned.",
+      "summary": "During Perih, the Dukun call back the spirits of fallen warriors on a hill. Villagers remain at home.",
+      "requiredTargets": [],
+      "next": "biya"
+    },
+    {
+      "id": "biya",
+      "scene": 16,
+      "phase": "Execution",
+      "title": "Biya",
+      "speaker": "Village elder",
+      "objective": "Step outside through the doorway.",
+      "narrative": "“Four days have passed. Biya is here. We can leave our homes and village again, welcome visitors and bathe in the river.”",
+      "summary": "Biya lifts all four prohibitions.",
+      "requiredTargets": [
+        "biya"
+      ],
+      "next": "pak-biya"
+    },
+    {
+      "id": "pak-biya",
+      "scene": 17,
+      "phase": "Execution",
+      "title": "The gong before dawn",
+      "speaker": "Narrator",
+      "objective": "Find the gathering and compare the two Sebbang traditions.",
+      "narrative": "It is about four in the morning. In the blue light before dawn, the gong sounds again. At Pak Biya the music is Sebbang Berkit, played for entertainment.",
+      "summary": "At about 4 a.m. following Perih, Sebbang Berkit accompanies entertainment.",
+      "requiredTargets": [
+        "pak-biya"
+      ],
+      "next": "nyaruok"
+    },
+    {
+      "id": "nyaruok",
+      "scene": 18,
+      "phase": "Execution",
+      "title": "Nyaruok",
+      "speaker": "Village elder",
+      "objective": "Join the villagers, follow the trail and meet your neighbours.",
+      "narrative": "“Today we walk to another village. We go to renew our ties with the people there. Along the way, we believe the unwanted spirits that travel with us are released.”",
+      "summary": "The day after Pak Biya, the community visits another village to renew ties. Unwanted spirits are believed to be released along the way.",
+      "requiredTargets": [
+        "nyaruok",
+        "trail",
+        "neighbours"
+      ],
+      "next": "historical-reflection"
+    },
+    {
+      "id": "historical-reflection",
+      "scene": 19,
+      "phase": "Execution",
+      "title": "The last celebration",
+      "speaker": "Narrator",
+      "objective": "Look back at Annah Rais and discover what followed.",
+      "narrative": "Your neighbours come forward to greet you. The village has sought protection and a good harvest. The four days of Perih have passed, and the fallen warriors have been remembered. Nyaruok brings the two communities together again.",
+      "summary": "In the interview, villagers said that Annah Rais last celebrated Gawai Panggah in 1990. After that, there were no qualified Dukun to lead the ceremony.",
+      "requiredTargets": [],
+      "next": "completed"
+    },
+    {
+      "id": "completed",
+      "scene": null,
+      "phase": "Execution",
+      "title": "A Tradition Remembered",
+      "speaker": "Narrator",
+      "objective": "You have completed Gawai Panggah.",
+      "narrative": "The ceremony has ended. Its story remains.",
+      "summary": "Kampung Annah Rais, Padawan, Sarawak",
+      "requiredTargets": [],
+      "next": null
+    }
+  ],
+  "elderQuestions": [
+    {"id": "purpose", "name": "What is Gawai Panggah?", "description": "We gather to seek protection for Annah Rais, a good harvest and safety from disasters and misfortune."},
+    {"id": "cycle", "name": "Why every five years?", "description": "Five years is the interval our elders observed. Even when the time comes, we must look at the fields and make sure qualified Dukun are here."},
+    {"id": "paddy", "name": "Why must the fields be empty?", "description": "Our elders describe white paddy as sejuk, or cold. Gawai Panggah is panas, or hot. In our tradition the spirits associated with the two must be kept apart."},
+    {"id": "skull", "name": "What is kept inside the Panggah?", "description": "A skull, called Tengkorak Panggah. Offerings are made to the spirit associated with it in the belief that it will protect and bless the village."},
+    {"id": "dukun", "name": "Who are the Dukun?", "description": "They are ritual specialists who hold the knowledge to conduct Gawai Panggah. Before they enter the Panggah, they must visit Guna."}
   ]
 }

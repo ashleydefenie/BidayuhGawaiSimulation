@@ -162,7 +162,9 @@ function addArchitecturalDetail(group, wood, thatchMaterial) {
   const posts = new THREE.InstancedMesh(postGeometry, wood, 14);
   for (let index = 0; index < 14; index += 1) {
     const side = index % 2 ? maxZ - 0.25 : minZ + 0.25;
-    dummy.position.set(minX + Math.floor(index / 2) * 5, WALL_HEIGHT / 2, side);
+    const x = minX + Math.floor(index / 2) * 5;
+    // Keep the centre of the entrance clear for the guests and performers.
+    dummy.position.set(x === 0 && index % 2 ? ENTRANCE_OPENING.maxX + 0.12 : x, WALL_HEIGHT / 2, side);
     dummy.updateMatrix();
     posts.setMatrixAt(index, dummy.matrix);
   }

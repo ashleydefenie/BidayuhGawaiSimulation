@@ -1,0 +1,484 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "gawai-papau.schema.json",
+  "title": "Gawia Papau knowledge model",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ritualId",
+    "name",
+    "community",
+    "location",
+    "overview",
+    "sourceAttribution",
+    "materials",
+    "stages",
+    "outcomes",
+    "interactables",
+    "familyCount",
+    "parallel",
+    "representation",
+    "questions",
+    "objects",
+    "fields",
+    "decoys",
+    "glossary"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "2.0.0"
+    },
+    "ritualId": {
+      "const": "gawia-papau-singai"
+    },
+    "name": {
+      "const": "Gawia Papau"
+    },
+    "community": {
+      "const": "Bidayuh"
+    },
+    "location": {
+      "$ref": "#/$defs/nonEmpty"
+    },
+    "overview": {
+      "$ref": "#/$defs/overview"
+    },
+    "sourceAttribution": {
+      "$ref": "#/$defs/sourceAttribution"
+    },
+    "materials": {
+      "type": "array",
+      "minItems": 9,
+      "maxItems": 9,
+      "items": {
+        "$ref": "#/$defs/material"
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25,
+      "items": {
+        "$ref": "#/$defs/stage"
+      }
+    },
+    "outcomes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bad-omen",
+        "no-bad-omen"
+      ],
+      "properties": {
+        "bad-omen": {
+          "$ref": "#/$defs/outcome"
+        },
+        "no-bad-omen": {
+          "$ref": "#/$defs/outcome"
+        }
+      }
+    },
+    "interactables": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "$ref": "#/$defs/interactable"
+      }
+    },
+    "familyCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parallel": {
+      "$ref": "#/$defs/stage"
+    },
+    "representation": {
+      "$ref": "#/$defs/nonEmpty"
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "title": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "description": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description",
+          "event"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "title": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "description": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "event": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        }
+      }
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "title": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "description": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        }
+      }
+    },
+    "decoys": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "title": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "description": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        }
+      }
+    },
+    "glossary": {
+      "type": "array",
+      "minItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "term",
+          "definition"
+        ],
+        "properties": {
+          "term": {
+            "$ref": "#/$defs/nonEmpty"
+          },
+          "definition": {
+            "$ref": "#/$defs/nonEmpty"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "overview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "intro",
+        "highlightTitle",
+        "highlight",
+        "facts"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "intro": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "highlightTitle": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "highlight": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "facts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "sourceAttribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mainResource",
+        "contributors"
+      ],
+      "properties": {
+        "mainResource": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "contributors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "name",
+              "description"
+            ],
+            "properties": {
+              "role": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "name": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "description": {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            }
+          }
+        },
+        "contributorNote": {
+          "type": "string"
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "quantity",
+        "unit",
+        "mode",
+        "location",
+        "hint"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "name": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "simulationLabel": {
+          "type": "string"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "quantity": {
+          "enum": [
+            "1",
+            "1–2",
+            "Not specified"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "journal",
+            "collect",
+            "observe"
+          ]
+        },
+        "location": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "phase",
+        "title",
+        "speaker",
+        "objective",
+        "description",
+        "summary",
+        "scene",
+        "next"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stageId"
+        },
+        "phase": {
+          "enum": [
+            "Preparation",
+            "Offering",
+            "Execution"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "speaker": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "objective": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "summary": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "scene": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 22
+        },
+        "next": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/stageId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alternative": {
+          "$ref": "#/$defs/stageId"
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "description"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "interactable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "title": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "stageId": {
+      "enum": [
+        "start",
+        "introduction",
+        "gawia-introduction",
+        "bori-gawia-construction",
+        "material-discovery",
+        "ceremonial-objects",
+        "ceremonial-sacrifice",
+        "jumuo-simongi",
+        "procession-formation",
+        "papau-departure",
+        "papau-field-exploration",
+        "return-to-bori-gawia",
+        "sadis-completion",
+        "pinyigar-blessing",
+        "community-lunch",
+        "sadis-distribution",
+        "jumuo-safekeeping",
+        "poris-declaration",
+        "pakuob-establishment",
+        "poris-observation",
+        "pakuob-removal",
+        "farming-resumed",
+        "remedial-ritual-required",
+        "closing-reflection",
+        "completed",
+        "sadis-preparation"
+      ]
+    }
+  }
+}

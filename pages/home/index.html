@@ -11,110 +11,90 @@
   </head>
   <body class="directory-body">
     <div class="site-shell" id="home-shell">
-      <header class="site-header">
-        <a class="site-brand" href="/pages/home/index.html" aria-label="Adat Gawai Bidayuh home">
-          <span class="brand-mark" aria-hidden="true">AG</span>
-          <span class="brand-copy">Adat Gawai Bidayuh<small>Samah Jaga Adat Jah</small></span>
-        </a>
-        <nav class="site-nav" aria-label="Main navigation">
-          <a href="/pages/home/index.html" aria-current="page">Home</a>
-          <a href="/pages/about/index.html">About the System</a>
-          <a href="#ritual-directory">Explore Rituals</a>
-        </nav>
-        <button class="player-login-button" id="open-login-splash" type="button" aria-haspopup="dialog">Player login</button>
-      </header>
+      <aside class="home-visual" aria-hidden="true"></aside>
 
-      <main id="home-content">
-        <section class="directory-hero" aria-labelledby="page-title">
-          <div class="directory-hero-copy">
-            <p class="eyebrow">Selected Bidayuh celebrations · Sarawak</p>
-            <h1 id="page-title">Explore Bidayuh Gawai</h1>
-            <p class="directory-intro">Read about each celebration or enter a guided simulation to visit ritual places, inspect objects and follow activities in order.</p>
-            <p class="player-status" id="player-status" role="status" aria-live="polite">Choose a guide to begin reading, or start a simulation when you are ready.</p>
-          </div>
-          <div class="directory-hero-photo" role="img" aria-label="Project-provided Bidayuh ceremonial scene and costume reference"></div>
-        </section>
-
-        <section class="ritual-directory" id="ritual-directory" aria-labelledby="directory-title">
-          <div class="section-title-row">
-            <div>
-              <p class="section-kicker">Choose a learning path</p>
-              <h2 id="directory-title">Four Gawai celebrations</h2>
+      <div class="home-panel">
+        <main id="home-content">
+          <section class="ritual-directory" id="ritual-directory" aria-labelledby="directory-title">
+            <div class="directory-heading">
+              <div class="directory-heading-copy">
+                <p class="section-kicker">Selected Bidayuh celebrations · Sarawak</p>
+                <h1 id="directory-title">Explore the rituals</h1>
+                <p class="directory-intro">Read a guide or start a simulation to explore each ritual, its materials and its sequence.</p>
+              </div>
+              <button class="player-login-button" id="open-login-splash" type="button" aria-haspopup="dialog">Player login</button>
             </div>
-            <div class="place-filters" role="group" aria-label="Filter rituals by locality">
-              <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">All</button>
-              <button class="filter-button" type="button" data-filter="bau" aria-pressed="false">Bau</button>
-              <button class="filter-button" type="button" data-filter="padawan" aria-pressed="false">Padawan</button>
-              <button class="filter-button" type="button" data-filter="serian" aria-pressed="false">Serian</button>
+
+            <p class="player-status sr-only" id="player-status" role="status" aria-live="polite">Choose a guide to begin reading, or start a simulation when you are ready.</p>
+
+            <div class="directory-controls">
+              <div class="place-filters" role="group" aria-label="Filter rituals by locality">
+                <button class="filter-button" type="button" data-filter="bau" aria-pressed="false">Bau</button>
+                <button class="filter-button" type="button" data-filter="padawan" aria-pressed="false">Padawan</button>
+                <button class="filter-button" type="button" data-filter="serian" aria-pressed="false">Serian</button>
+                <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">All</button>
+              </div>
+              <label class="ritual-search-box">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.4"></circle><path d="m16 16 5 5"></path></svg>
+                <input id="ritual-search" type="search" aria-label="Search rituals" autocomplete="off">
+              </label>
             </div>
-          </div>
 
-          <div class="ritual-grid" id="ritual-grid">
-            <article class="ritual-card" data-place="bau">
-              <div class="ritual-card-image ritual-card-image--oran" role="img" aria-label="Shared project ceremonial background; not a ritual-specific photograph"></div>
-              <div class="ritual-card-content">
-                <p class="ritual-location">Bau · Singai</p>
-                <h3>Gawia Poris Oran</h3>
-                <p>Observe the farming area, prepare offerings and follow the ceremony through the four-day Poris period.</p>
-                <div class="ritual-card-actions">
-                  <a class="button button-secondary" href="/pages/information/oran/index.html">Read Guide</a>
-                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/oran/index.html">Start Simulation</button>
+            <div class="ritual-grid" id="ritual-grid">
+              <article class="ritual-card" data-place="bau">
+                <div class="ritual-card-copy">
+                  <h2 class="ritual-row-title">Bau · Singai</h2>
+                  <p><strong>Gawia Poris Oran</strong> — Follow the ceremony from Ngawah through the four-day Poris period.</p>
                 </div>
-              </div>
-            </article>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/oran/index.html">Read guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/oran/index.html">Start</button>
+                </div>
+              </article>
 
-            <article class="ritual-card" data-place="bau">
-              <div class="ritual-card-image ritual-card-image--placeholder" role="img" aria-label="Illustrative placeholder; a Gawia Papau scene image has not been supplied">
-                <span>Scene image placeholder</span>
-              </div>
-              <div class="ritual-card-content">
-                <p class="ritual-location">Bau · Singai</p>
-                <h3>Gawia Papau</h3>
-                <p>Explore the post-clearing ceremony, the Gawia hut, the Papau round and the Poris observance.</p>
-                <div class="ritual-card-actions">
-                  <a class="button button-secondary" href="/pages/information/papau/index.html">Read Guide</a>
-                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/papau/index.html">Start Simulation</button>
+              <article class="ritual-card" data-place="bau">
+                <div class="ritual-card-copy">
+                  <h2 class="ritual-row-title">Bau · Singai</h2>
+                  <p><strong>Gawia Papau</strong> — Explore the Gawia hut, Papau round and Poris observance.</p>
                 </div>
-              </div>
-            </article>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/papau/index.html">Read guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/papau/index.html">Start</button>
+                </div>
+              </article>
 
-            <article class="ritual-card" data-place="padawan">
-              <div class="ritual-card-image ritual-card-image--baruk" role="img" aria-label="Project Baruk model reference"></div>
-              <div class="ritual-card-content">
-                <p class="ritual-location">Padawan · Kampung Annah Rais</p>
-                <h3>Gawai Panggah</h3>
-                <p>Learn about the village-protection ceremony, its readiness conditions and the ritual inside the Baruk.</p>
-                <div class="ritual-card-actions">
-                  <a class="button button-secondary" href="/pages/information/padawan/index.html">Read Guide</a>
-                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/padawan/index.html">Start Simulation</button>
+              <article class="ritual-card" data-place="padawan">
+                <div class="ritual-card-copy">
+                  <h2 class="ritual-row-title">Padawan · Annah Rais</h2>
+                  <p><strong>Gawai Panggah</strong> — Experience a Bidayuh ritual once practised in Annah Rais, Padawan.</p>
                 </div>
-              </div>
-            </article>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/padawan/index.html">Read guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/padawan/index.html">Start</button>
+                </div>
+              </article>
 
-            <article class="ritual-card" data-place="serian">
-              <div class="ritual-card-image ritual-card-image--placeholder" role="img" aria-label="Illustrative placeholder; a Gawai Mparing Sawa scene image has not been supplied">
-                <span>Scene image placeholder</span>
-              </div>
-              <div class="ritual-card-content">
-                <p class="ritual-location">Serian · Kampung Pichin</p>
-                <h3>Gawai Mparing Sawa</h3>
-                <p>Read about household agreement, Julang, padi and Sajen as one farming cycle closes and another begins.</p>
-                <div class="ritual-card-actions">
-                  <a class="button button-secondary" href="/pages/information/serian/index.html">Read Guide</a>
-                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/serian/index.html">Start Simulation</button>
+              <article class="ritual-card" data-place="serian">
+                <div class="ritual-card-copy">
+                  <h2 class="ritual-row-title">Serian · Kampung Pichin</h2>
+                  <p><strong>Gawai Mparing Sawa</strong> — Explore the ceremony from Serian District.</p>
                 </div>
-              </div>
-            </article>
-          </div>
-          <p class="filter-status" id="filter-status" aria-live="polite">Showing all four celebrations.</p>
-        </section>
+                <div class="ritual-card-actions">
+                  <a class="button button-secondary" href="/pages/information/serian/index.html">Read guide</a>
+                  <button class="button button-primary start-simulation" type="button" data-simulation="/simulation/ui/serian/index.html">Start</button>
+                </div>
+              </article>
+            </div>
+            <p class="filter-status" id="filter-status" aria-live="polite">Showing all four celebrations.</p>
+          </section>
+        </main>
 
         <footer class="site-footer">
-          <p class="home-resource-credit">Main cultural data resource: <strong>Majlis Adat Istiadat Sarawak</strong></p>
+          <p class="home-resource-credit"><a href="/pages/about/index.html#sources-and-contributors">Sources &amp; contributors</a> · Singai, Annah Rais and Kampung Pichin</p>
           <p class="institution-credit">UiTM Cawangan Sarawak, Kota Samarahan 2</p>
-          <p>Shared with respect for Bidayuh communities and the knowledge holders who carry these traditions.</p>
+          <p class="respect-note">Shared with respect for Bidayuh communities and the knowledge holders who carry these traditions.</p>
         </footer>
-      </main>
+      </div>
     </div>
 
     <div class="login-splash" id="login-splash" role="dialog" aria-modal="true" aria-labelledby="login-splash-title" hidden>
