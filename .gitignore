@@ -1,2 +1,4 @@
 node_modules/
 dist/
+# Local research materials contain the study contact.
+/docs/uat/

@@ -110,7 +110,20 @@ export const ASSET_MANIFEST = Object.freeze({
   }
 });
 
+// These sets ship with a separate roughness map. Wood uses a packed ARM map.
+function surfaceMaps(folder) {
+  const base = `/game-assets/textures/${folder}/${folder}`;
+  return {
+    diffuse: `${base}_diff_1k.jpg`,
+    normal: `${base}_nor_gl_1k.jpg`,
+    roughness: `${base}_rough_1k.jpg`
+  };
+}
+
 export const PBR_TEXTURES = Object.freeze({
+  bamboo: surfaceMaps("bamboo_veneer"),
+  wall: surfaceMaps("bamboo_wall_02"),
+  thatch: surfaceMaps("thatch_roof_angled"),
   ground: {
     source: "Poly Haven",
     license: "CC0",

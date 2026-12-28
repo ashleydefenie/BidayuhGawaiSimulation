@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { SERIAN_SAJEN } from "../rules/serian-rules.js";
+import { PBR_TEXTURES } from "../assets/asset-manifest.js";
 import { createRitualSanggar } from "./sanggar-model.js";
 
 function loadTexture(url, color = false) {
@@ -13,18 +14,17 @@ function loadTexture(url, color = false) {
 }
 
 export function createSerianOfferingMaterials() {
-  const loadPbr = (folder) => Promise.all([
-    loadTexture(`/game-assets/textures/${folder}/${folder}_diff_1k.jpg`, true),
-    loadTexture(`/game-assets/textures/${folder}/${folder}_nor_gl_1k.jpg`),
-    loadTexture(`/game-assets/textures/${folder}/${folder}_rough_1k.jpg`)
-      .catch(() => loadTexture(`/game-assets/textures/${folder}/${folder}_arm_1k.jpg`))
+  const loadPbr = (maps) => Promise.all([
+    loadTexture(maps.diffuse, true),
+    loadTexture(maps.normal),
+    loadTexture(maps.roughness ?? maps.arm)
   ]).then(([map, normalMap, roughnessMap]) => new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 0.85 }));
   return Promise.all([
     loadTexture("/game-assets/textures/aged_brass_diffuse.jpg", true),
     loadTexture("/game-assets/textures/aged_brass_normal.png"),
     loadTexture("/game-assets/textures/aged_brass_roughness.jpg"),
-    loadPbr("bamboo_veneer"),
-    loadPbr("wood_planks_dirt"),
+    loadPbr(PBR_TEXTURES.bamboo),
+    loadPbr(PBR_TEXTURES.wood),
     loadTexture("/game-assets/textures/ritual_leaf_diffuse.jpg", true),
     loadTexture("/game-assets/textures/ritual_leaf_roughness.jpg")
   ]).then(([brassMap, brassNormal, brassRough, bamboo, wood, leafMap, leafRough]) => ({

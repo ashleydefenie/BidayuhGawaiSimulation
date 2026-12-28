@@ -1,8 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-
-const TEXTURE_ROOT = "/game-assets/textures";
+import { PBR_TEXTURES } from "../assets/asset-manifest.js";
 
 function texture(loader, url, renderer, color = false) {
   return loader.loadAsync(url).then((map) => {
@@ -14,12 +13,11 @@ function texture(loader, url, renderer, color = false) {
   });
 }
 
-async function materialSet(loader, renderer, folder, options = {}) {
-  const base = `${TEXTURE_ROOT}/${folder}/${folder}`;
+async function materialSet(loader, renderer, maps, options = {}) {
   const [map, normalMap, roughnessMap] = await Promise.all([
-    texture(loader, `${base}_diff_1k.jpg`, renderer, true),
-    texture(loader, `${base}_nor_gl_1k.jpg`, renderer),
-    texture(loader, `${base}_rough_1k.jpg`, renderer).catch(() => texture(loader, `${base}_arm_1k.jpg`, renderer))
+    texture(loader, maps.diffuse, renderer, true),
+    texture(loader, maps.normal, renderer),
+    texture(loader, maps.roughness ?? maps.arm, renderer)
   ]);
   return new THREE.MeshStandardMaterial({
     map,
@@ -36,11 +34,11 @@ async function materialSet(loader, renderer, folder, options = {}) {
 export function createPapauModelLibrary(renderer) {
   const loader = new THREE.TextureLoader();
   const ready = Promise.all([
-    materialSet(loader, renderer, "wood_planks_dirt"),
-    materialSet(loader, renderer, "bark_brown_02"),
-    materialSet(loader, renderer, "thatch_roof_angled", { doubleSide: true }),
-    materialSet(loader, renderer, "bamboo_wall_02"),
-    materialSet(loader, renderer, "bamboo_veneer")
+    materialSet(loader, renderer, PBR_TEXTURES.wood),
+    materialSet(loader, renderer, PBR_TEXTURES.bark),
+    materialSet(loader, renderer, PBR_TEXTURES.thatch, { doubleSide: true }),
+    materialSet(loader, renderer, PBR_TEXTURES.wall),
+    materialSet(loader, renderer, PBR_TEXTURES.bamboo)
   ]).then(([ironwood, bark, sago, toring, rattan]) => ({
     ironwood,
     bark,

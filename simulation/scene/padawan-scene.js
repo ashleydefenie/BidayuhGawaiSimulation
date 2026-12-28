@@ -2,6 +2,7 @@ import { createMovementKeys } from "./movement-keys.js";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { GameAssetManager } from "../assets/game-asset-manager.js";
+import { PBR_TEXTURES } from "../assets/asset-manifest.js";
 import { createPBRMaterialLibrary } from "./pbr-materials.js";
 import { animateBidayuhCharacter, applyPadawanCharacterStyle } from "./character-style.js";
 import { createRitualSanggar } from "../objects/sanggar-model.js";
@@ -420,15 +421,15 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       if (color) tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     });
-    const [bDiff, bNor, bArm, lDiff, lRough] = await Promise.all([
-      load("/game-assets/textures/bamboo_veneer/bamboo_veneer_diff_1k.jpg", true),
-      load("/game-assets/textures/bamboo_veneer/bamboo_veneer_nor_gl_1k.jpg"),
-      load("/game-assets/textures/bamboo_veneer/bamboo_veneer_arm_1k.jpg").catch(() => load("/game-assets/textures/bamboo_veneer/bamboo_veneer_rough_1k.jpg")),
+    const [bDiff, bNor, bRough, lDiff, lRough] = await Promise.all([
+      load(PBR_TEXTURES.bamboo.diffuse, true),
+      load(PBR_TEXTURES.bamboo.normal),
+      load(PBR_TEXTURES.bamboo.roughness),
       load("/game-assets/textures/ritual_leaf_diffuse.jpg", true, 1),
       load("/game-assets/textures/ritual_leaf_roughness.jpg", false, 1)
     ]);
     return {
-      bamboo: new THREE.MeshStandardMaterial({ map: bDiff, normalMap: bNor, roughnessMap: bArm, roughness: 0.78 }),
+      bamboo: new THREE.MeshStandardMaterial({ map: bDiff, normalMap: bNor, roughnessMap: bRough, roughness: 0.78 }),
       leaf: new THREE.MeshPhysicalMaterial({ map: lDiff, roughnessMap: lRough, roughness: 0.64, side: THREE.DoubleSide }),
       lightLeaf: new THREE.MeshPhysicalMaterial({ map: lDiff, roughnessMap: lRough, color: 0xbcd188, roughness: 0.62, side: THREE.DoubleSide })
     };
@@ -592,9 +593,9 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   async function loadThatchMaterial() {
     const loader = new THREE.TextureLoader();
     const [map, normalMap, roughnessMap] = await Promise.all([
-      loader.loadAsync("/game-assets/textures/thatch_roof_angled/thatch_roof_angled_diff_1k.jpg"),
-      loader.loadAsync("/game-assets/textures/thatch_roof_angled/thatch_roof_angled_nor_gl_1k.jpg"),
-      loader.loadAsync("/game-assets/textures/thatch_roof_angled/thatch_roof_angled_rough_1k.jpg")
+      loader.loadAsync(PBR_TEXTURES.thatch.diffuse),
+      loader.loadAsync(PBR_TEXTURES.thatch.normal),
+      loader.loadAsync(PBR_TEXTURES.thatch.roughness)
     ]);
     for (const texture of [map, normalMap, roughnessMap]) {
       texture.wrapS = THREE.RepeatWrapping;
