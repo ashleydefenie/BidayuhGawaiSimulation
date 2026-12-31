@@ -70,13 +70,13 @@ assert(new Set(panggahRuleIds).size === panggahRuleIds.length, "Gawai Panggah ru
 assert(panggahModel.materials.length === 12, "Gawai Panggah must model exactly twelve offering materials.");
 assert(panggahModel.musicCues.length === 2 && panggahModel.musicCues.every((cue) => !panggahModel.materials.some((item) => item.id === cue.id)), "Gawai Panggah music cues must remain separate from offering materials.");
 
-const panggahReadiness = { month: 7, padiPresent: false, yearsSinceLast: 5, qualifiedDukunAvailable: true };
+const panggahReadiness = { month: 7, padiPresent: false, lastCelebrationYear: 1990, qualifiedDukunAvailable: true };
 assert(validatePanggahReadiness(panggahReadiness).allowed, "Valid Gawai Panggah readiness was rejected.");
 for (const blocked of [
   { ...panggahReadiness, month: 6 },
   { ...panggahReadiness, padiPresent: true },
-  { ...panggahReadiness, yearsSinceLast: 4 },
-  { ...panggahReadiness, yearsSinceLast: 6 },
+  { ...panggahReadiness, lastCelebrationYear: 5 },
+  { ...panggahReadiness, lastCelebrationYear: 1991 },
   { ...panggahReadiness, qualifiedDukunAvailable: false }
 ]) assert(!validatePanggahReadiness(blocked).allowed, "An invalid Gawai Panggah readiness case was allowed.");
 assert(constrainPadawanPosition(0, 0, "sebbang-sarang-procession").restricted, "The procession center was not blocked.");

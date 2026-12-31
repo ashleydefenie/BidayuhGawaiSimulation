@@ -166,11 +166,11 @@ function readiness() {
     for (const [key, name] of options) node(field, "option", name).value = key;
     return field;
   }
-  const years = node(node(form, "label", "Years since the last Gawai Panggah"), "input", "");
-  years.type = "number";
-  years.id = "years-since-last";
-  years.placeholder = "Years";
-  years.required = true;
+  const year = node(node(form, "label", "Year of the last recorded Gawai Panggah"), "input", "");
+  year.type = "number";
+  year.id = "last-celebration-year";
+  year.placeholder = "YYYY";
+  year.required = true;
   const month = select("ritual-month", "Month", [[6, "June"], [7, "July"], [8, "August"], [9, "September"]]);
   const answers = [["true", "Yes"], ["false", "No"]];
   const paddy = select("padi-present", "Paddy still present?", answers);
@@ -181,7 +181,7 @@ function readiness() {
   form.onsubmit = event => {
     event.preventDefault();
     act("CHECK_READINESS", { input: {
-      yearsSinceLast: Number(years.value), month: Number(month.value),
+      lastCelebrationYear: Number(year.value), month: Number(month.value),
       padiPresent: paddy.value === "true", qualifiedDukunAvailable: dukun.value === "true"
     } });
   };
@@ -290,7 +290,7 @@ function renderTasks() {
       break;
     }
     case S.PREPARATION_VALIDATION:
-      info("✓ Five years · " + (journey.readiness.month === 7 ? "July" : "August") + " · Paddy absent");
+      info("✓ " + journey.readiness.lastCelebrationYear + " · " + (journey.readiness.month === 7 ? "July" : "August") + " · Paddy absent");
       info("✓ Qualified Dukun · 12 materials · All six Pantang decisions");
       advance("Follow the Dukun to Guna");
       break;
@@ -441,6 +441,12 @@ function savedJourney() {
   const actions = progressStore.read();
   let restored = createPadawanJourney();
   const valid = replayDecisions(actions, action => {
+    // Earlier saves recorded the accepted interval instead of the calendar year.
+    if (action.type === "CHECK_READINESS" && action.input?.yearsSinceLast === story.readiness.requiredIntervalYears
+      && !("lastCelebrationYear" in action.input)) {
+      delete action.input.yearsSinceLast;
+      action.input.lastCelebrationYear = story.readiness.lastRecordedCelebrationYear;
+    }
     const result = transitionPadawanJourney(restored, action);
     restored = result.state;
     return result.changed;

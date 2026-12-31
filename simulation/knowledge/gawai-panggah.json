@@ -159,7 +159,7 @@
       "title": "Morning in Annah Rais",
       "speaker": "Narrator",
       "objective": "Find the elder in the longhouse.",
-      "narrative": "Low voices wake you on the woven mat. In the corridor, the elders are already gathering. Five years have passed since the last Gawai Panggah. The fields are empty, and this time your family has asked you to help.",
+      "narrative": "It is 1990, the year Annah Rais last celebrated Gawai Panggah. Low voices wake you on the woven mat. In the corridor, the elders are already gathering. The fields are empty, and this time your family has asked you to help.",
       "summary": "A young Bidayuh villager wakes in Kampung Annah Rais in 1990.",
       "requiredTargets": [
         "elder"
@@ -186,7 +186,7 @@
       "speaker": "Village elder",
       "objective": "Check the fields and the calendar.",
       "narrative": "“Look at the empty fields. Our elders call white paddy sejuk, or cold, and this ceremony panas, or hot. We keep their spirits apart. Can we begin this year?”",
-      "summary": "Five years must have passed. July or August, no paddy and qualified Dukun are required.",
+      "summary": "Annah Rais last celebrated Gawai Panggah in 1990. The ceremony required qualified Dukun and took place in July or August when the fields were empty of paddy.",
       "requiredTargets": [],
       "next": "village-exploration"
     },

@@ -2,16 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { canDukunFeedAnimal, PADAWAN_KNOWLEDGE, PADAWAN_DUKUN_PANTANG, PADAWAN_VILLAGE_RESTRICTIONS, canBatheInRiver, canDukunEatFood, canDukunWalkUnderClothesline, canVisitorEnterVillage, canVillagerLeaveHouse, canVillagerLeaveVillage, constrainPadawanPosition, isPerihActive, isRestrictedProcessionPosition, validatePanggahReadiness } from "./padawan-rules.js";
 
-const ready = { month: 7, padiPresent: false, yearsSinceLast: 5, qualifiedDukunAvailable: true };
+const ready = { month: 7, padiPresent: false, lastCelebrationYear: 1990, qualifiedDukunAvailable: true };
 
-test("readiness rule allows only July/August, no padi, five years, and qualified dukun", () => {
+test("readiness requires July or August 1990, no padi and qualified Dukun", () => {
   assert.equal(validatePanggahReadiness(ready).allowed, true);
   for (const invalid of [
     { ...ready, month: 6 },
     { ...ready, month: 9 },
     { ...ready, padiPresent: true },
-    { ...ready, yearsSinceLast: 4 },
-    { ...ready, yearsSinceLast: 6 },
+    { ...ready, lastCelebrationYear: 1989 },
+    { ...ready, lastCelebrationYear: 1991 },
     { ...ready, qualifiedDukunAvailable: false }
   ]) {
     const result = validatePanggahReadiness(invalid);
@@ -20,6 +20,12 @@ test("readiness rule allows only July/August, no padi, five years, and qualified
   }
   assert.equal(validatePanggahReadiness({ ...ready, month: 8 }).allowed, true);
   assert.equal(PADAWAN_KNOWLEDGE.readiness.lastRecordedCelebrationYear, 1990);
+});
+
+test("the readiness question asks for the last recorded year, not the interval", () => {
+  const result = validatePanggahReadiness({ ...ready, lastCelebrationYear: 5 });
+  assert.equal(result.allowed, false);
+  assert.match(result.reasons[0], /1990/);
 });
 
 test("movement rules block the procession center and keep the player in the Perih area", () => {

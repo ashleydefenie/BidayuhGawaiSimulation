@@ -117,7 +117,7 @@ const papauRules = [
 
 // The 33 scenarios in the Annah Rais storyline describe observable simulation behaviour.
 const panggahRules = [
-  ["GP-R01", "ritual-readiness", "Five-year cycle incomplete", "Reject ritual initiation", "Allow five years between celebrations.", "validatePanggahReadiness"],
+  ["GP-R01", "ritual-readiness", "Incorrect year of the last recorded Gawai Panggah", "Reject ritual initiation", "Annah Rais last celebrated Gawai Panggah in 1990.", "validatePanggahReadiness"],
   ["GP-R02", "ritual-readiness", "Month outside July or August", "Reject ritual initiation", "Choose July or August.", "validatePanggahReadiness"],
   ["GP-R03", "ritual-readiness", "Paddy still present", "Reject ritual initiation", "Wait until the fields are empty.", "validatePanggahReadiness"],
   ["GP-R04", "ritual-readiness", "Qualified Dukun unavailable", "Reject ritual initiation", "Qualified Dukun must be available.", "validatePanggahReadiness"],

@@ -37,7 +37,6 @@ const residentialBounds = model.movementRules.perihResidentialBoundary;
 
 export function validatePanggahReadiness(input = {}) {
   const month = Number(input.month);
-  const yearsSinceLast = Number(input.yearsSinceLast);
   const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const checks = [
     {
@@ -47,9 +46,9 @@ export function validatePanggahReadiness(input = {}) {
     },
     { id: "padi", label: "Wait until all the paddy is gone", passed: readinessRules.padiMayBePresent || input.padiPresent === false },
     {
-      id: "interval",
-      label: `Allow ${readinessRules.requiredIntervalYears} years between celebrations`,
-      passed: Number.isFinite(yearsSinceLast) && yearsSinceLast === readinessRules.requiredIntervalYears
+      id: "year",
+      label: `Annah Rais last celebrated Gawai Panggah in ${readinessRules.lastRecordedCelebrationYear}`,
+      passed: Number(input.lastCelebrationYear) === readinessRules.lastRecordedCelebrationYear
     },
     {
       id: "dukun",

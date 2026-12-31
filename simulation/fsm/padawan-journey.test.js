@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createPadawanJourney, transitionPadawanJourney, pendingTargets } from "./padawan-journey.js";
 import { PADAWAN_KNOWLEDGE as story } from "../rules/padawan-rules.js";
 
-const readiness = { month: 7, padiPresent: false, yearsSinceLast: 5, qualifiedDukunAvailable: true };
+const readiness = { month: 7, padiPresent: false, lastCelebrationYear: 1990, qualifiedDukunAvailable: true };
 
 test("Gawai Panggah follows the 19 scenes in order and blocks premature transitions", () => {
   let state = createPadawanJourney();
@@ -36,6 +36,7 @@ test("Gawai Panggah follows the 19 scenes in order and blocks premature transiti
   advance();
   reject("ADVANCE");
   reject("CHECK_READINESS", { input: { ...readiness, padiPresent: true } });
+  reject("CHECK_READINESS", { input: { ...readiness, lastCelebrationYear: 5 } });
   act("CHECK_READINESS", { input: readiness });
   visit("mat");
   advance();
