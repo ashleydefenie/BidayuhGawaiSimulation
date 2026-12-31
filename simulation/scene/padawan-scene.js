@@ -307,7 +307,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   scene.add(sun);
 
   const assetManager = new GameAssetManager(renderer);
-  const pbrLibrary = createPBRMaterialLibrary(renderer, scene);
+  const pbrLibrary = createPBRMaterialLibrary(renderer, scene, assetManager.textures);
   const keys = createMovementKeys(() => paused);
   const touchDirections = new Set();
   const targets = [];
@@ -412,7 +412,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   }
 
   async function loadRitualPbrMaterials() {
-    const loader = new THREE.TextureLoader();
+    const loader = assetManager.textures;
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const load = (url, color = false, repeat = 2) => loader.loadAsync(url).then((tex) => {
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -591,7 +591,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   }
 
   async function loadThatchMaterial() {
-    const loader = new THREE.TextureLoader();
+    const loader = assetManager.textures;
     const [map, normalMap, roughnessMap] = await Promise.all([
       loader.loadAsync(PBR_TEXTURES.thatch.diffuse),
       loader.loadAsync(PBR_TEXTURES.thatch.normal),
@@ -607,7 +607,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
     return new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap, roughness: 0.98, metalness: 0 });
   }
 
-  async function buildForest() {
+  async function buildTrees() {
     const treeSpots = [
       [-15, -27, 9], [-7, -26, 8], [-14, -19, 9], [-6, -20, 8], [-16, -13, 8],
       [-6, 18, 8], [6, 21, 9], [-5, 24, 7], [-21, -30, 7], [-29, -20, 8], [-28, -5, 7], [-24, 11, 6], [-18, 25, 8],
@@ -622,6 +622,9 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       scene.add(tree);
     }));
     stats.trees = treeSpots.length;
+  }
+
+  async function buildGroundCover() {
     const fernSpots = [
       [-10, -22], [-13, -18], [-15, -14], [-19, -11], [-16, 2], [-13, 13], [-10, 21], [-6, 26],
       [8, -23], [12, -19], [15, -13], [18, -7], [13, 8], [10, 19], [6, 25], [20, 23],
@@ -763,12 +766,11 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   async function build() {
     try {
       const assets = [
-        "architecture/baruk", "ritual/pogang", "environment/island-tree", "environment/island-tree-secondary",
-        "environment/fern", "environment/grass", "environment/rocks", "environment/dead-trunk",
+        "architecture/baruk", "ritual/pogang",
         "characters/male", "characters/female"
       ];
       let ritualMaterials = null;
-      await Promise.all([assetManager.loadAll(assets, 3), pbrLibrary.ready, loadRitualPbrMaterials(), loadThatchMaterial()])
+      await Promise.all([assetManager.loadAll(assets), pbrLibrary.ready, loadRitualPbrMaterials(), loadThatchMaterial()])
         .then(([, pbr, ritual, thatch]) => {
           pbrMaterials = pbr;
           ritualMaterials = ritual;
@@ -787,7 +789,6 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
 
       await buildMaterialTables(ritualMaterials);
       buildLandmarks();
-      await buildForest();
 
       await Promise.all([
         addCharacter("characters/male", [-3.5, HOUSE_FLOOR, 4.6], "villager"),
@@ -804,6 +805,7 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
       setStage("start");
       ready = true;
       onReady?.();
+      assetManager.loadScenery({ buildTrees, buildGroundCover, isDisposed: () => disposed });
     } catch (error) {
       console.error("Padawan Gawai Panggah assets could not be loaded.", error);
       onAssetError?.(error);
@@ -959,9 +961,10 @@ export function createPadawanScene({ container, onReady, onAssetError, onNearbyC
   function animate(timestamp) {
     if (disposed) return;
     animationId = requestAnimationFrame(animate);
+    if (!ready) return;
     const elapsed = clock.getDelta();
     const delta = Math.min(elapsed, 0.05);
-    if (ready && activeStage === "start" && !reduceMotion) {
+    if (activeStage === "start" && !reduceMotion) {
       const sweep = Math.sin(timestamp * 0.00017);
       camera.position.set(17 + sweep * 4, 9 + sweep, 21 - sweep * 3);
       camera.lookAt(0, 2, -6);

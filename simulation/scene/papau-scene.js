@@ -86,8 +86,8 @@ export function createPapauScene({ container, onReady, onAssetError, onHotspotCh
   scene.add(sunlight);
 
   const assetManager = new GameAssetManager(renderer);
-  const pbr = createPBRMaterialLibrary(renderer, scene);
-  const papauModels = createPapauModelLibrary(renderer);
+  const pbr = createPBRMaterialLibrary(renderer, scene, assetManager.textures);
+  const papauModels = createPapauModelLibrary(renderer, assetManager.textures);
   const mixers = [];
   const colliders = [
     { minX: -10.2, maxX: 10.2, minZ: -12.5, maxZ: -3.35 },
@@ -343,11 +343,70 @@ export function createPapauScene({ container, onReady, onAssetError, onHotspotCh
     }
   }
 
+  async function buildTrees() {
+    const treePlacements = Array.from({ length: 54 }, (_, index) => {
+      const angle = index / 54 * Math.PI * 2;
+      const radius = 27 + (index % 4) * 3.5;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    });
+    await Promise.all(treePlacements.map(async ([x, z], index) => {
+      const tree = await assetManager.instantiate("environment/island-tree");
+      const bounds = new THREE.Box3().setFromObject(tree);
+      const scale = (8 + index % 5 * 0.7) / Math.max(0.01, bounds.max.y - bounds.min.y);
+      tree.scale.setScalar(scale);
+      tree.position.set(x, -bounds.min.y * scale, z);
+      tree.rotation.y = index * 1.71;
+      scene.add(tree);
+    }));
+    stats.trees = treePlacements.length;
+    for (const [index, position] of [[-32, -20], [32, 19]].entries()) {
+      const tree = await assetManager.instantiate("environment/island-tree-secondary");
+      const bounds = new THREE.Box3().setFromObject(tree);
+      const scale = (12 + index) / Math.max(0.01, bounds.max.y - bounds.min.y);
+      tree.scale.setScalar(scale);
+      tree.position.set(position[0], -bounds.min.y * scale, position[1]);
+      scene.add(tree);
+      stats.trees += 1;
+    }
+  }
+
+  async function buildGroundCover() {
+    let seed = 7193;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const randomRing = (count, minimum) => Array.from({ length: count }, () => {
+      const angle = random() * Math.PI * 2;
+      const radius = minimum + random() * (27 - minimum);
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    });
+    const fernPlacements = randomRing(52, 13).filter(([x, z]) => !(x > -11 && x < 12 && z < -2));
+    await Promise.all(fernPlacements.map(async ([x, z], index) => {
+      const fern = await assetManager.instantiate("environment/fern");
+      const bounds = new THREE.Box3().setFromObject(fern);
+      const scale = (0.65 + index % 4 * 0.14) / Math.max(0.01, bounds.max.y - bounds.min.y);
+      fern.scale.setScalar(scale);
+      fern.position.set(x, -bounds.min.y * scale, z);
+      fern.rotation.y = index * 2.13;
+      scene.add(fern);
+    }));
+    stats.ferns = fernPlacements.length;
+    const grass = randomRing(210, 10);
+    const logs = [[-17, 6], [-13, 6], [-9, 6], [-2, 20], [4, 21], [11, 11], [-15, 22]];
+    await Promise.all([
+      scatter("environment/grass", grass, (index) => 0.32 + index % 5 * 0.055),
+      scatter("environment/rocks", randomRing(22, 14), (index) => 0.75 + index % 4 * 0.25, false),
+      scatter("environment/dead-trunk", logs, (index) => 1.8 + index % 3 * 0.5, false)
+    ]);
+    stats.grass = grass.length;
+    stats.logs = logs.length;
+  }
+
   async function build() {
     try {
       const ids = [
-        "architecture/baruk", "environment/island-tree", "environment/island-tree-secondary",
-        "environment/fern", "environment/grass", "environment/rocks", "environment/dead-trunk",
+        "architecture/baruk",
         "characters/male", "characters/female", "ritual/pakuob",
         "ritual/jumuo-simongi", "ritual/gondang-oguong", "ritual/sina-atuk", "ritual/cooked-rice",
         "ritual/sadis", "ritual/purut", "ritual/pogang", "ritual/sukoi", "ritual/boar"
@@ -355,7 +414,7 @@ export function createPapauScene({ container, onReady, onAssetError, onHotspotCh
       const [materials, modelMaterials] = await Promise.all([
         pbr.ready,
         papauModels.ready,
-        assetManager.loadAll(ids, 3)
+        assetManager.loadAll(ids)
       ]);
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100, 128, 128), materials.ground);
       ground.rotation.x = -Math.PI / 2;
@@ -371,63 +430,6 @@ export function createPapauScene({ container, onReady, onAssetError, onHotspotCh
       baruk.position.set(19.5, -barukBounds.min.y * barukScale, -12);
       baruk.rotation.y = -0.35;
       scene.add(baruk);
-
-      const treePlacements = Array.from({ length: 54 }, (_, index) => {
-        const angle = index / 54 * Math.PI * 2;
-        const radius = 27 + (index % 4) * 3.5;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      });
-      await Promise.all(treePlacements.map(async ([x, z], index) => {
-        const tree = await assetManager.instantiate("environment/island-tree");
-        const bounds = new THREE.Box3().setFromObject(tree);
-        const scale = (8 + index % 5 * 0.7) / Math.max(0.01, bounds.max.y - bounds.min.y);
-        tree.scale.setScalar(scale);
-        tree.position.set(x, -bounds.min.y * scale, z);
-        tree.rotation.y = index * 1.71;
-        scene.add(tree);
-      }));
-      stats.trees = treePlacements.length;
-      for (const [index, position] of [[-32, -20], [32, 19]].entries()) {
-        const tree = await assetManager.instantiate("environment/island-tree-secondary");
-        const bounds = new THREE.Box3().setFromObject(tree);
-        const scale = (12 + index) / Math.max(0.01, bounds.max.y - bounds.min.y);
-        tree.scale.setScalar(scale);
-        tree.position.set(position[0], -bounds.min.y * scale, position[1]);
-        scene.add(tree);
-        stats.trees += 1;
-      }
-
-      let seed = 7193;
-      const random = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-      const randomRing = (count, minimum) => Array.from({ length: count }, () => {
-        const angle = random() * Math.PI * 2;
-        const radius = minimum + random() * (27 - minimum);
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      });
-      const fernPlacements = randomRing(52, 13).filter(([x, z]) => !(x > -11 && x < 12 && z < -2));
-      await Promise.all(fernPlacements.map(async ([x, z], index) => {
-        const fern = await assetManager.instantiate("environment/fern");
-        const bounds = new THREE.Box3().setFromObject(fern);
-        const scale = (0.65 + index % 4 * 0.14) / Math.max(0.01, bounds.max.y - bounds.min.y);
-        fern.scale.setScalar(scale);
-        fern.position.set(x, -bounds.min.y * scale, z);
-        fern.rotation.y = index * 2.13;
-        scene.add(fern);
-      }));
-      stats.ferns = fernPlacements.length;
-      const grass = randomRing(210, 10);
-      const logs = [[-17, 6], [-13, 6], [-9, 6], [-2, 20], [4, 21], [11, 11], [-15, 22]];
-      await Promise.all([
-        scatter("environment/grass", grass, (index) => 0.32 + index % 5 * 0.055),
-        scatter("environment/rocks", randomRing(22, 14), (index) => 0.75 + index % 4 * 0.25, false),
-        scatter("environment/dead-trunk", logs, (index) => 1.8 + index % 3 * 0.5, false)
-      ]);
-      stats.grass = grass.length;
-      stats.logs = logs.length;
-
 
       porisBarrier = await assetManager.instantiate("ritual/pakuob", { useLOD: false });
       const barrierBounds = new THREE.Box3().setFromObject(porisBarrier);
@@ -499,6 +501,7 @@ export function createPapauScene({ container, onReady, onAssetError, onHotspotCh
       menuView();
       ready = true;
       onReady?.();
+      assetManager.loadScenery({ buildTrees, buildGroundCover, isDisposed: () => disposed });
     } catch (error) {
       console.error("Papau production assets could not be loaded.", error);
       onAssetError?.(error);
@@ -538,11 +541,12 @@ export function createPapauScene({ container, onReady, onAssetError, onHotspotCh
   function animate(timestamp = 0) {
     if (disposed) return;
     animationId = requestAnimationFrame(animate);
+    if (!ready) return;
     if (paused && timestamp - lastPausedFrame < 1000 / 15) return;
     if (paused) lastPausedFrame = timestamp;
     const elapsed = clock.getDelta();
     const delta = Math.min(elapsed, 0.05);
-    if (ready && !paused && state) {
+    if (!paused && state) {
       mixers.forEach(mixer => {
         const character = mixer.getRoot();
         if (!character.visible) return;

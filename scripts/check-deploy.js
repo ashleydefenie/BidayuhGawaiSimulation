@@ -1,7 +1,8 @@
 // Verify the actual Vite output using exact path names, even on case-insensitive Macs.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { sep } from "node:path";
-import { ASSET_MANIFEST, ENVIRONMENT_HDRI, PBR_TEXTURES, REFERENCE_IMAGES } from "../simulation/assets/asset-manifest.js";
+import { gunzipSync } from "node:zlib";
+import { ASSET_MANIFEST, ENVIRONMENT_HDRI, PBR_TEXTURES, REFERENCE_IMAGES, hasCompressedModel } from "../simulation/assets/asset-manifest.js";
 
 function filesIn(dir) {
   return readdirSync(dir, { recursive: true })
@@ -34,12 +35,22 @@ for (const dir of ["pages", "simulation/ui"]) {
 }
 
 // Paths assembled at runtime are absent from Vite's dependency graph.
-for (const model of Object.values(ASSET_MANIFEST)) {
-  for (const level of model.levels) check(level.url, "model manifest");
+for (const [id, model] of Object.entries(ASSET_MANIFEST)) {
+  for (const { url } of model.levels) {
+    check(url, "model manifest");
+    if (id.startsWith("characters/")) check(url.replace(/\.glb$/, ".rig.glb"), id);
+    if (hasCompressedModel(id)) {
+      const decoded = gunzipSync(readFileSync("dist" + url + ".gz"));
+      if (!decoded.equals(readFileSync("dist" + url))) errors.add("Compressed model mismatch " + url);
+    }
+  }
 }
 for (const maps of Object.values(PBR_TEXTURES)) {
   for (const key of ["diffuse", "normal", "arm", "roughness", "displacement"]) {
-    if (maps[key]) check(maps[key], "texture manifest");
+    if (maps[key]) {
+      check(maps[key], "texture manifest");
+      check(maps[key] + ".preview.webp", "texture preview");
+    }
   }
 }
 for (const url of Object.values(REFERENCE_IMAGES)) check(url, "reference images");
@@ -47,6 +58,7 @@ check(ENVIRONMENT_HDRI.url, "environment");
 for (const path of filesIn("public")) check("/" + path, "public");
 
 for (const file of output) {
+  if (/^game-assets\/models\/shared\/.+\.(jpg|png)$/.test(file)) check(file + ".preview.webp", "texture preview");
   const path = "dist/" + file;
   if (statSync(path).size === 0) errors.add(`Empty file: ${path}`);
   if (/\.gl(tf|b)$/.test(file)) {

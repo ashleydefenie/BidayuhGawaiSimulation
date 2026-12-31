@@ -147,8 +147,8 @@ export function createSerianScene({ container, onReady, onAssetError, onNearbyCh
   }
 
   const assetManager = new GameAssetManager(renderer);
-  const pbr = createPBRMaterialLibrary(renderer, scene);
-  const offeringMaterials = createSerianOfferingMaterials();
+  const pbr = createPBRMaterialLibrary(renderer, scene, assetManager.textures);
+  const offeringMaterials = createSerianOfferingMaterials(assetManager.textures);
   const objects = new Map();
   const labels = [];
   const mixers = new Set();
@@ -254,14 +254,74 @@ export function createSerianScene({ container, onReady, onAssetError, onNearbyCh
     }
   }
 
+  const outsideHouse = ([x, z]) => z > -6 || Math.abs(x) > 17 || z < -29;
+
+  async function buildTrees() {
+    const treePositions = Array.from({ length: 42 }, (_, index) => {
+      const angle = index / 42 * Math.PI * 2;
+      const radius = 34 + index % 3 * 3;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    }).filter(outsideHouse);
+    await Promise.all(treePositions.map(async ([x, z], index) => {
+      const tree = await assetManager.instantiate("environment/island-tree");
+      fitHeight(tree, 8 + index % 4);
+      tree.position.x = x;
+      tree.position.z = z;
+      tree.rotation.y = index * 1.7;
+      scene.add(tree);
+    }));
+    stats.trees = treePositions.length;
+    for (const [index, [x, z]] of [[-32, -22], [32, -20], [-30, 22], [30, 24]].entries()) {
+      const tree = await assetManager.instantiate("environment/island-tree-secondary");
+      fitHeight(tree, 11 + index * 0.7);
+      tree.position.x = x;
+      tree.position.z = z;
+      tree.rotation.y = index * 1.9;
+      scene.add(tree);
+      stats.trees += 1;
+    }
+  }
+
+  async function buildGroundCover() {
+    const fernPositions = Array.from({ length: 38 }, (_, index) => {
+      const angle = index * 2.39996;
+      const radius = 22 + index % 5;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    }).filter(outsideHouse);
+    await Promise.all(fernPositions.map(async ([x, z], index) => {
+      const fern = await assetManager.instantiate("environment/fern");
+      fitHeight(fern, 0.65 + index % 4 * 0.13);
+      fern.position.x = x;
+      fern.position.z = z;
+      fern.rotation.y = index * 1.9;
+      scene.add(fern);
+    }));
+    stats.ferns = fernPositions.length;
+    await scatter("environment/grass", Array.from({ length: 190 }, (_, index) => {
+      const angle = index * 2.39996;
+      const radius = 21 + index % 8;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    }).filter(outsideHouse), (index) => 0.3 + index % 5 * 0.05);
+    await Promise.all([
+      scatter("environment/rocks", Array.from({ length: 20 }, (_, index) => {
+        const angle = index * 2.39996 + 0.5;
+        const radius = 23 + (index % 6) * 1.4;
+        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+      }).filter(outsideHouse), (index) => 0.75 + (index % 4) * 0.25, { vertical: false, shadows: true }),
+      scatter("environment/dead-trunk", Array.from({ length: 8 }, (_, index) => {
+        const angle = index * 2.39996 + 1.1;
+        const radius = 25 + (index % 4) * 1.8;
+        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+      }).filter(outsideHouse), (index) => 1.8 + (index % 4) * 0.45, { vertical: false, shadows: true })
+    ]);
+  }
+
   async function build() {
     try {
       const ids = [
-        "environment/island-tree", "environment/island-tree-secondary", "environment/fern",
-        "environment/grass", "environment/rocks", "environment/dead-trunk",
         "characters/male", "characters/female", "ritual/live-chicken"
       ];
-      const [materials, offerings] = await Promise.all([pbr.ready, offeringMaterials, assetManager.loadAll(ids, 3)]);
+      const [materials, offerings] = await Promise.all([pbr.ready, offeringMaterials, assetManager.loadAll(ids)]);
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100, 128, 128), materials.ground);
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
@@ -291,62 +351,6 @@ export function createSerianScene({ container, onReady, onAssetError, onNearbyCh
       }
       scene.add(field);
 
-      const outsideHouse = ([x, z]) => z > -6 || Math.abs(x) > 17 || z < -29;
-      const treePositions = Array.from({ length: 42 }, (_, index) => {
-        const angle = index / 42 * Math.PI * 2;
-        const radius = 34 + index % 3 * 3;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      }).filter(outsideHouse);
-      await Promise.all(treePositions.map(async ([x, z], index) => {
-        const tree = await assetManager.instantiate("environment/island-tree");
-        fitHeight(tree, 8 + index % 4);
-        tree.position.x = x;
-        tree.position.z = z;
-        tree.rotation.y = index * 1.7;
-        scene.add(tree);
-      }));
-      stats.trees = treePositions.length;
-      const fernPositions = Array.from({ length: 38 }, (_, index) => {
-        const angle = index * 2.39996;
-        const radius = 22 + index % 5;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      }).filter(outsideHouse);
-      await Promise.all(fernPositions.map(async ([x, z], index) => {
-        const fern = await assetManager.instantiate("environment/fern");
-        fitHeight(fern, 0.65 + index % 4 * 0.13);
-        fern.position.x = x;
-        fern.position.z = z;
-        fern.rotation.y = index * 1.9;
-        scene.add(fern);
-      }));
-      stats.ferns = fernPositions.length;
-      await scatter("environment/grass", Array.from({ length: 190 }, (_, index) => {
-        const angle = index * 2.39996;
-        const radius = 21 + index % 8;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      }).filter(outsideHouse), (index) => 0.3 + index % 5 * 0.05);
-      for (const [index, [x, z]] of [[-32, -22], [32, -20], [-30, 22], [30, 24]].entries()) {
-        const tree = await assetManager.instantiate("environment/island-tree-secondary");
-        fitHeight(tree, 11 + index * 0.7);
-        tree.position.x = x;
-        tree.position.z = z;
-        tree.rotation.y = index * 1.9;
-        scene.add(tree);
-        stats.trees += 1;
-      }
-      await Promise.all([
-        scatter("environment/rocks", Array.from({ length: 20 }, (_, index) => {
-          const angle = index * 2.39996 + 0.5;
-          const radius = 23 + (index % 6) * 1.4;
-          return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-        }).filter(outsideHouse), (index) => 0.75 + (index % 4) * 0.25, { vertical: false, shadows: true }),
-        scatter("environment/dead-trunk", Array.from({ length: 8 }, (_, index) => {
-          const angle = index * 2.39996 + 1.1;
-          const radius = 25 + (index % 4) * 1.8;
-          return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-        }).filter(outsideHouse), (index) => 1.8 + (index % 4) * 0.45, { vertical: false, shadows: true })
-      ]);
-
       elder = await addCharacter("characters/female", [-12.5, FLOOR_HEIGHT, -24.6], "Sit");
       register("elder", elder, elder.position.toArray());
       musician = await addCharacter("characters/male", [2.2, FLOOR_HEIGHT, -9.05]);
@@ -370,6 +374,7 @@ export function createSerianScene({ container, onReady, onAssetError, onNearbyCh
       setStage(STAGE.START);
       ready = true;
       onReady?.();
+      assetManager.loadScenery({ buildTrees, buildGroundCover, isDisposed: () => disposed });
     } catch (error) {
       console.error("The Serian production scene could not load.", error);
       onAssetError?.(error);
@@ -632,6 +637,7 @@ export function createSerianScene({ container, onReady, onAssetError, onNearbyCh
   function animate() {
     if (disposed) return;
     animationId = requestAnimationFrame(animate);
+    if (!ready) return;
     const delta = Math.min(clock.getDelta(), 0.12);
     if (!paused) mixers.forEach((mixer) => {
       mixer.update(delta);
@@ -665,8 +671,7 @@ export function createSerianScene({ container, onReady, onAssetError, onNearbyCh
       if (currentStage === STAGE.BAMBOO_WELCOME) onBambooDistance?.(camera.position.distanceTo(objects.get("bamboo").position));
       updateNearby();
     }
-    if (!ready) renderer.clear();
-    else if (postprocessing) composer.render();
+    if (postprocessing) composer.render();
     else renderer.render(scene, camera);
   }
 

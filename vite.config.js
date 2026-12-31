@@ -1,10 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { sharedModelTextures } from "./scripts/shared-model-textures.js";
 
 const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 
 // Build organized page sources and keep the original public URLs as redirects.
 export default defineConfig({
+  plugins: [sharedModelTextures()],
   build: {
     rollupOptions: {
       input: {

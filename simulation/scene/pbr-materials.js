@@ -3,15 +3,13 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { PBR_TEXTURES, ENVIRONMENT_HDRI } from "../assets/asset-manifest.js";
 
 function loadTexture(loader, url, { color = false, repeat = 1, anisotropy = 8 } = {}) {
-  return new Promise((resolve, reject) => {
-    loader.load(url, (texture) => {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(repeat, repeat);
-      texture.anisotropy = anisotropy;
-      if (color) texture.colorSpace = THREE.SRGBColorSpace;
-      resolve(texture);
-    }, undefined, reject);
+  return loader.loadAsync(url).then(texture => {
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeat, repeat);
+    texture.anisotropy = anisotropy;
+    if (color) texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
   });
 }
 
@@ -22,14 +20,14 @@ function mapsFor(loader, definition, repeat, anisotropy) {
     definition.arm
       ? loadTexture(loader, definition.arm, { repeat, anisotropy })
       : loadTexture(loader, definition.roughness, { repeat, anisotropy }),
-    loadTexture(loader, definition.displacement ?? definition.arm, { repeat, anisotropy })
+    definition.displacement && loadTexture(loader, definition.displacement, { repeat, anisotropy })
   ]);
 }
 
-export function createPBRMaterialLibrary(renderer, scene) {
-  const textureLoader = new THREE.TextureLoader();
+export function createPBRMaterialLibrary(renderer, scene, textureLoader = new THREE.TextureLoader()) {
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const groundPromise = mapsFor(textureLoader, PBR_TEXTURES.ground, 15, anisotropy).then(([map, normalMap, roughnessMap, displacementMap]) => (
+  const groundMaps = mapsFor(textureLoader, PBR_TEXTURES.ground, 15, anisotropy);
+  const groundPromise = groundMaps.then(([map, normalMap, roughnessMap, displacementMap]) => (
     new THREE.MeshStandardMaterial({
       map,
       normalMap,
@@ -42,8 +40,14 @@ export function createPBRMaterialLibrary(renderer, scene) {
       displacementBias: -0.08
     })
   ));
-  const clearingPromise = mapsFor(textureLoader, PBR_TEXTURES.ground, 5, anisotropy).then(([map, normalMap, roughnessMap]) => (
-    new THREE.MeshStandardMaterial({
+  // Texture clones keep independent UV repeats while sharing the decoded images.
+  const clearingPromise = groundMaps.then((maps) => {
+    const [map, normalMap, roughnessMap] = maps.slice(0, 3).map((source) => {
+      const texture = source.clone();
+      texture.repeat.set(5, 5);
+      return texture;
+    });
+    return new THREE.MeshStandardMaterial({
       map,
       normalMap,
       normalScale: new THREE.Vector2(0.55, 0.55),
@@ -51,21 +55,8 @@ export function createPBRMaterialLibrary(renderer, scene) {
       roughness: 0.98,
       metalness: 0,
       color: 0xd4c4a3
-    })
-  ));
-  const barkPromise = mapsFor(textureLoader, PBR_TEXTURES.bark, 2, anisotropy).then(([map, normalMap, roughnessMap, displacementMap]) => (
-    new THREE.MeshStandardMaterial({
-      map,
-      normalMap,
-      normalScale: new THREE.Vector2(1.15, 1.15),
-      roughnessMap,
-      roughness: 0.94,
-      metalness: 0,
-      displacementMap,
-      displacementScale: 0.065,
-      displacementBias: -0.02
-    })
-  ));
+    });
+  });
   const woodPromise = mapsFor(textureLoader, PBR_TEXTURES.wood, 2, anisotropy).then(([map, normalMap, armMap]) => (
     new THREE.MeshStandardMaterial({
       map,
@@ -95,8 +86,8 @@ export function createPBRMaterialLibrary(renderer, scene) {
   });
 
   return {
-    ready: Promise.all([groundPromise, clearingPromise, barkPromise, woodPromise, environmentPromise]).then(
-      ([ground, clearing, bark, wood, environment]) => ({ ground, clearing, bark, wood, environment })
+    ready: Promise.all([groundPromise, clearingPromise, woodPromise, environmentPromise]).then(
+      ([ground, clearing, wood, environment]) => ({ ground, clearing, wood, environment })
     )
   };
 }

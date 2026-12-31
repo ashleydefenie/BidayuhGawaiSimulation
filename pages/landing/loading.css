@@ -32,7 +32,7 @@ body {
   min-height: 100svh;
   justify-content: center;
   isolation: isolate;
-  overflow-x: clip;
+  overflow: clip;
   background: var(--splash-ink);
   text-align: center;
 }
@@ -83,7 +83,7 @@ body {
   top: 50%;
   left: 50%;
   display: block;
-  width: min(800px, 120vw);
+  width: min(800px, 120vw, 90svh);
   height: auto;
   transform: translate(-50%, -50%);
   filter: drop-shadow(0 5px 22px rgb(0 0 0 / 38%));
@@ -93,7 +93,7 @@ h1,
 .tagline {
   font-family: "Bodoni 72", Didot, "Baskerville Old Face", Georgia, serif;
   font-weight: 700;
-  letter-spacing: -0.035em;
+  word-spacing: 0.1em;
 }
 
 h1 {
@@ -101,7 +101,7 @@ h1 {
   margin: 0;
   color: #df302b;
   font-size: clamp(28px, 5vw, 64px);
-  line-height: 1.02;
+  line-height: 1.15;
   text-shadow: 0 5px 22px rgb(0 0 0 / 72%);
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -115,10 +115,10 @@ h1 {
   justify-content: center;
   max-width: 100%;
   gap: 0.35em;
-  margin: 14px 0 0;
+  margin: clamp(18px, 3svh, 32px) 0 0;
   color: #fffaf7;
   font-size: clamp(24px, 4vw, 56px);
-  line-height: 1.02;
+  line-height: 1.2;
   text-shadow: 0 4px 19px rgb(0 0 0 / 64%);
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -144,8 +144,8 @@ h1 {
 }
 
 .player-name-input {
-  width: min(440px, 80vw);
-  height: 64px;
+  width: min(400px, 76vw);
+  height: 56px;
   padding: 0 22px;
   border: 2px solid rgb(255 255 255 / 92%);
   border-radius: 999px;
@@ -155,8 +155,14 @@ h1 {
   color: #17100e;
   font: inherit;
   font-size: 24px;
-  line-height: 1;
+  line-height: 2;
   text-align: center;
+}
+
+.player-name-input::placeholder {
+  color: #706561;
+  font-size: clamp(18px, 2vw, 21px);
+  opacity: 1;
 }
 
 .player-name-input:focus-visible {
@@ -166,8 +172,8 @@ h1 {
 
 .enter-button {
   display: flex;
-  width: min(500px, 80vw);
-  min-height: 64px;
+  width: clamp(160px, 45vw, 220px);
+  min-height: 50px;
   align-items: center;
   justify-content: center;
   padding: 10px 24px;
@@ -175,12 +181,12 @@ h1 {
   border-radius: 999px;
   background: linear-gradient(180deg, #a53a32 0%, #7b201a 100%);
   box-shadow: 0 8px 22px rgb(0 0 0 / 45%), inset 0 2px 0 rgb(255 255 255 / 14%);
-  color: #170d0b;
+  color: var(--splash-cream);
   cursor: pointer;
   font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
-  font-size: 28px;
+  font-size: 22px;
   letter-spacing: 0.08em;
-  line-height: 1;
+  line-height: 3;
   text-transform: uppercase;
   overflow-wrap: anywhere;
   text-align: center;
@@ -199,7 +205,8 @@ h1 {
 }
 
 .enter-label {
-  margin-right: -30px;
+  margin: 0;
+  text-box: trim-both cap alphabetic;
 }
 
 .player-name-status {
@@ -234,40 +241,29 @@ h1 {
 @media (max-width: 600px) {
   .intro-content { padding-right: 14px; padding-left: 14px; }
   .logo-stage { height: clamp(205px, 28svh, 260px); flex-basis: clamp(205px, 28svh, 260px); }
-  h1, .tagline { letter-spacing: -0.045em; }
   h1 {
-    line-height: 1.03;
     text-shadow: 0 5px 18px rgb(0 0 0 / 72%);
   }
   .tagline {
-    margin-top: 12px;
+    margin-top: 18px;
     font-size: clamp(20px, 5vw, 30px);
   }
   .player-name-form { margin-top: 22px; }
-  .enter-button {
-    min-height: 64px;
-    padding-right: 0;
-    padding-left: 0;
-    letter-spacing: 0;
-  }
+  .enter-button { min-height: 46px; font-size: 20px; }
 }
 
 @media (max-height: 700px) and (min-width: 601px) {
   .intro-content { padding-top: 12px; padding-bottom: 12px; }
   .logo-stage { height: 29vh; flex-basis: 29vh; }
-  .tagline { margin-top: 8px; }
+  .tagline { margin-top: 14px; }
   .player-name-form { margin-top: 16px; }
-  .player-name-input { height: 64px; }
-  .enter-button { min-height: 64px; }
 }
 
 @media (max-height: 700px) and (max-width: 600px) {
   .intro-content { padding-top: 12px; }
   .logo-stage { height: 24svh; min-height: 160px; flex-basis: 24svh; }
-  .tagline { margin-top: 8px; }
+  .tagline { margin-top: 14px; }
   .player-name-form { margin-top: 16px; }
-  .player-name-input { height: 60px; }
-  .enter-button { min-height: 60px; }
   .player-name-status { margin-top: 4px; }
 }
 

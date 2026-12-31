@@ -4,16 +4,13 @@ import { SERIAN_SAJEN } from "../rules/serian-rules.js";
 import { PBR_TEXTURES } from "../assets/asset-manifest.js";
 import { createRitualSanggar } from "./sanggar-model.js";
 
-function loadTexture(url, color = false) {
-  return new THREE.TextureLoader().loadAsync(url).then((map) => {
+export function createSerianOfferingMaterials(loader = new THREE.TextureLoader()) {
+  const loadTexture = (url, color = false) => loader.loadAsync(url).then((map) => {
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.anisotropy = 8;
     if (color) map.colorSpace = THREE.SRGBColorSpace;
     return map;
   });
-}
-
-export function createSerianOfferingMaterials() {
   const loadPbr = (maps) => Promise.all([
     loadTexture(maps.diffuse, true),
     loadTexture(maps.normal),

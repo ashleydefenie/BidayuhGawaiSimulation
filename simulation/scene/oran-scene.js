@@ -286,7 +286,7 @@ export function createOranScene({
   composer.addPass(new OutputPass());
   let usePostprocessing = true;
   const assetManager = new GameAssetManager(renderer);
-  const pbrLibrary = createPBRMaterialLibrary(renderer, scene);
+  const pbrLibrary = createPBRMaterialLibrary(renderer, scene, assetManager.textures);
   const realisticTrees = [];
   const realisticFerns = [];
   const productionStats = { grass: 0, rocks: 0, logs: 0, culturalObjects: 0, riggedCharacters: 0 };
@@ -615,6 +615,71 @@ export function createOranScene({
     }
   }
 
+  async function buildTrees() {
+    await Promise.all(treePositions.map(async ([x, z], index) => {
+      const model = await assetManager.instantiate("environment/island-tree");
+      const bounds = new THREE.Box3().setFromObject(model);
+      const scale = (7.2 + (index % 4) * 0.85) / Math.max(0.01, bounds.max.y - bounds.min.y);
+      model.scale.setScalar(scale);
+      model.position.set(x, -bounds.min.y * scale, z);
+      model.rotation.y = index * 1.73;
+      scene.add(model);
+      realisticTrees.push(model);
+      swayingTrees[index].removeFromParent();
+    }));
+    for (const [index, [x, z]] of [[-34, -18], [34, -14], [-32, 22], [32, 28]].entries()) {
+      const model = await assetManager.instantiate("environment/island-tree-secondary");
+      const bounds = new THREE.Box3().setFromObject(model);
+      const scale = (11 + index * 0.8) / Math.max(0.01, bounds.max.y - bounds.min.y);
+      model.scale.setScalar(scale);
+      model.position.set(x, -bounds.min.y * scale, z);
+      model.rotation.y = index * 1.91;
+      scene.add(model);
+      realisticTrees.push(model);
+    }
+  }
+
+  async function buildGroundCover() {
+    const fernPlacements = Array.from({ length: 48 }, (_, index) => {
+      const angle = index * 2.39996;
+      const radius = 11.5 + (index % 8) * 2.1;
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    }).filter(([x, z]) => !(x > 7 && x < 22 && z > 4.5 && z < 17));
+    await Promise.all(fernPlacements.map(async ([x, z], index) => {
+      const model = await assetManager.instantiate("environment/fern");
+      const bounds = new THREE.Box3().setFromObject(model);
+      const scale = (0.55 + (index % 4) * 0.16) / Math.max(0.01, bounds.max.y - bounds.min.y);
+      model.scale.setScalar(scale);
+      model.position.set(x, -bounds.min.y * scale, z);
+      model.rotation.y = index * 2.13;
+      scene.add(model);
+      realisticFerns.push(model);
+    }));
+
+    let seed = 91827;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const scatter = (count, minimumRadius) => Array.from({ length: count }, () => {
+      const angle = random() * Math.PI * 2;
+      const radius = minimumRadius + random() * (28 - minimumRadius);
+      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+    }).filter(([x, z]) => !(x > 9 && x < 22 && z > 6 && z < 18));
+    const grassPlacements = scatter(180, 7.5);
+    const rockPlacements = scatter(24, 12);
+    const logPlacements = scatter(10, 15);
+    await Promise.all([
+      instantiateGroundCover("environment/grass", grassPlacements, (index) => 0.32 + (index % 5) * 0.055),
+      instantiateGroundCover("environment/rocks", rockPlacements, (index) => 0.7 + (index % 4) * 0.28, { vertical: false, shadows: true }),
+      instantiateGroundCover("environment/dead-trunk", logPlacements, (index) => 1.8 + (index % 4) * 0.45, { vertical: false, shadows: true })
+    ]);
+    grass.removeFromParent();
+    productionStats.grass = grassPlacements.length;
+    productionStats.rocks = rockPlacements.length;
+    productionStats.logs = logPlacements.length;
+  }
+
   async function upgradeEnvironment() {
     try {
       const ritualAssetIds = [...new Set([
@@ -622,13 +687,11 @@ export function createOranScene({
         ...RITUAL_ITEMS.filter((item) => item.collectible).map((item) => item.id)
       ])].filter((id) => id !== "pogang").map((id) => `ritual/${id}`);
       const assetIds = [
-        "environment/island-tree", "environment/island-tree-secondary", "environment/fern",
-        "environment/grass", "environment/rocks", "environment/dead-trunk",
         "architecture/baruk", "ritual/pogang", "ritual/sadis", "ritual/biraranh",
         "characters/male", "characters/female",
         ...ritualAssetIds
       ];
-      const [materials] = await Promise.all([pbrLibrary.ready, assetManager.loadAll(assetIds, 3)]);
+      const [materials] = await Promise.all([pbrLibrary.ready, assetManager.loadAll(assetIds)]);
       ground.material = materials.ground;
       clearing.material = materials.clearing;
       scene.traverse((object) => {
@@ -726,66 +789,6 @@ export function createOranScene({
       }
       troupe.splice(0, troupe.length, characters.pinyigar, characters.pinyimong, characters["dayung-boris"], ...extraDayung);
 
-      await Promise.all(treePositions.map(async ([x, z], index) => {
-        const model = await assetManager.instantiate("environment/island-tree");
-        const bounds = new THREE.Box3().setFromObject(model);
-        const scale = (7.2 + (index % 4) * 0.85) / Math.max(0.01, bounds.max.y - bounds.min.y);
-        model.scale.setScalar(scale);
-        model.position.set(x, -bounds.min.y * scale, z);
-        model.rotation.y = index * 1.73;
-        scene.add(model);
-        realisticTrees.push(model);
-        swayingTrees[index].removeFromParent();
-      }));
-      for (const [index, [x, z]] of [[-34, -18], [34, -14], [-32, 22], [32, 28]].entries()) {
-        const model = await assetManager.instantiate("environment/island-tree-secondary");
-        const bounds = new THREE.Box3().setFromObject(model);
-        const scale = (11 + index * 0.8) / Math.max(0.01, bounds.max.y - bounds.min.y);
-        model.scale.setScalar(scale);
-        model.position.set(x, -bounds.min.y * scale, z);
-        model.rotation.y = index * 1.91;
-        scene.add(model);
-        realisticTrees.push(model);
-      }
-
-      const fernPlacements = Array.from({ length: 48 }, (_, index) => {
-        const angle = index * 2.39996;
-        const radius = 11.5 + (index % 8) * 2.1;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      }).filter(([x, z]) => !(x > 7 && x < 22 && z > 4.5 && z < 17));
-      await Promise.all(fernPlacements.map(async ([x, z], index) => {
-        const model = await assetManager.instantiate("environment/fern");
-        const bounds = new THREE.Box3().setFromObject(model);
-        const scale = (0.55 + (index % 4) * 0.16) / Math.max(0.01, bounds.max.y - bounds.min.y);
-        model.scale.setScalar(scale);
-        model.position.set(x, -bounds.min.y * scale, z);
-        model.rotation.y = index * 2.13;
-        scene.add(model);
-        realisticFerns.push(model);
-      }));
-
-      let seed = 91827;
-      const random = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-      const scatter = (count, minimumRadius) => Array.from({ length: count }, () => {
-        const angle = random() * Math.PI * 2;
-        const radius = minimumRadius + random() * (28 - minimumRadius);
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-      }).filter(([x, z]) => !(x > 9 && x < 22 && z > 6 && z < 18));
-      const grassPlacements = scatter(180, 7.5);
-      const rockPlacements = scatter(24, 12);
-      const logPlacements = scatter(10, 15);
-      await Promise.all([
-        instantiateGroundCover("environment/grass", grassPlacements, (index) => 0.32 + (index % 5) * 0.055),
-        instantiateGroundCover("environment/rocks", rockPlacements, (index) => 0.7 + (index % 4) * 0.28, { vertical: false, shadows: true }),
-        instantiateGroundCover("environment/dead-trunk", logPlacements, (index) => 1.8 + (index % 4) * 0.45, { vertical: false, shadows: true })
-      ]);
-      grass.removeFromParent();
-      productionStats.grass = grassPlacements.length;
-      productionStats.rocks = rockPlacements.length;
-      productionStats.logs = logPlacements.length;
       ritualFireLight = new THREE.PointLight(0xff6b28, 9, 7, 2);
       ritualFireLight.position.set(-5, 0.65, -3);
       scene.add(ritualFireLight);
@@ -833,6 +836,7 @@ export function createOranScene({
       else setStage(currentStage, latestState);
       ready = true;
       onReady?.();
+      assetManager.loadScenery({ buildTrees, buildGroundCover, isDisposed: () => disposed });
     } catch (error) {
       console.error("The production 3D assets could not be loaded.", error);
       onAssetError?.(error);
@@ -1363,6 +1367,7 @@ export function createOranScene({
   function animate(timestamp = 0) {
     if (disposed) return;
     animationId = requestAnimationFrame(animate);
+    if (!ready) return;
     if (paused) {
       if (timestamp - lastPausedFrame < 1000 / 15) return;
       lastPausedFrame = timestamp;
@@ -1431,8 +1436,7 @@ export function createOranScene({
     });
     updateLabels();
     updateNearby();
-    if (!ready) renderer.clear();
-    else if (usePostprocessing) composer.render();
+    if (usePostprocessing) composer.render();
     else renderer.render(scene, camera);
   }
 

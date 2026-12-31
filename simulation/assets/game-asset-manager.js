@@ -1,19 +1,53 @@
+import { SceneTextures } from "./scene-textures.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { ASSET_MANIFEST } from "./asset-manifest.js";
+import { ASSET_MANIFEST, hasCompressedModel } from "./asset-manifest.js";
 
 export function getAssetDefinition(id) {
   return ASSET_MANIFEST[id] ?? null;
+}
+
+// Separate GLTF parsers normally decode each texture again. Share the image
+// source across models but leave sampler and UV settings local to each use.
+function createModelLoader(textures) {
+  const manager = new THREE.LoadingManager();
+  manager.addHandler(/\/shared\/[a-f0-9]+\.(?:jpg|png)$/, {
+    load(url, onLoad, _onProgress, onError) {
+      const key = new URL(url, document.baseURI).href;
+      textures.loadAsync(key).then(onLoad, onError);
+    }
+  });
+  return new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
+}
+
+// Static hosts don't always compress GLBs. Keep the normal URL available
+// for older browsers and for deployments missing a compressed copy.
+async function loadModel(loader, id, url) {
+  if (id.startsWith("characters/")) return loader.loadAsync(url.replace(/\.glb$/, ".rig.glb"));
+  if (hasCompressedModel(id) && typeof DecompressionStream === "function") {
+    try {
+      const response = await fetch(url + ".gz");
+      if (!response.ok) throw new Error(response.statusText);
+      const stream = response.headers.get("Content-Encoding") === "gzip"
+        ? response.body
+        : response.body.pipeThrough(new DecompressionStream("gzip"));
+      const bytes = await new Response(stream).arrayBuffer();
+      return loader.parseAsync(bytes, THREE.LoaderUtils.extractUrlBase(url));
+    } catch {
+      return loader.loadAsync(url);
+    }
+  }
+  return loader.loadAsync(url);
 }
 
 export class GameAssetManager {
   constructor(renderer, { onStatus = () => {} } = {}) {
     this.renderer = renderer;
     this.onStatus = onStatus;
-    this.loader = new GLTFLoader();
-    this.loader.setMeshoptDecoder(MeshoptDecoder);
+    this.textures = new SceneTextures();
+    this.loader = createModelLoader(this.textures);
     this.cache = new Map();
     this.instances = new Set();
     this.maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -25,7 +59,7 @@ export class GameAssetManager {
     if (!definition || definition.type !== "model") throw new Error(`No GLB/GLTF asset is registered for ${id}.`);
     this.onStatus({ id, status: "loading" });
     const promise = Promise.all(definition.levels.map(async (level) => {
-      const gltf = await this.loader.loadAsync(level.url);
+      const gltf = await loadModel(this.loader, id, level.url);
       this.prepareModel(gltf.scene);
       return { ...level, scene: gltf.scene, animations: gltf.animations };
     })).then((levels) => {
@@ -41,7 +75,7 @@ export class GameAssetManager {
     return promise;
   }
 
-  async loadAll(ids, concurrency = 2) {
+  async loadAll(ids, concurrency = 5) {
     const queue = [...new Set(ids)];
     const loaded = [];
     async function worker() {
@@ -53,6 +87,29 @@ export class GameAssetManager {
     const workers = Array.from({ length: Math.min(concurrency, queue.length) }, () => worker.call(this));
     await Promise.all(workers);
     return loaded;
+  }
+
+  // Only cosmetic models belong here. Gameplay objects and colliders are
+  // already in place when the menu opens. Each group can finish independently.
+  async loadScenery({ buildTrees, buildGroundCover, isDisposed }) {
+    // Give the first playable frame priority over optional transfers.
+    if (typeof requestAnimationFrame === "function") {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    const build = async (ids, place) => {
+      if (isDisposed()) return;
+      try {
+        await this.loadAll(ids, 2);
+        if (!isDisposed()) await place();
+      } catch (error) {
+        if (!isDisposed()) console.warn("Some scenery could not be loaded.", error);
+      }
+    };
+    await Promise.all([
+      this.textures.refine(isDisposed),
+      build(["environment/island-tree", "environment/island-tree-secondary"], buildTrees),
+      build(["environment/fern", "environment/grass", "environment/rocks", "environment/dead-trunk"], buildGroundCover)
+    ]);
   }
 
   prepareModel(root) {

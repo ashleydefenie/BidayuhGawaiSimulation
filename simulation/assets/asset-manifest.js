@@ -110,6 +110,11 @@ export const ASSET_MANIFEST = Object.freeze({
   }
 });
 
+// These GLBs have a separate, losslessly compressed copy on static hosts.
+export function hasCompressedModel(id) {
+  return id.startsWith("ritual/") || id.startsWith("environment/island-tree");
+}
+
 // These sets ship with a separate roughness map. Wood uses a packed ARM map.
 function surfaceMaps(folder) {
   const base = `/game-assets/textures/${folder}/${folder}`;

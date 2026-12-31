@@ -31,8 +31,7 @@ async function materialSet(loader, renderer, maps, options = {}) {
   });
 }
 
-export function createPapauModelLibrary(renderer) {
-  const loader = new THREE.TextureLoader();
+export function createPapauModelLibrary(renderer, loader = new THREE.TextureLoader()) {
   const ready = Promise.all([
     materialSet(loader, renderer, PBR_TEXTURES.wood),
     materialSet(loader, renderer, PBR_TEXTURES.bark),
